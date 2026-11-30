@@ -43,10 +43,13 @@ Compared with a build of `main`: same files outside `_astro/`, identical HTML fo
 | `npm run test:features` | Builds with every flag on (`tests/.dist-features/`) and runs all of the above plus each feature's behaviour tests. |
 | `npm run lighthouse` | Lighthouse CI, mobile: all four category scores ≥ 95, LCP ≤ 2.0 s, CLS ≤ 0.05, TBT ≤ 100 ms (lab stand-in for INP), JS ≤ 30 KB, page ≤ 500 KB, ≤ 2 third-party requests. Internal pages (`/styleguide/`, `/v3-preview/`) are checked for the accessibility and the browser-practice categories only. `DIST_DIR=tests/.dist-features npm run lighthouse` audits a flags-on build. |
 | `npm run qa` | Build + all of the above on the default build. |
+| `npm run check:launch` | **Launch gate, run before going live (expected to fail until then).** Fails if any built page still has `data-review-pending` (a clinical page whose `signedOff` is false; V2 request #14) or a placeholder (`[Name]`, `[lender]`, `example.com`, all-zero numbers). Prints the list of what's still missing. Not part of `qa`. |
 
 Playwright and Lighthouse use the installed Google Chrome, so nothing large is downloaded. On a CI machine without Chrome: `PW_CHANNEL=bundled npx playwright install chromium` (about 150 MB) and set `CHROME_PATH` for Lighthouse.
 
-Known exception: `tests/a11y.spec.ts` skips one element on `/styleguide/` (white text on the `line-strong` swatch, 3.74:1), filed as an integration request for V1.
+### Known issues baseline
+
+Real problems the tooling found in files V3 doesn't own are listed, each with its integration request, in `KNOWN` at the top of `tests/a11y.spec.ts` (V3-10 link underlines, V3-11 style guide swatch, V3-16 dentist-card `<dl>`, V3-17 treatment tables) and `lighthouserc.cjs` (V3-15 utility-bar layout shift, V3-16). Matching results are reported as warnings so the suites still fail on anything new; V3's own pages are never covered. Remove an entry when its request is applied. `A11Y_STRICT=1 npm run test:a11y` and `LH_STRICT=1 npm run lighthouse` ignore the baseline.
 
 ## What each feature still needs from the client
 

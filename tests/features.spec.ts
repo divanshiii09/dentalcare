@@ -104,9 +104,20 @@ test.describe('cost estimator', () => {
     expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
   });
 
-  test('Hindi version', async ({ page }) => {
-    await page.goto('/v3-preview/cost-estimator-hi/');
+  test('Hindi version: Hindi labels, the same fee numbers as English', async ({ page }) => {
+    // Local-language treatment entries carry no fee (V2 schema): numbers must come from the English entries.
+    const read = async (path: string) => {
+      await page.goto(path);
+      return page.locator('[data-estimator] input[name="treatment"]').evaluateAll((els) =>
+        els.map((e) => ({ id: (e as HTMLInputElement).value, from: e.getAttribute('data-from'), to: e.getAttribute('data-to'), title: e.getAttribute('data-title') })),
+      );
+    };
+    const en = await read('/v3-preview/cost-estimator/');
+    const hi = await read('/v3-preview/cost-estimator-hi/');
     await expect(page.locator('[data-estimator]')).toContainText('आख़िरी ख़र्च जाँच के बाद तय होता है');
+    expect(hi.map(({ id, from, to }) => ({ id, from, to }))).toEqual(en.map(({ id, from, to }) => ({ id, from, to })));
+    expect(hi.length).toBeGreaterThan(0);
+    for (const item of hi) expect(item.title, item.id).toMatch(/[\u0900-\u097F]/);
   });
 });
 

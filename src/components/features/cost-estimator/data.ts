@@ -2,9 +2,15 @@
  * Fee ranges for the cost estimator, read from the `treatments` collection (V1 owns the entries,
  * so the estimator always matches the Fees page and treatment pages).
  *
+ * Fee NUMBERS come only from English entries: local-language entries (src/content/treatments/hi/)
+ * carry no fee by design (V2 schema), and their pages read the English numbers too. On Hindi pages
+ * only the labels change: names/units from src/data/treatments-hi.ts (the same names as the Hindi
+ * fee table), then the Hindi entry's title, then the English title.
+ *
  * Until V1's treatment entries exist, SAMPLE_FEES below is used and the widget says so on screen.
  */
 import { getCollection } from 'astro:content';
+import { treatmentsHi } from '../../../data/treatments-hi';
 import type { Lang } from '../../../i18n/ui';
 import { quantityKind, type EstimatorItem, type QuantityKind } from './quantity';
 
@@ -32,22 +38,29 @@ const SAMPLE_FEES: Sample[] = [
 
 export async function getEstimatorItems(lang: Lang): Promise<{ items: EstimatorItem[]; sample: boolean }> {
   const all = await getCollection('treatments', (e) => !e.data.draft);
-  const pick = (l: Lang) => all.filter((e) => e.data.lang === l).sort((a, b) => a.data.order - b.data.order);
-  const entries = pick(lang).length ? pick(lang) : pick('en');
+  const english = all.filter((e) => e.data.lang === 'en' && e.data.fee).sort((a, b) => a.data.order - b.data.order);
 
-  if (entries.length) {
+  if (english.length) {
+    // Local-language entries live in <lang>/<id>.md → id "<lang>/<id>"; used for titles only.
+    const localTitles = new Map(
+      all.filter((e) => lang !== 'en' && e.data.lang === lang).map((e) => [e.id.replace(/^[a-z]{2}\//, ''), e.data.title]),
+    );
     return {
       sample: false,
-      items: entries.map((e) => ({
-        // Hindi entries live in hi/<id>.md → id "hi/<id>"; keep the shared treatment id.
-        id: e.id.replace(/^hi\//, ''),
-        title: e.data.title,
-        from: e.data.fee.from,
-        to: e.data.fee.to ?? null,
-        per: e.data.fee.per ?? null,
-        includes: e.data.fee.includes ?? null,
-        quantity: quantityKind(e.data.fee.per),
-      })),
+      items: english.map((e) => {
+        const fee = e.data.fee!;
+        const hi = lang === 'hi' ? treatmentsHi[e.id] : undefined;
+        return {
+          id: e.id,
+          title: lang === 'en' ? e.data.title : (hi?.name ?? localTitles.get(e.id) ?? e.data.title),
+          from: fee.from,
+          to: fee.to ?? null,
+          per: lang === 'en' ? (fee.per ?? null) : (hi?.per ?? fee.per ?? null),
+          includes: lang === 'en' ? (fee.includes ?? null) : (hi?.includes ?? null),
+          // The quantity question follows the English unit, so both languages ask the same thing.
+          quantity: quantityKind(fee.per),
+        };
+      }),
     };
   }
 

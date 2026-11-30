@@ -6,7 +6,7 @@ Files:
 
 - `src/components/features/cms/admin.html`: the page that loads the content manager, served at `/admin/` only when the `cms` flag in `src/config/features.ts` is on.
 - `src/components/features/cms/config.yml`: what can be edited, and the rules for each field, served at `/admin/config.yml` (same flag).
-- `scripts/check-cms-config.mjs`: checks the config against the content. Run `node scripts/check-cms-config.mjs` after every change to `config.yml`, to a content schema, to `site.ts` or to the option lists (`concernKeys`, `diagramKeys`, `problemKeys`). It fails if a file uses a key the forms do not have, if a saved value would break a form rule, or if a dropdown no longer matches its list in the code. To check another tree (for example an extracted branch), add `--root <folder>`.
+- `scripts/check-cms-config.mjs`: checks the config against the content. Run `node scripts/check-cms-config.mjs` after every change to `config.yml`, to a content schema, to `site.ts` or to the option lists (`concernKeys`, `diagramKeys`, `problemKeys`, the Learn `audience` choices). It fails if a file uses a key the forms do not have, if a saved value would break a form rule, or if a dropdown no longer matches its list in the code. To check another tree (for example an extracted branch), add `--root <folder>`.
 
 ## What it edits
 
@@ -15,10 +15,10 @@ Files:
 | Clinic settings | `src/data/clinic.json` | Every fact in `site.ts`: name, address, phones, WhatsApp, hours and holidays, consultation and X-ray fees, EMI lender, landmarks, access, Google rating, grievance officer. **Not live yet** (see below). |
 | Dentists | `src/content/dentists/` | English only. |
 | Treatments | `src/content/treatments/` | Clinical. Needs dentist review. Every section of the page: key facts, fee, signs, types, alternatives, steps (with diagram), comfort, aftercare, cost factors, risks, warning signs, questions, related treatments. |
-| Problem pages | `src/content/problems/` | Clinical. Edit only; the 8 pages are fixed. |
-| Aftercare guides | `src/content/aftercare/` | Clinical. |
-| Learn articles | `src/content/learn/` | Clinical. |
-| Hindi versions | `src/content/<section>/hi/` | Edit only. The developer adds new Hindi files after a fluent speaker has checked them. |
+| Problem pages | `src/content/problems/` | Clinical. Edit only; the 8 pages are fixed. Includes the "get help today" signs shown in the red box. |
+| Aftercare guides | `src/content/aftercare/` | Clinical. Key points and the "call us if" signs shown in the red box. |
+| Learn articles | `src/content/learn/` | Clinical. Includes related treatments. |
+| Hindi versions | `src/content/<section>/hi/` | Edit only. The developer adds new Hindi files after a fluent speaker has checked them. Hindi treatment pages have no fee fields: they show the fee from the English page with the same file name, so fees are changed on the English page only. |
 
 It does not edit page layout, design, legal pages or forms. Some page text also lives in code (`src/data/*.ts`: home page tiles, general questions, safety and first-visit text, Hindi treatment text). Those stay with the developer.
 
@@ -55,8 +55,10 @@ Each change moves through **Draft → In review → Ready → Publish**. On GitH
 
 1. Staff write the change and move it to **In review**.
 2. The reviewing dentist reads it in the preview.
-3. If it is correct, they set **Medically reviewed by** to their own name and **Last reviewed** to today's date.
+3. If it is correct, they set **Medically reviewed by** to their own name and **Last reviewed** to today's date. They also tick **Signed off by the reviewing dentist**. Only the reviewing dentist ticks it.
 4. Only then is it moved to **Ready** and published.
+
+Before launch, every clinical page (treatments, problem pages, aftercare guides, Learn articles, and their Hindi versions) must be signed off. Until then the page shows a "pre-launch draft" line. The **Not signed off yet** filter in each clinical section lists what is left.
 
 Nobody publishes a clinical page the reviewing dentist has not approved. The content manager cannot enforce who clicks Publish, so this is a clinic rule. Hindi changes also need a check by a fluent speaker.
 
@@ -64,7 +66,7 @@ Nobody publishes a clinical page the reviewing dentist has not approved. The con
 
 ## Rules built into the forms
 
-- Titles, summaries, descriptions, roles, page text and every line of the treatment sections reject promotional claim words (the banned list in `CLAUDE.md`). The error message names them. Describe facts instead.
+- Titles, summaries, descriptions, roles, page text, every line of the treatment sections, and the key points and warning signs on problem and aftercare pages reject promotional claim words (the banned list in `CLAUDE.md`). The error message names them. Describe facts instead.
 - The EMI lender field takes the lender's name only. Never write "no-cost EMI"; the form rejects it.
 - The registration number cannot be empty.
 - Phone, WhatsApp, PIN code, email and opening times must match their format.

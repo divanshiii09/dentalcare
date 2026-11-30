@@ -18,7 +18,7 @@
  *     the field's `pattern`, a select value is not one of its options, or a relation points to an
  *     entry that does not exist;
  *   - select options differ from the TypeScript lists they copy (concernKeys, diagramKeys,
- *     problemKeys); skipped with a warning when the source file or list is not in the tree.
+ *     problemKeys, learn `audience`); skipped with a warning when the source is not in the tree.
  *
  * Depends only on Node 24 and the `yaml` package.
  */
@@ -196,6 +196,9 @@ function checkValue(value, f, path, file) {
   if (Array.isArray(f.pattern) && typeof value === 'string' && !new RegExp(f.pattern[0]).test(value)) {
     error(`${file}: "${path}" fails the CMS rule (${f.pattern[1]}): ${JSON.stringify(value.slice(0, 80))}`);
   }
+  if ((f.widget === 'boolean' && typeof value !== 'boolean') || (f.widget === 'number' && typeof value !== 'number')) {
+    error(`${file}: "${path}" should be a ${f.widget} but is ${JSON.stringify(value)}.`);
+  }
   if (f.widget === 'select') {
     const allowed = optionValues(f);
     for (const v of Array.isArray(value) ? value : [value]) {
@@ -301,6 +304,9 @@ const ENUM_SOURCES = [
   { collections: ['treatments', 'treatments_hi'], path: ['concern'], file: 'src/lib/booking.ts', list: 'concernKeys' },
   { collections: ['treatments', 'treatments_hi'], path: ['steps', 'diagram'], file: 'src/collections/core.ts', list: 'diagramKeys' },
   { collections: ['treatments', 'treatments_hi'], path: ['problems'], file: 'src/data/problems.ts', list: 'problemKeys' },
+  // Inline enum (no exported list): matched by its schema key.
+  { collections: ['learn', 'learn_hi'], path: ['audience'], file: 'src/collections/library.ts', list: 'audience',
+    match: /\baudience:\s*z\.enum\(\[([\s\S]*?)\]\)/ },
 ];
 
 function fieldAt(fields, path) {
@@ -317,7 +323,7 @@ const enumsChecked = [];
 for (const src of ENUM_SOURCES) {
   const full = join(root, src.file);
   const text = existsSync(full) ? readFileSync(full, 'utf8') : '';
-  const m = text.match(new RegExp(`export const ${src.list}\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*as const`));
+  const m = text.match(src.match ?? new RegExp(`export const ${src.list}\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*as const`));
   if (!m) {
     warn(`option sync skipped: ${src.list} not found in ${src.file}.`);
     continue;

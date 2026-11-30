@@ -2,7 +2,7 @@
 # Setup, go-live checklist and the review rules: docs/v3/cms.md
 # Checked by: node scripts/check-cms-config.mjs (run it after every change to this file).
 #
-# Field lists mirror the Zod schemas exactly (V1 as on branch claude/v1-launch-01ef9c):
+# Field lists mirror the Zod schemas exactly (as merged into main: V1 + V2):
 #   src/collections/core.ts     (dentists, treatments)        owner V1
 #   src/collections/library.ts  (problems, aftercare, learn)  owner V2
 #   src/config/site.ts          (Clinic settings)             owner V1
@@ -463,6 +463,8 @@ collections:
       - { field: order, default_sort: asc }
       - title
       - lastReviewed
+    view_filters: &not_signed_off
+      - { label: Not signed off yet, field: signedOff, pattern: false }
     media_folder: ../../assets/treatments
     public_folder: ../../assets/treatments
     fields:
@@ -536,8 +538,7 @@ collections:
           - { label: Time per visit, name: timePerVisit, widget: string, hint: 'e.g. 45–90 minutes' }
           - { label: Anaesthesia, name: anaesthesia, widget: string, hint: 'e.g. Local anaesthesia' }
           - { label: Recovery, name: recovery, widget: string, hint: 'e.g. Back to normal the same day' }
-      - &tr_fee
-        label: Fee
+      - label: Fee
         name: fee
         widget: object
         hint: Range in ₹; final cost after examination. The page always adds "Final cost after examination; you get a written estimate before treatment starts."
@@ -678,6 +679,13 @@ collections:
         format: YYYY-MM-DD
         picker_utc: true
         hint: Change this to today's date each time the reviewing dentist approves a change.
+      - &signedOff
+        label: Signed off by the reviewing dentist
+        name: signedOff
+        widget: boolean
+        default: false
+        required: false
+        hint: Only the reviewing dentist ticks this, after reading and approving this exact text. Every clinical page must be ticked before launch. Until then the page shows a "pre-launch draft" line.
       - &draft
         label: Hide from the website
         name: draft
@@ -710,6 +718,7 @@ collections:
     summary: '{{title}} · reviewed {{lastReviewed}}'
     preview_path: 'problems/{{slug}}/'
     sortable_fields: *sort_by_order
+    view_filters: *not_signed_off
     media_folder: ../../assets/problems
     public_folder: ../../assets/problems
     fields:
@@ -734,8 +743,16 @@ collections:
         display_fields: [title]
         multiple: true
         required: false
+      - &pr_getHelpToday
+        label: Get help today if…
+        name: getHelpToday
+        widget: list
+        required: false
+        hint: Signs that mean "call us today". Shown in the red emergency box.
+        field: *line_item
       - *reviewedBy
       - *lastReviewed
+      - *signedOff
       - *draft
       - *clinical_body
 
@@ -754,15 +771,15 @@ collections:
     identifier_field: title
     summary: '{{title}} · reviewed {{lastReviewed}}'
     preview_path: 'aftercare/{{slug}}/'
-    sortable_fields: &sort_by_title
-      - { field: title, default_sort: asc }
-      - lastReviewed
+    sortable_fields: *sort_by_order
+    view_filters: *not_signed_off
     media_folder: ../../assets/aftercare
     public_folder: ../../assets/aftercare
     fields:
       - &ac_title { <<: *tr_title, hint: 'e.g. "After a tooth extraction". Plain words. Never superlatives or promises.' }
       - &ac_summary { <<: *tr_summary, hint: 'One or two sentences. Plain words. Never superlatives or promises.' }
       - *lang_en
+      - *order
       - &ac_treatment
         label: Treatment
         name: treatment
@@ -772,8 +789,23 @@ collections:
         search_fields: [title]
         display_fields: [title]
         hint: The treatment this guide belongs to.
+      - &ac_keyPoints
+        label: Key points
+        name: keyPoints
+        widget: list
+        required: false
+        hint: 3 to 6 short lines, the first 24 hours at a glance.
+        field: *line_item
+      - &ac_callUsIf
+        label: Call us if…
+        name: callUsIf
+        widget: list
+        required: false
+        hint: Signs that mean "call the clinic". Shown in the red box.
+        field: *line_item
       - *reviewedBy
       - *lastReviewed
+      - *signedOff
       - *draft
       - *clinical_body
 
@@ -796,6 +828,7 @@ collections:
       - { field: published, default_sort: desc }
       - title
       - lastReviewed
+    view_filters: *not_signed_off
     media_folder: ../../assets/learn
     public_folder: ../../assets/learn
     fields:
@@ -831,8 +864,10 @@ collections:
           - { label: Patients, value: patient }
           - { label: Caregivers (e.g. for a parent), value: caregiver }
           - { label: Parents (children's teeth), value: parent }
+      - *pr_treatments
       - *reviewedBy
       - *lastReviewed
+      - *signedOff
       - *draft
       - *clinical_body
 
@@ -846,7 +881,9 @@ collections:
   - name: treatments_hi
     label: Treatments (Hindi)
     label_singular: Treatment (Hindi)
-    description: Hindi versions of the treatment pages. Changes need the same dentist review as the English page, and a check by a fluent Hindi speaker.
+    description: Hindi versions of the treatment pages. Changes need the same dentist review as the English page, and a check by a fluent Hindi speaker. Fees are not edited here; the Hindi page shows the fee from the English entry with the same file name.
+    # No `fee` field: core.ts rejects a Hindi entry that has one (the page reads the numbers from
+    # the English entry), and an empty fee object written by the CMS would fail the build.
     folder: src/content/treatments/hi
     create: false
     slug: '{{slug}}'
@@ -856,6 +893,7 @@ collections:
     summary: '{{title}} · reviewed {{lastReviewed}}'
     preview_path: 'hi/treatments/{{slug}}/'
     sortable_fields: *sort_by_order
+    view_filters: *not_signed_off
     media_folder: ../../../assets/treatments
     public_folder: ../../../assets/treatments
     fields:
@@ -867,7 +905,6 @@ collections:
       - *order
       - *tr_problems
       - *tr_keyFacts
-      - *tr_fee
       - *tr_signs
       - *tr_options
       - *tr_alternatives
@@ -881,6 +918,7 @@ collections:
       - *tr_related
       - *reviewedBy
       - *lastReviewed
+      - *signedOff
       - *draft
       - *clinical_body
 
@@ -896,6 +934,7 @@ collections:
     identifier_field: title
     summary: '{{title}} · reviewed {{lastReviewed}}'
     sortable_fields: *sort_by_order
+    view_filters: *not_signed_off
     media_folder: ../../../assets/problems
     public_folder: ../../../assets/problems
     fields:
@@ -905,8 +944,10 @@ collections:
       - *order
       - *pr_urgent
       - *pr_treatments
+      - *pr_getHelpToday
       - *reviewedBy
       - *lastReviewed
+      - *signedOff
       - *draft
       - *clinical_body
 
@@ -921,16 +962,21 @@ collections:
     format: frontmatter
     identifier_field: title
     summary: '{{title}} · reviewed {{lastReviewed}}'
-    sortable_fields: *sort_by_title
+    sortable_fields: *sort_by_order
+    view_filters: *not_signed_off
     media_folder: ../../../assets/aftercare
     public_folder: ../../../assets/aftercare
     fields:
       - *ac_title
       - *ac_summary
       - *lang_hi
+      - *order
       - *ac_treatment
+      - *ac_keyPoints
+      - *ac_callUsIf
       - *reviewedBy
       - *lastReviewed
+      - *signedOff
       - *draft
       - *clinical_body
 
@@ -946,6 +992,7 @@ collections:
     identifier_field: title
     summary: '{{title}} · {{audience}} · reviewed {{lastReviewed}}'
     sortable_fields: *sort_by_published
+    view_filters: *not_signed_off
     media_folder: ../../../assets/learn
     public_folder: ../../../assets/learn
     fields:
@@ -956,7 +1003,9 @@ collections:
       - *ln_published
       - *ln_tags
       - *ln_audience
+      - *pr_treatments
       - *reviewedBy
       - *lastReviewed
+      - *signedOff
       - *draft
       - *clinical_body
