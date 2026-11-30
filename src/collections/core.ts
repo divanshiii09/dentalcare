@@ -112,12 +112,6 @@ export const treatments = defineCollection({
     related: z.array(z.string()).default([]), // treatment ids
     reviewedBy: reference('dentists'),
     lastReviewed: z.coerce.date(),
-    /**
-     * Pre-launch gate shared with V2's clinical pages: false until the reviewing dentist signs the
-     * page off. The treatment template should pass it to src/components/content/ReviewStamp.astro
-     * (shows the "pre-launch draft" line + data-review-pending). V2 owns the template this round.
-     */
-    signedOff: z.boolean().default(false),
     draft: z.boolean().default(false),
   }),
 });
