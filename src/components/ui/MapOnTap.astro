@@ -1,0 +1,48 @@
+---
+/**
+ * Map that loads only when tapped (performance budget + no third-party request on page load).
+ * Before the tap there is no Google request and no cookie.
+ */
+import { site } from '../../config/site';
+import Icon from './Icon.astro';
+
+interface Props {
+  lang?: 'en' | 'hi';
+  class?: string;
+}
+const { lang = 'en', class: cls } = Astro.props;
+const src = `https://www.google.com/maps?q=${site.geo.lat},${site.geo.lng}&z=16&output=embed`;
+const t =
+  lang === 'hi'
+    ? { show: 'नक़्शा दिखाएँ', note: 'टैप करने पर Google Maps लोड होगा (Google की प्राइवेसी पॉलिसी लागू)।', title: `${site.name} का नक़्शा` }
+    : { show: 'Show map', note: "Loads Google Maps when tapped (Google's privacy policy applies).", title: `Map showing ${site.name}` };
+---
+
+<div class:list={['overflow-hidden rounded-xl border border-line bg-mist', cls]} data-map data-src={src} data-title={t.title}>
+  <div class="flex aspect-[4/3] flex-col items-center justify-center gap-3 p-6 text-center" data-map-placeholder>
+    <Icon name="map" size={32} class="text-brand" />
+    <button
+      type="button"
+      class="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-brand bg-white px-5 text-btn font-semibold text-brand hover:bg-brand-tint"
+      data-map-button
+    >
+      <Icon name="pin" size={20} />{t.show}
+    </button>
+    <p class="max-w-xs text-sm text-muted">{t.note}</p>
+  </div>
+</div>
+
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>('[data-map]')) {
+    box.querySelector('[data-map-button]')?.addEventListener('click', () => {
+      const iframe = document.createElement('iframe');
+      iframe.src = box.dataset.src ?? '';
+      iframe.title = box.dataset.title ?? 'Map';
+      iframe.loading = 'lazy';
+      iframe.referrerPolicy = 'no-referrer-when-downgrade';
+      iframe.className = 'block aspect-[4/3] w-full border-0';
+      box.querySelector('[data-map-placeholder]')?.replaceWith(iframe);
+      iframe.focus();
+    });
+  }
+</script>

@@ -1,0 +1,22 @@
+---
+/** Top of every inner page: breadcrumbs, H1, one-sentence intro, optional actions slot. */
+import Breadcrumbs from './Breadcrumbs.astro';
+import Container from './Container.astro';
+
+interface Props {
+  title: string;
+  intro?: string;
+  crumbs?: { name: string; href: string }[];
+  crumbLabel?: string;
+}
+const { title, intro, crumbs, crumbLabel } = Astro.props;
+---
+
+<div class="border-b border-line bg-mist">
+  <Container class="py-8 md:py-12">
+    {crumbs && crumbs.length > 1 && <Breadcrumbs items={crumbs} label={crumbLabel} />}
+    <h1 class:list={['max-w-measure', crumbs && crumbs.length > 1 && 'mt-4']}>{title}</h1>
+    {intro && <p class="mt-3 max-w-measure text-ink">{intro}</p>}
+    <slot />
+  </Container>
+</div>

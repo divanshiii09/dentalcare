@@ -1,0 +1,92 @@
+---
+/**
+ * Accessibility statement. Target WCAG 2.2 AA. Claims only what the build actually does;
+ * no testing is claimed beyond automated tools and keyboard-only checks.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from '../components/ui/Container.astro';
+import PageHeader from '../components/ui/PageHeader.astro';
+import { site } from '../config/site';
+import { getLangFromUrl } from '../i18n/ui';
+import { formatDate } from '../lib/format';
+import { waLink, waMessages } from '../lib/whatsapp';
+
+const lang = getLangFromUrl(Astro.url);
+const updated = formatDate(site.lastUpdated, lang);
+---
+
+<BaseLayout
+  title={`Accessibility statement · ${site.name}`}
+  description={`How the ${site.name} website is built to be easy to use for everyone, what still needs work, and how to tell us about a problem.`}
+>
+  <PageHeader
+    title="Accessibility statement"
+    intro="How we make this website easier to use for everyone, what still needs work, and how to tell us about a problem."
+    crumbs={[
+      { name: 'Home', href: '/' },
+      { name: 'Accessibility statement', href: '/accessibility/' },
+    ]}
+  >
+    <p class="mt-3 text-sm text-muted">Last updated: <time datetime={site.lastUpdated}>{updated}</time></p>
+  </PageHeader>
+
+  <Container class="py-10 md:py-14">
+    <div class="prose">
+      <h2 id="target">Our target</h2>
+      <p>
+        We aim for this website to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. This is our target; the website has
+        not had an independent audit yet.
+      </p>
+
+      <h2 id="what-we-did">What we have done</h2>
+      <ul>
+        <li>Body text is 18px, and no text is smaller than 15px.</li>
+        <li>Text and background colours are checked to meet the WCAG AA contrast ratios.</li>
+        <li>Buttons and menu links are at least 48px high, so they are easy to tap.</li>
+        <li>You can use the website with a keyboard alone, and the item in focus always shows a visible outline.</li>
+        <li>There is no CAPTCHA, and forms have no time limits.</li>
+        <li>Movement is kept to a minimum, and switched off if your device is set to reduce motion.</li>
+        <li>You can pinch to zoom on phones.</li>
+        <li>Form errors are explained in plain language, next to the field they refer to.</li>
+        <li>Hindi pages are marked as Hindi, so screen readers and translation tools handle them correctly.</li>
+        <li>All text is real text, never text inside an image.</li>
+        <li>We do not use an accessibility overlay widget. Accessibility is built into the pages themselves.</li>
+      </ul>
+
+      <h2 id="how-we-check">How we check</h2>
+      <p>We check pages with automated tools and keyboard-only use, and fix problems we find.</p>
+
+      <h2 id="limitations">Known limitations</h2>
+      <ul>
+        <li>Clinic photos are placeholders until the clinic's photo shoot. Each placeholder has a text caption.</li>
+        <li>
+          The optional map is Google's own embed, and we cannot change how it works. The address, landmarks and a directions link are also
+          on our <a href="/contact/">Contact page</a> as plain text.
+        </li>
+        <li>Only the core pages are in Hindi so far: home, fees, booking, contact, emergency and privacy. Other pages are in English.</li>
+      </ul>
+
+      <h2 id="visiting">Getting into the clinic</h2>
+      <p>
+        For the floor, lift, steps at the entrance and parking, see <a href="/contact/">Contact and directions</a>, or call us before your visit
+        and we will help.
+      </p>
+
+      <h2 id="feedback">Tell us about a problem</h2>
+      <p>
+        If something on this website is hard to use, please tell us which page and what went wrong. We will reply and, where we can, give you
+        the information another way, for example by phone.
+      </p>
+      <ul>
+        <li>Call <a href={`tel:${site.phone.tel}`}>{site.phone.display}</a></li>
+        <li>
+          <a href={waLink(waMessages.en.siteProblem())} class="inline-flex min-h-11 items-center">Message us on WhatsApp</a>
+        </li>
+        <li>Email <a href={`mailto:${site.email}`}>{site.email}</a></li>
+      </ul>
+      <p>If you are not satisfied with our reply, contact our <a href="/grievance/">grievance officer</a>.</p>
+
+      <p>This statement was last reviewed on <time datetime={site.lastUpdated}>{updated}</time>.</p>
+    </div>
+  </Container>
+</BaseLayout>

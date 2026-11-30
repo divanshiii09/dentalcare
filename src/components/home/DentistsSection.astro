@@ -1,0 +1,47 @@
+---
+/** Homepage "Our dentists": cards with council + registration number (DCI 3.4.1). */
+import { treatmentsHi } from '../../data/treatments-hi';
+import { getDentists, getTreatments } from '../../lib/content';
+import { localizePath, type Lang } from '../../i18n/ui';
+import Container from '../ui/Container.astro';
+import Icon from '../ui/Icon.astro';
+import DentistCard from '../dentist/DentistCard.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const dentists = await getDentists();
+const treatments = await getTreatments('en');
+const one = dentists.length === 1 ? dentists[0] : undefined;
+const names = Object.fromEntries(treatments.map((t) => [t.id, lang === 'hi' ? (treatmentsHi[t.id]?.name ?? t.data.title) : t.data.title]));
+const c = {
+  en: one
+    ? { h2: 'Your dentist', intro: `${one.data.name} is registered with the ${one.data.council}; the registration number is on the card so you can check it.`, all: 'Profile and registration details' }
+    : { h2: 'Our dentists', intro: 'Every dentist is registered with the State Dental Council; the registration number is on each card so you can check it.', all: 'All dentists and registrations' },
+  hi: one
+    ? { h2: 'आपके डेंटिस्ट', intro: `${one.data.name} ${one.data.council} में रजिस्टर्ड हैं; रजिस्ट्रेशन नंबर कार्ड पर दिया है ताकि आप जाँच सकें।`, all: 'प्रोफ़ाइल और रजिस्ट्रेशन' }
+    : { h2: 'हमारे डेंटिस्ट', intro: 'हर डेंटिस्ट स्टेट डेंटल काउंसिल में रजिस्टर्ड है; रजिस्ट्रेशन नंबर हर कार्ड पर दिया है ताकि आप जाँच सकें।', all: 'सभी डेंटिस्ट और रजिस्ट्रेशन' },
+}[lang];
+---
+
+<section class="border-y border-line bg-mist py-12 md:py-20" aria-labelledby="dentists-title">
+  <Container>
+    <h2 id="dentists-title">{c.h2}</h2>
+    <p class="mt-3 max-w-measure">{c.intro}</p>
+    <ul class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {
+        dentists.map((d) => (
+          <li>
+            <DentistCard dentist={d} treatmentNames={names} lang={lang} />
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-6">
+      <a href={`${localizePath('/dentists/', lang)}#registrations`} class="inline-flex min-h-12 items-center gap-2 font-semibold">
+        {c.all}<Icon name="arrowRight" size={20} />
+      </a>
+    </p>
+  </Container>
+</section>

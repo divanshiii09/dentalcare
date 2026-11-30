@@ -1,0 +1,114 @@
+---
+/** "Visit us": address with PIN, landmarks, access, hours, map on tap, Get directions. Reused on Contact. */
+import { site } from '../../config/site';
+import { localizePath, type Lang } from '../../i18n/ui';
+import Button from '../ui/Button.astro';
+import Container from '../ui/Container.astro';
+import HoursTable from '../ui/HoursTable.astro';
+import Icon from '../ui/Icon.astro';
+import MapOnTap from '../ui/MapOnTap.astro';
+
+interface Props {
+  lang: Lang;
+  /** Section heading; the Contact page uses its own. */
+  heading?: string;
+  id?: string;
+  showContactLink?: boolean;
+}
+const { lang, heading, id = 'visit', showContactLink = true } = Astro.props;
+const yesNo = (v: boolean | null) =>
+  v === null ? (lang === 'hi' ? '[पुष्टि बाक़ी — क्लाइंट]' : '[to confirm — CLIENT]') : v ? (lang === 'hi' ? 'हाँ' : 'Yes') : lang === 'hi' ? 'नहीं' : 'No';
+const c = {
+  en: {
+    h2: 'Visit us',
+    address: 'Address',
+    reach: 'How to reach us',
+    access: 'Getting in',
+    floor: 'Floor',
+    parking: 'Parking',
+    lift: 'Lift',
+    stepFree: 'Step-free entrance',
+    toilet: 'Accessible toilet',
+    hours: 'Hours',
+    directions: 'Get directions',
+    contact: 'Contact details, photo tour and access',
+  },
+  hi: {
+    h2: 'क्लिनिक कैसे पहुँचें',
+    address: 'पता',
+    reach: 'रास्ता',
+    access: 'पहुँच',
+    floor: 'मंज़िल',
+    parking: 'पार्किंग',
+    lift: 'लिफ़्ट',
+    stepFree: 'बिना सीढ़ी का रास्ता',
+    toilet: 'व्हीलचेयर-योग्य शौचालय',
+    hours: 'समय',
+    directions: 'रास्ता देखें (Google Maps)',
+    contact: 'संपर्क, फ़ोटो टूर और पहुँच',
+  },
+}[lang];
+const access = [
+  { label: c.floor, value: site.access.floor[lang] },
+  { label: c.parking, value: site.access.parking[lang] },
+  { label: c.lift, value: yesNo(site.access.lift) },
+  { label: c.stepFree, value: yesNo(site.access.stepFree) },
+  { label: c.toilet, value: yesNo(site.access.accessibleToilet) },
+];
+---
+
+<section {id} class="scroll-mt-28 py-12 md:py-20" aria-labelledby={`${id}-title`}>
+  <Container>
+    <h2 id={`${id}-title`}>{heading ?? c.h2}</h2>
+    <div class="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-12">
+      <div class="space-y-6">
+        <div>
+          <h3 class="flex items-center gap-2 text-h3 md:text-h3"><Icon name="pin" size={22} class="text-brand" />{c.address}</h3>
+          <address class="mt-2 not-italic text-ink">
+            {site.name}<br />
+            {site.address.line1}<br />
+            {site.address.locality}, {site.address.city}, {site.address.state} {site.address.pin}
+          </address>
+        </div>
+        <div>
+          <h3 class="flex items-center gap-2 text-h3 md:text-h3"><Icon name="navigation" size={22} class="text-brand" />{c.reach}</h3>
+          <ul class="prose mt-2">
+            {site.landmarks[lang].map((l) => <li>{l}</li>)}
+          </ul>
+        </div>
+        <div>
+          <h3 class="flex items-center gap-2 text-h3 md:text-h3"><Icon name="accessibility" size={22} class="text-brand" />{c.access}</h3>
+          <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            {
+              access.map((a) => (
+                <>
+                  <dt class="font-semibold text-ink">{a.label}</dt>
+                  <dd>{a.value}</dd>
+                </>
+              ))
+            }
+          </dl>
+        </div>
+        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <Button href={site.directionsUrl} variant="primary" rel="noopener" target="_blank">
+            <Icon name="navigation" size={20} />{c.directions}
+          </Button>
+          {
+            showContactLink && (
+              <a href={localizePath('/contact/', lang)} class="inline-flex min-h-12 items-center gap-2 font-semibold">
+                {c.contact}<Icon name="arrowRight" size={20} />
+              </a>
+            )
+          }
+        </div>
+      </div>
+      <div class="space-y-6">
+        <MapOnTap lang={lang} />
+        <div id="hours" class="scroll-mt-28">
+          <h3 class="flex items-center gap-2 text-h3 md:text-h3"><Icon name="clock" size={22} class="text-brand" />{c.hours}</h3>
+          <HoursTable lang={lang} class="mt-2" />
+        </div>
+      </div>
+    </div>
+  </Container>
+</section>

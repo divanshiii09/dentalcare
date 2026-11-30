@@ -1,0 +1,18 @@
+# Cloudflare Pages project config (used by `wrangler pages dev` / deploy). Nothing is deployed
+# until the user decides to; see functions/README.md. All values below are placeholders (CLIENT).
+name = "dentalcare"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[vars]
+MAIL_FROM = "website@example.com"   # CLIENT: a sender on the clinic's domain
+MAIL_TO = "frontdesk@example.com"   # CLIENT: front-desk inbox
+# ALLOWED_ORIGINS = "https://www.example.com"
+
+# Delivery option A — Cloudflare Email Routing binding (destination must be verified in Email Routing).
+# [[send_email]]
+# name = "SEND_EMAIL"
+# destination_address = "frontdesk@example.com"
+
+# Delivery option B — an HTTPS email API: set MAIL_API_URL as a var and MAIL_API_KEY as a secret
+# (`wrangler pages secret put MAIL_API_KEY`). Never commit keys.

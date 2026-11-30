@@ -1,0 +1,176 @@
+---
+/**
+ * Fees & Payment (report §4), shared by /fees/ and /hi/fees/. Consultation first, then every
+ * treatment: typical fee, what's included, visits. Amounts come only from site.ts and the
+ * treatment frontmatter (single source of truth). Standing written-estimate line (DCI 5.7.1).
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Container from '../ui/Container.astro';
+import CtaBand from '../ui/CtaBand.astro';
+import Icon from '../ui/Icon.astro';
+import Note from '../ui/Note.astro';
+import PageHeader from '../ui/PageHeader.astro';
+import { site } from '../../config/site';
+import { treatmentsHi } from '../../data/treatments-hi';
+import { getTreatments } from '../../lib/content';
+import { feeRange, formatDate, inr, isoDate } from '../../lib/format';
+import { waLink, waMessages } from '../../lib/whatsapp';
+import type { Lang } from '../../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const hi = lang === 'hi';
+const treatments = await getTreatments('en');
+
+const c = hi
+  ? {
+      title: `फ़ीस और भुगतान · ${site.name}`,
+      description: `${site.name} में कंसल्टेशन और हर इलाज की सामान्य फ़ीस, उसमें क्या शामिल है और कितनी विज़िट। इलाज से पहले लिखित अनुमान।`,
+      h1: 'फ़ीस और भुगतान',
+      intro: 'हर इलाज की सामान्य फ़ीस, उसमें क्या शामिल है और कितनी विज़िट लगती हैं।',
+      crumbs: [{ name: 'होम', href: '/hi/' }, { name: 'फ़ीस और भुगतान', href: '/hi/fees/' }],
+      updated: 'फ़ीस आख़िरी बार अपडेट',
+      th: ['इलाज', 'सामान्य फ़ीस', 'क्या शामिल है', 'विज़िट'],
+      consult: 'कंसल्टेशन',
+      consultIncl: 'डेंटिस्ट से जाँच और इलाज की योजना',
+      xray: 'डिजिटल एक्स-रे (RVG)',
+      xrayIncl: 'ज़रूरत हो तो, प्रति एक्स-रे',
+      oneVisit: '1 विज़िट',
+      included: 'शामिल:',
+      visits: 'विज़िट:',
+      payH: 'भुगतान',
+      payText: 'हर विज़िट के बाद क्लिनिक में भुगतान करें। बुकिंग के लिए कोई एडवांस नहीं।',
+      emi: site.emiLender ? `कुछ इलाजों पर ${site.emiLender} के ज़रिए EMI उपलब्ध; लेंडर की शर्तें लागू और योग्यता लेंडर तय करता है।` : '',
+      insH: 'इंश्योरेंस',
+      ins: 'ज़्यादातर हेल्थ इंश्योरेंस पॉलिसी सामान्य दांतों का इलाज कवर नहीं करतीं, सिवाय दुर्घटना या अस्पताल में भर्ती के। जहाँ पॉलिसी अनुमति दे, क्लेम के लिए हम आइटम-वार बिल और रिपोर्ट देते हैं। [क्लाइंट: TPA, CGHS या ECHS पैनल हों तो लिखें।]',
+      ask: 'किसी फ़ीस के बारे में पूछें',
+      treatmentNote: 'इलाज के पूरे पेज अभी अंग्रेज़ी में हैं।',
+    }
+  : {
+      title: `Fees & payment · ${site.name}, ${site.locality}`,
+      description: `Consultation fee and typical fees for every treatment at ${site.name}, with what is included and the number of visits. Written estimate before treatment.`,
+      h1: 'Fees & payment',
+      intro: 'Typical fees for every treatment, what each fee includes, and how many visits it usually takes.',
+      crumbs: [{ name: 'Home', href: '/' }, { name: 'Fees & payment', href: '/fees/' }],
+      updated: 'Fees last updated',
+      th: ['Treatment', 'Typical fee', "What's included", 'Visits'],
+      consult: 'Consultation',
+      consultIncl: 'Examination by a dentist and a treatment plan',
+      xray: 'Digital X-ray (RVG)',
+      xrayIncl: 'Only if needed; per X-ray',
+      oneVisit: '1 visit',
+      included: 'Included:',
+      visits: 'Visits:',
+      payH: 'Paying',
+      payText: 'Pay at the clinic after each visit. There is no advance payment to book.',
+      emi: site.emiLender ? `EMI available through ${site.emiLender} on eligible treatments; lender's terms apply and the lender decides eligibility.` : '',
+      insH: 'Insurance',
+      ins: 'Most health-insurance policies do not cover routine dental treatment, except after an accident or as part of a hospital stay. We give you itemised bills and reports to claim where your policy allows. [CLIENT: list any TPA, CGHS or ECHS empanelment.]',
+      ask: 'Ask about a fee',
+      treatmentNote: '',
+    };
+
+const rows = [
+  { name: c.consult, href: undefined, fee: inr(site.fees.consultation), per: '', incl: c.consultIncl, visits: c.oneVisit, highlight: true },
+  { name: c.xray, href: undefined, fee: inr(site.fees.xray), per: '', incl: c.xrayIncl, visits: '—', highlight: false },
+  ...treatments.map((t) => ({
+    name: hi ? (treatmentsHi[t.id]?.name ?? t.data.title) : t.data.title,
+    href: `/treatments/${t.id}/`,
+    fee: feeRange(t.data.fee, lang),
+    per: hi ? (treatmentsHi[t.id]?.per ?? '') : (t.data.fee.per ?? ''),
+    incl: hi ? (treatmentsHi[t.id]?.includes ?? '') : (t.data.fee.includes ?? ''),
+    visits: hi ? (treatmentsHi[t.id]?.visits ?? t.data.keyFacts.visits) : t.data.keyFacts.visits,
+    highlight: false,
+  })),
+];
+---
+
+<BaseLayout title={c.title} description={c.description} whatsappMessage={waMessages[lang].fees()}>
+  <PageHeader title={c.h1} intro={c.intro} crumbs={c.crumbs}>
+    <p class="mt-3 text-sm text-muted">
+      {c.updated}: <time datetime={isoDate(site.fees.lastUpdated)}>{formatDate(site.fees.lastUpdated, lang)}</time>
+    </p>
+  </PageHeader>
+
+  <Container class="py-10 md:py-14">
+    <Note class="max-w-measure"><p class="font-semibold">{site.fees.estimateLine[lang]}</p></Note>
+    {c.treatmentNote && <p class="mt-4 text-sm text-muted">{c.treatmentNote}</p>}
+
+    {/* Mobile: one card per row */}
+    <ul class="mt-8 space-y-3 md:hidden">
+      {
+        rows.map((r) => (
+          <li class:list={['rounded-lg border p-4', r.highlight ? 'border-brand bg-brand-tint' : 'border-line-strong']}>
+            <h2 class="text-h3">{r.href ? <a href={r.href} hreflang={hi ? 'en' : undefined} class="inline-flex min-h-11 items-center">{r.name}</a> : r.name}</h2>
+            <p class="mt-1">
+              <span class="font-semibold text-ink tabular-nums">{r.fee}</span>
+              {r.per && <span class="text-sm text-muted"> {r.per}</span>}
+            </p>
+            {r.incl && (
+              <p class="mt-2 text-sm">
+                <span class="font-semibold text-ink">{c.included}</span> {r.incl}
+              </p>
+            )}
+            <p class="mt-1 text-sm">
+              <span class="font-semibold text-ink">{c.visits}</span> {r.visits}
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+
+    {/* Tablet and desktop: one table */}
+    <div class="mt-8 hidden overflow-hidden rounded-lg border border-line-strong md:block">
+      <table class="w-full border-collapse text-left">
+        <caption class="sr-only">{c.h1}</caption>
+        <thead class="bg-mist text-ink">
+          <tr>
+            {c.th.map((h) => <th scope="col" class="p-3 font-semibold">{h}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {
+            rows.map((r) => (
+              <tr class:list={['border-t border-line align-top', r.highlight && 'bg-brand-tint']}>
+                <th scope="row" class="w-1/4 p-3 font-semibold text-ink">
+                  {r.href ? <a href={r.href} hreflang={hi ? 'en' : undefined}>{r.name}</a> : r.name}
+                </th>
+                <td class="p-3 whitespace-nowrap">
+                  <span class="font-semibold text-ink tabular-nums">{r.fee}</span>
+                  {r.per && <span class="block text-sm whitespace-normal text-muted">{r.per}</span>}
+                </td>
+                <td class="p-3 text-sm">{r.incl}</td>
+                <td class="w-1/6 p-3 text-sm">{r.visits}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-12 grid gap-6 md:grid-cols-2">
+      <section class="rounded-lg border border-line p-5" aria-labelledby="pay-title">
+        <h2 id="pay-title" class="flex items-center gap-2 text-h3 md:text-h3"><Icon name="creditCard" size={24} class="text-brand" />{c.payH}</h2>
+        <p class="mt-3">{c.payText}</p>
+        <ul class="mt-3 flex flex-wrap gap-2">
+          {site.paymentModes.map((m) => <li class="rounded-lg border border-line bg-mist px-3 py-1 text-sm text-ink">{m}</li>)}
+        </ul>
+        {c.emi && <p class="mt-3">{c.emi}</p>}
+        {site.cancellationPolicy && <p class="mt-3">{site.cancellationPolicy[lang]}</p>}
+      </section>
+      <section class="rounded-lg border border-line p-5" aria-labelledby="ins-title">
+        <h2 id="ins-title" class="flex items-center gap-2 text-h3 md:text-h3"><Icon name="fileText" size={24} class="text-brand" />{c.insH}</h2>
+        <p class="mt-3">{c.ins}</p>
+        <p class="mt-4">
+          <a href={waLink(waMessages[lang].fees())} class="inline-flex min-h-12 items-center gap-2 font-semibold">
+            <Icon name="message" size={20} class="text-whatsapp" />{c.ask}
+          </a>
+        </p>
+      </section>
+    </div>
+  </Container>
+
+  <CtaBand lang={lang} whatsappMessage={waMessages[lang].fees()} />
+</BaseLayout>

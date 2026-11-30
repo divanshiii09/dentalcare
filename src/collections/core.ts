@@ -6,6 +6,7 @@
 import { defineCollection, reference } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { concernKeys } from '../lib/booking';
 
 const lang = z.enum(['en', 'hi']).default('en');
 
@@ -23,7 +24,7 @@ export const dentists = defineCollection({
             degree: z.string(), // "BDS", "MDS"
             branch: z.string().optional(), // "Orthodontics"
             university: z.string(),
-            year: z.number().int(),
+            year: z.number().int().optional(), // optional only while the client confirms it
           }),
         )
         .min(1),
@@ -40,11 +41,36 @@ export const dentists = defineCollection({
     }),
 });
 
+/** Booking-form concern values live in src/lib/booking.ts (shared with the Pages Function). */
+export { concernKeys };
+
+/** Simplified line diagrams drawn by src/components/treatment/ProcedureDiagram.astro (DCI 8.3.1 allows diagrams). */
+export const diagramKeys = [
+  'healthy',
+  'decay',
+  'filling',
+  'canals-cleaned',
+  'root-canal',
+  'crown',
+  'implant-post',
+  'implant',
+  'extraction',
+  'tartar',
+  'bridge',
+  'braces',
+] as const;
+
+const faq = z.object({ q: z.string(), a: z.string() });
+
 export const treatments = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/treatments' }),
   schema: z.object({
     title: z.string(), // plain name first: "Root canal treatment (RCT)"
+    /** Lower-case name used inside sentences and WhatsApp messages: "root canal treatment". */
+    shortName: z.string(),
     summary: z.string(), // one sentence: what it is
+    /** Value preselected in the booking form when the patient books from this page. */
+    concern: z.enum(concernKeys).default('not-sure'),
     lang,
     order: z.number().default(100),
     /** Problem-router keys this treatment answers (tooth-pain, broken-tooth, missing-teeth, gums, alignment, child, check-up, urgent). */
@@ -63,6 +89,27 @@ export const treatments = defineCollection({
       per: z.string().optional(), // "per tooth", "per arch"
       includes: z.string().optional(),
     }),
+    /*
+     * Page sections, in the order of the treatment template (report §4). Plain language,
+     * facts not adjectives, no banned words. All clinical copy is reviewed by the dentist
+     * named in `reviewedBy` before launch.
+     */
+    signs: z.array(z.string()).default([]), // "Signs you may need it"
+    options: z.array(z.object({ name: z.string(), text: z.string() })).default([]), // types of this treatment
+    /** Alternatives compared, e.g. RCT vs filling vs extraction. */
+    alternatives: z
+      .array(z.object({ option: z.string(), what: z.string(), suitable: z.string() }))
+      .default([]),
+    steps: z
+      .array(z.object({ title: z.string(), text: z.string(), diagram: z.enum(diagramKeys).optional() }))
+      .default([]),
+    comfort: z.array(z.string()).default([]), // "Comfort and anaesthesia" — describe the method; no comfort claims (CLAUDE.md banned words)
+    aftercare: z.array(z.string()).default([]),
+    costFactors: z.array(z.string()).default([]), // what changes the fee
+    risks: z.array(z.string()).default([]),
+    callUsIf: z.array(z.string()).default([]), // "Call us if…" warning signs
+    faqs: z.array(faq).default([]),
+    related: z.array(z.string()).default([]), // treatment ids
     reviewedBy: reference('dentists'),
     lastReviewed: z.coerce.date(),
     draft: z.boolean().default(false),

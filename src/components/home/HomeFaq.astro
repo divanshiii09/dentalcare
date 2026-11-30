@@ -1,0 +1,29 @@
+---
+/** Homepage FAQ: the 6 questions from report §3. */
+import { homeFaqs } from '../../data/faqs';
+import { localizePath, type Lang } from '../../i18n/ui';
+import Container from '../ui/Container.astro';
+import Faq from '../ui/Faq.astro';
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const c = {
+  en: { h2: 'Common questions', more: 'More questions about your first visit' },
+  hi: { h2: 'आम सवाल', more: 'पहली विज़िट के बारे में और सवाल (अंग्रेज़ी में)' },
+}[lang];
+---
+
+<section class="border-t border-line bg-mist py-12 md:py-20" aria-labelledby="faq-title">
+  <Container>
+    <h2 id="faq-title">{c.h2}</h2>
+    <Faq items={homeFaqs[lang]} class="mt-6 bg-white px-4" />
+    <p class="mt-6">
+      <a href={`${localizePath('/first-visit/', lang)}#faq`} class="inline-flex min-h-12 items-center gap-2 font-semibold">
+        {c.more}<Icon name="arrowRight" size={20} />
+      </a>
+    </p>
+  </Container>
+</section>

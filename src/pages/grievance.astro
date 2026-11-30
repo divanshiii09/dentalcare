@@ -1,0 +1,122 @@
+---
+/**
+ * Grievance officer (DPDP Act + Rules: published contact, means to exercise rights, response times).
+ * Officer details come from site.grievanceOfficer in src/config/site.ts. Red text only for the
+ * emergency number (CLAUDE.md colour rules).
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from '../components/ui/Container.astro';
+import PageHeader from '../components/ui/PageHeader.astro';
+import { site } from '../config/site';
+import { getLangFromUrl } from '../i18n/ui';
+import { formatDate } from '../lib/format';
+
+const lang = getLangFromUrl(Astro.url);
+const address = `${site.address.line1}, ${site.address.locality}, ${site.address.city}, ${site.address.state} ${site.address.pin}, India`;
+---
+
+<BaseLayout
+  title={`Grievance officer · ${site.name}`}
+  description={`How to raise a privacy request or complaint with the grievance officer at ${site.name}: what to include, how fast we reply and where to escalate.`}
+>
+  <PageHeader
+    title="Grievance officer"
+    intro="How to raise a concern about your personal data, our service or this website, and what happens next."
+    crumbs={[
+      { name: 'Home', href: '/' },
+      { name: 'Grievance officer', href: '/grievance/' },
+    ]}
+  >
+    <p class="mt-3 text-sm text-muted">Last updated: <time datetime={site.lastUpdated}>{formatDate(site.lastUpdated, lang)}</time></p>
+  </PageHeader>
+
+  <Container class="py-10 md:py-14">
+    <div class="prose">
+      <h2 id="contact">Contact the grievance officer</h2>
+      <dl class="grid gap-x-6 gap-y-1 sm:grid-cols-[auto_1fr]">
+        <dt class="font-semibold text-ink">Name</dt>
+        <dd class="mb-2 sm:mb-0">{site.grievanceOfficer.name}</dd>
+        <dt class="font-semibold text-ink">Email</dt>
+        <dd class="mb-2 break-words sm:mb-0">
+          <a href={`mailto:${site.grievanceOfficer.email}`} class="inline-flex min-h-11 items-center break-all">{site.grievanceOfficer.email}</a>
+        </dd>
+        <dt class="font-semibold text-ink">Phone</dt>
+        <dd class="mb-2 sm:mb-0">
+          <a href={`tel:${site.phone.tel}`}>{site.phone.display}</a> (ask for the grievance officer)
+        </dd>
+        <dt class="font-semibold text-ink">Post</dt>
+        <dd>Grievance Officer, {site.legalName}, {address}</dd>
+      </dl>
+      <p>You can also hand in a written note at the front desk.</p>
+
+      <h2 id="what-you-can-raise">What you can raise</h2>
+      <ul>
+        <li>
+          <strong>Privacy requests</strong> under the DPDP Act: a summary of your data, correcting or deleting it, naming a nominee, or
+          withdrawing consent. See the <a href="/privacy/#rights">privacy notice</a>.
+        </li>
+        <li><strong>Complaints about how we handled your personal data.</strong></li>
+        <li><strong>Complaints about our service</strong>, such as appointments, waiting times, billing or how the front desk dealt with you.</li>
+        <li>
+          <strong>Problems with this website</strong>, such as wrong information or a page that is hard to use. See our
+          <a href="/accessibility/">accessibility statement</a>.
+        </li>
+      </ul>
+
+      <h2 id="what-to-include">What to include</h2>
+      <ul>
+        <li>Your name and the mobile number you gave us.</li>
+        <li>What happened, and when.</li>
+        <li>What you would like us to do.</li>
+      </ul>
+      <p>
+        <strong>Please do not send medical records, X-rays or ID documents by email unless we ask for them.</strong> If we need to confirm who
+        you are, we will tell you how.
+      </p>
+
+      <h2 id="timelines">How long it takes</h2>
+      <div class="overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Step</th>
+              <th scope="col">Timeline</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>We acknowledge your message</td>
+              <td>Within [2 working days]{/* CLIENT */}</td>
+            </tr>
+            <tr>
+              <td>We resolve a complaint</td>
+              <td>Within [30 days]{/* CLIENT */}</td>
+            </tr>
+            <tr>
+              <td>We answer a DPDP rights request (access, correction, erasure, nomination)</td>
+              <td>Within 90 days at the latest</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>If a complaint needs more time, we will tell you why and when to expect an answer.</p>
+
+      <h2 id="escalation">If you are not satisfied</h2>
+      <ul>
+        <li>
+          <strong>Personal data:</strong> you can complain to the Data Protection Board of India, after first raising the matter with us.
+        </li>
+        <li>
+          <strong>A dentist's professional conduct:</strong> you can complain to the {site.stateDentalCouncil}, which registers our dentists.
+          Each dentist's registration number is on our <a href="/dentists/#registrations">dentist registrations</a> list.
+        </li>
+      </ul>
+
+      <h2 id="urgent">Urgent dental problems</h2>
+      <p>
+        This is not the way to get urgent care. For severe pain, swelling, bleeding or an injury to the mouth, call
+        <a href={`tel:${site.emergencyPhone.tel}`} class="font-semibold text-emergency">{site.emergencyPhone.display}</a>.
+      </p>
+    </div>
+  </Container>
+</BaseLayout>

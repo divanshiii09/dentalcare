@@ -1,0 +1,154 @@
+---
+/**
+ * Dentist profile (report §4): uniform portrait, name and role, recognised qualifications with
+ * university and year, memberships listed separately, council + registration number, areas of
+ * practice, languages, consulting days, years in practice, "Book with Dr X" (preselects the dentist).
+ * No awards, achievement lists, celebrity patients or testimonials.
+ */
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/ui/Breadcrumbs.astro';
+import Button from '../../components/ui/Button.astro';
+import Container from '../../components/ui/Container.astro';
+import CtaBand from '../../components/ui/CtaBand.astro';
+import Icon from '../../components/ui/Icon.astro';
+import JsonLd from '../../components/ui/JsonLd.astro';
+import PhotoPlaceholder from '../../components/ui/PhotoPlaceholder.astro';
+import { site } from '../../config/site';
+import { degreesLine, getDentists, getTreatments } from '../../lib/content';
+import { personSchema } from '../../lib/schema';
+import { waLink, waMessages } from '../../lib/whatsapp';
+
+export async function getStaticPaths() {
+  const dentists = await getDentists();
+  return dentists.map((d) => ({ params: { id: d.id }, props: { dentist: d } }));
+}
+
+const { dentist } = Astro.props;
+const d = dentist.data;
+const { Content } = await render(dentist);
+const treatments = await getTreatments('en');
+const areas = d.areas.map((id) => treatments.find((t) => t.id === id)).filter((t) => t !== undefined);
+const path = `/dentists/${dentist.id}/`;
+const bookHref = `/book/?dentist=${dentist.id}`;
+const wa = waMessages.en.dentist(d.name);
+---
+
+<BaseLayout
+  title={`${d.name}, ${degreesLine(dentist)} · ${site.name}, ${site.locality}`}
+  description={`${d.name}, ${d.role} at ${site.name}. ${degreesLine(dentist)}. ${d.council} Reg. No. ${d.registrationNumber}. Languages: ${d.languages.join(', ')}.`}
+  whatsappMessage={wa}
+>
+  <JsonLd slot="head" data={personSchema(dentist)} />
+  <div class="border-b border-line bg-mist">
+    <Container class="py-8 md:py-12">
+      <Breadcrumbs
+        items={[
+          { name: 'Home', href: '/' },
+          { name: 'Our dentists', href: '/dentists/' },
+          { name: d.name, href: path },
+        ]}
+      />
+      <div class="mt-6 grid gap-6 sm:grid-cols-[10rem_1fr] sm:items-start md:grid-cols-[13rem_1fr]">
+        <PhotoPlaceholder caption={`Portrait of ${d.name}`} label="Portrait (client shoot)" ratio="4 / 5" hideCaption class="w-28 sm:w-auto" />
+        <div>
+          <h1>{d.name}</h1>
+          <p class="mt-2 text-h3 font-semibold text-ink">{d.role}</p>
+          <p class="mt-1 text-ink">{degreesLine(dentist)}</p>
+          <p class="mt-4 inline-flex gap-2 rounded-lg border border-line bg-white p-3 text-ink">
+            <Icon name="shield" size={22} class="text-brand" />
+            <span>{d.council} · <strong class="font-semibold">Reg. No. {d.registrationNumber}</strong></span>
+          </p>
+          <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Button href={bookHref} variant="cta"><Icon name="calendar" size={20} />Book with {d.name}</Button>
+            <Button href={waLink(wa)} variant="outline"><Icon name="message" size={20} class="text-whatsapp" />WhatsApp us</Button>
+          </div>
+        </div>
+      </div>
+    </Container>
+  </div>
+
+  <Container class="grid gap-10 py-10 md:py-14 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
+    <div class="min-w-0 space-y-12">
+      <section aria-labelledby="qualifications">
+        <h2 id="qualifications">Qualifications</h2>
+        <ul class="mt-4 divide-y divide-line border-y border-line">
+          {
+            d.qualifications.map((q) => (
+              <li class="py-3">
+                <span class="font-semibold text-ink">{q.branch ? `${q.degree} (${q.branch})` : q.degree}</span>
+                <span class="block">
+                  {q.university}{q.year && `, ${q.year}`}
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+        {
+          d.memberships.length > 0 && (
+            <>
+              <h3 class="mt-8">Professional memberships</h3>
+              <p class="mt-1 text-sm text-muted">Memberships are not academic qualifications.</p>
+              <ul class="prose mt-3">
+                {d.memberships.map((m) => <li>{m}</li>)}
+              </ul>
+            </>
+          )
+        }
+      </section>
+
+      {
+        areas.length > 0 && (
+          <section aria-labelledby="areas">
+            <h2 id="areas">Areas of practice</h2>
+            <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+              {areas.map((t) => (
+                <li>
+                  <a
+                    href={`/treatments/${t.id}/`}
+                    class="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-line-strong px-4 py-3 font-semibold text-ink no-underline hover:border-brand hover:text-brand"
+                  >
+                    {t.data.title}
+                    <Icon name="chevronRight" size={20} class="text-brand" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      <section aria-labelledby="about">
+        <h2 id="about">About</h2>
+        <div class="prose mt-4"><Content /></div>
+      </section>
+    </div>
+
+    <aside aria-label="At a glance">
+      <dl class="divide-y divide-line rounded-lg border border-line-strong px-5">
+        <div class="py-3">
+          <dt class="text-sm text-muted">Consulting at the clinic</dt>
+          <dd class="text-ink">{d.consulting}</dd>
+        </div>
+        <div class="py-3">
+          <dt class="text-sm text-muted">Languages</dt>
+          <dd class="text-ink">{d.languages.join(', ')}</dd>
+        </div>
+        {
+          d.yearsInPractice && (
+            <div class="py-3">
+              <dt class="text-sm text-muted">Years in practice</dt>
+              <dd class="text-ink">{d.yearsInPractice}</dd>
+            </div>
+          )
+        }
+        <div class="py-3">
+          <dt class="text-sm text-muted">Registration</dt>
+          <dd class="text-ink">{d.council}, Reg. No. {d.registrationNumber}</dd>
+        </div>
+      </dl>
+    </aside>
+  </Container>
+
+  <CtaBand heading={`Book with ${d.name}`} bookHref={bookHref} whatsappMessage={wa} />
+</BaseLayout>

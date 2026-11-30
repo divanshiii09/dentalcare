@@ -1,0 +1,47 @@
+---
+/** Patient-safety snapshot: the 5 numbered sterilisation steps with named equipment. */
+import { sterilisationSteps } from '../../data/safety';
+import { localizePath, type Lang } from '../../i18n/ui';
+import Container from '../ui/Container.astro';
+import Icon from '../ui/Icon.astro';
+import PhotoPlaceholder from '../ui/PhotoPlaceholder.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const c = {
+  en: { h2: 'How we clean and sterilise instruments', intro: 'The same five steps after every patient.', more: 'Patient safety in detail', photo: 'Sterilisation room' },
+  hi: { h2: 'हम औज़ार कैसे साफ़ और स्टरलाइज़ करते हैं', intro: 'हर मरीज़ के बाद यही पाँच क़दम।', more: 'मरीज़ की सुरक्षा पूरी जानकारी (अंग्रेज़ी में)', photo: 'स्टरलाइज़ेशन रूम' },
+}[lang];
+---
+
+<section class="border-y border-line bg-mist py-12 md:py-20" aria-labelledby="safety-title">
+  <Container class="grid gap-10 lg:grid-cols-[1.3fr_1fr]">
+    <div>
+      <h2 id="safety-title" class="flex items-start gap-3"><Icon name="shield" size={32} class="mt-1 text-brand" />{c.h2}</h2>
+      <p class="mt-3 max-w-measure">{c.intro}</p>
+      <ol class="mt-6 space-y-4">
+        {
+          sterilisationSteps[lang].map((s, i) => (
+            <li class="flex gap-4">
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand font-bold text-white" aria-hidden="true">
+                {i + 1}
+              </span>
+              <div class="max-w-measure">
+                <h3 class="text-h3 md:text-h3">{s.title}</h3>
+                <p class="mt-1">{s.text}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="mt-6">
+        <a href={localizePath('/patient-safety/', lang)} class="inline-flex min-h-12 items-center gap-2 font-semibold">
+          {c.more}<Icon name="arrowRight" size={20} />
+        </a>
+      </p>
+    </div>
+    <PhotoPlaceholder caption={c.photo} ratio="4 / 3" class="lg:mt-16" label={lang === 'hi' ? 'फ़ोटो: स्टरलाइज़ेशन रूम (क्लिनिक का शूट)' : undefined} />
+  </Container>
+</section>

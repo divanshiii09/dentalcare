@@ -1,0 +1,57 @@
+---
+/** Closing call-to-action band: Book (amber) · WhatsApp (outline) · Call (teal). Same order everywhere. */
+import { site } from '../../config/site';
+import { waLink, waMessages } from '../../lib/whatsapp';
+import { localizePath, type Lang } from '../../i18n/ui';
+import Button from './Button.astro';
+import Container from './Container.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  lang?: Lang;
+  heading?: string;
+  text?: string;
+  whatsappMessage?: string;
+  bookHref?: string;
+}
+
+const copy = {
+  en: {
+    heading: 'Book an appointment',
+    text: `Request a time online, or call or WhatsApp us. The front desk confirms your exact time by WhatsApp or phone, ${site.confirmWithin.en}.`,
+    book: 'Book appointment',
+    wa: 'WhatsApp us',
+    call: 'Call',
+  },
+  hi: {
+    heading: 'अपॉइंटमेंट बुक करें',
+    text: `ऑनलाइन समय माँगें, या कॉल या व्हाट्सऐप करें। रिसेप्शन ${site.confirmWithin.hi} व्हाट्सऐप या फ़ोन पर आपका सही समय पक्का करता है।`,
+    book: 'अपॉइंटमेंट बुक करें',
+    wa: 'व्हाट्सऐप करें',
+    call: 'कॉल करें',
+  },
+};
+
+const { lang = 'en', heading, text, whatsappMessage, bookHref } = Astro.props;
+const c = copy[lang];
+---
+
+<section class="border-t border-line bg-brand-tint py-12 md:py-16" aria-labelledby="cta-band-title">
+  <Container class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+    <div class="max-w-measure">
+      <h2 id="cta-band-title">{heading ?? c.heading}</h2>
+      <p class="mt-2 text-ink">{text ?? c.text}</p>
+    </div>
+    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <Button href={bookHref ?? localizePath('/book/', lang)} variant="cta">
+        <Icon name="calendar" size={20} />{c.book}
+      </Button>
+      <Button href={waLink(whatsappMessage ?? waMessages[lang].general())} variant="outline">
+        <Icon name="message" size={20} class="text-whatsapp" />{c.wa}
+      </Button>
+      <Button href={`tel:${site.phone.tel}`} variant="primary">
+        <Icon name="phone" size={20} />{c.call} {site.phone.display}
+      </Button>
+    </div>
+  </Container>
+</section>

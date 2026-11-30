@@ -1,0 +1,22 @@
+---
+/** Bordered note box. `info` (teal tint) for standing lines like the written-estimate policy; `emergency` only for urgent warnings. */
+import Icon from './Icon.astro';
+
+interface Props {
+  tone?: 'info' | 'emergency' | 'success';
+  class?: string;
+  icon?: boolean;
+}
+const { tone = 'info', class: cls, icon = true } = Astro.props;
+const tones = {
+  info: { box: 'border-brand/40 bg-brand-tint text-ink', icon: 'info' as const, iconCls: 'text-brand' },
+  emergency: { box: 'border-emergency bg-emergency-tint text-ink', icon: 'alert' as const, iconCls: 'text-emergency' },
+  success: { box: 'border-success bg-success-tint text-ink', icon: 'check' as const, iconCls: 'text-success' },
+};
+const t = tones[tone];
+---
+
+<div class:list={['flex gap-3 rounded-lg border p-4', t.box, cls]}>
+  {icon && <Icon name={t.icon} size={22} class:list={['mt-0.5', t.iconCls]} />}
+  <div class="min-w-0 flex-1"><slot /></div>
+</div>

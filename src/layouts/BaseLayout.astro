@@ -5,6 +5,8 @@
  * Language comes from the URL ("/hi/…" → Hindi).
  */
 import '../styles/global.css';
+// Preload the one Latin font file so the text-first hero (the LCP element) renders in Figtree without a swap.
+import figtreeLatin from '@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url';
 import UtilityBar from '../components/layout/UtilityBar.astro';
 import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
@@ -12,7 +14,7 @@ import StickyActionBar from '../components/layout/StickyActionBar.astro';
 import { getLangFromUrl, localizePath, stripLang, useTranslations } from '../i18n/ui';
 
 interface Props {
-  /** Full <title>, e.g. "Root canal treatment in [Locality], [City] · [Clinic]". Never "best". */
+  /** Full <title>, e.g. "Root canal treatment in [Locality], [City] · [Clinic]". No superlatives (CLAUDE.md banned words). */
   title: string;
   /** Meta description: factual, ~150 characters. */
   description: string;
@@ -20,10 +22,12 @@ interface Props {
   whatsappMessage?: string;
   /** On /book/ the sticky bar drops its Book button. */
   isBookPage?: boolean;
+  /** On emergency pages the sticky bar's Call button dials the emergency number. */
+  callEmergency?: boolean;
   noindex?: boolean;
 }
 
-const { title, description, whatsappMessage, isBookPage = false, noindex = false } = Astro.props;
+const { title, description, whatsappMessage, isBookPage = false, callEmergency = false, noindex = false } = Astro.props;
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
@@ -53,6 +57,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     }
     {noindex && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#0b6b66" />
+    <link rel="preload" href={figtreeLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
@@ -63,11 +68,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   <body class="has-action-bar">
     <a href="#main" class="skip-link">{t('skip')}</a>
     <UtilityBar lang={lang} altLangHref={altLangHref} />
-    <Header lang={lang} />
+    <Header lang={lang} altLangHref={altLangHref} />
     <main id="main" tabindex="-1" class="focus:outline-none">
       <slot />
     </main>
     <Footer lang={lang} />
-    <StickyActionBar lang={lang} whatsappMessage={whatsappMessage} hideBook={isBookPage} />
+    <StickyActionBar lang={lang} whatsappMessage={whatsappMessage} hideBook={isBookPage} callEmergency={callEmergency} />
   </body>
 </html>

@@ -1,0 +1,70 @@
+---
+/**
+ * Dentist card: uniform portrait (placeholder until the client's shoot and photo decision),
+ * name, recognised degrees, area of practice, council + registration number, languages,
+ * consulting days, "Book with Dr X". No awards, no testimonials.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { degreesLine } from '../../lib/content';
+import Button from '../ui/Button.astro';
+import Icon from '../ui/Icon.astro';
+import PhotoPlaceholder from '../ui/PhotoPlaceholder.astro';
+
+interface Props {
+  dentist: CollectionEntry<'dentists'>;
+  /** Treatment titles by id, for "Areas of practice". */
+  treatmentNames?: Record<string, string>;
+  lang?: 'en' | 'hi';
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { dentist, treatmentNames = {}, lang = 'en', headingLevel = 'h3' } = Astro.props;
+const d = dentist.data;
+const H = headingLevel;
+const t =
+  lang === 'hi'
+    ? { reg: 'रजिस्ट्रेशन नं.', areas: 'इलाज', langs: 'भाषाएँ', consults: 'क्लिनिक में', book: `${d.name} से अपॉइंटमेंट`, profile: 'पूरी प्रोफ़ाइल' }
+    : { reg: 'Reg. No.', areas: 'Areas of practice', langs: 'Languages', consults: 'Consulting', book: `Book with ${d.name}`, profile: 'Full profile' };
+const areas = d.areas.map((a) => treatmentNames[a]).filter(Boolean);
+const bookHref = `/book/?dentist=${dentist.id}`;
+---
+
+<article class="flex h-full flex-col rounded-lg border border-line-strong bg-white">
+  <div class="grid grid-cols-[6rem_1fr] gap-4 p-5 sm:grid-cols-[7rem_1fr]">
+    <PhotoPlaceholder caption={`Portrait of ${d.name}`} label="Portrait (client shoot)" ratio="4 / 5" hideCaption />
+    <div class="min-w-0">
+      <H class="text-h3 md:text-h3"><a href={`/dentists/${dentist.id}/`} class="text-ink no-underline hover:text-brand">{d.name}</a></H>
+      <p class="mt-1 text-ink">{d.role}</p>
+      <p class="mt-1 text-sm">{degreesLine(dentist)}</p>
+    </div>
+  </div>
+  <dl class="flex-1 space-y-3 border-t border-line px-5 py-4 text-sm">
+    <div class="flex gap-2 rounded-lg bg-mist p-3 text-ink">
+      <Icon name="shield" size={20} class="text-brand" />
+      <div>
+        <dt class="sr-only">{t.reg}</dt>
+        <dd>{d.council}<br /><span class="font-semibold">{t.reg} {d.registrationNumber}</span></dd>
+      </div>
+    </div>
+    {
+      areas.length > 0 && (
+        <div>
+          <dt class="text-muted">{t.areas}</dt>
+          <dd class="text-ink">{areas.join(', ')}</dd>
+        </div>
+      )
+    }
+    <div>
+      <dt class="text-muted">{t.langs}</dt>
+      <dd class="text-ink">{d.languages.join(', ')}</dd>
+    </div>
+    <div>
+      <dt class="text-muted">{t.consults}</dt>
+      <dd class="text-ink">{d.consulting}</dd>
+    </div>
+  </dl>
+  <div class="flex flex-col gap-2 border-t border-line p-5">
+    <Button href={bookHref} variant="outline" block><Icon name="calendar" size={20} />{t.book}</Button>
+    <a href={`/dentists/${dentist.id}/`} class="inline-flex min-h-12 items-center justify-center font-semibold">{t.profile}</a>
+  </div>
+</article>

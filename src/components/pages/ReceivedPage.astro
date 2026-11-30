@@ -1,0 +1,126 @@
+---
+/**
+ * /book/received/ and /hi/book/received/ (noindex). Confirms the request, says exactly how and
+ * when the clinic will confirm, shows a summary (from sessionStorage — never the URL; no name or
+ * phone), the consultation fee, what to bring, directions and WhatsApp.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Button from '../ui/Button.astro';
+import Container from '../ui/Container.astro';
+import Icon from '../ui/Icon.astro';
+import { site } from '../../config/site';
+import { whatToBring } from '../../data/visit';
+import { formatTime } from '../../lib/hours';
+import { inr } from '../../lib/format';
+import { waLink, waMessages } from '../../lib/whatsapp';
+import type { Lang } from '../../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const hi = lang === 'hi';
+const all = Object.values(site.hours).flat();
+const lastClose = all.map((i) => i[1]).sort().at(-1) ?? '20:00';
+const firstOpen = all.map((i) => i[0]).sort()[0] ?? '10:00';
+const c = hi
+  ? {
+      title: `अनुरोध मिल गया · ${site.name}`,
+      h1: 'आपका अनुरोध मिल गया',
+      confirm: `हम व्हाट्सऐप पर ${site.whatsappDisplay} से या फ़ोन पर ${site.confirmWithin.hi} आपका सही समय पक्का करेंगे। ${formatTime(lastClose, 'hi')} के बाद आए अनुरोध अगले दिन ${formatTime(firstOpen, 'hi')} के बाद पक्के किए जाते हैं।`,
+      notYet: 'जब तक हम पुष्टि न करें, यह अपॉइंटमेंट पक्की नहीं है।',
+      summaryH: 'आपका अनुरोध',
+      concern: 'परेशानी',
+      day: 'दिन',
+      time: 'समय',
+      dentist: 'डेंटिस्ट',
+      fee: `कंसल्टेशन फ़ीस ${inr(site.fees.consultation)}, क्लिनिक में भुगतान।`,
+      bring: 'साथ क्या लाएँ',
+      directions: 'रास्ता देखें',
+      wa: 'अभी व्हाट्सऐप करें',
+      home: 'होम पेज पर जाएँ',
+      homeHref: '/hi/',
+    }
+  : {
+      title: `Request received · ${site.name}`,
+      h1: 'Request received',
+      confirm: `We will confirm your exact time on WhatsApp from ${site.whatsappDisplay}, or by phone, ${site.confirmWithin.en}. Requests after ${formatTime(lastClose, 'en')} are confirmed after ${formatTime(firstOpen, 'en')} on the next open day.`,
+      notYet: 'Your appointment is not booked until we confirm it.',
+      summaryH: 'Your request',
+      concern: 'Concern',
+      day: 'Day',
+      time: 'Time',
+      dentist: 'Dentist',
+      fee: `Consultation fee ${inr(site.fees.consultation)}, paid at the clinic.`,
+      bring: 'What to bring',
+      directions: 'Get directions',
+      wa: 'WhatsApp us now',
+      home: 'Back to the home page',
+      homeHref: '/',
+    };
+---
+
+<BaseLayout title={c.title} description={c.confirm} noindex isBookPage whatsappMessage={waMessages[lang].received()}>
+  <Container class="py-10 md:py-16">
+    <div class="max-w-measure">
+      <div class="flex items-start gap-3 rounded-lg border border-success bg-success-tint p-5">
+        <Icon name="check" size={32} class="text-success" />
+        <div>
+          <h1 class="text-h2 md:text-h2-lg">{c.h1}</h1>
+          <p class="mt-2 text-ink">{c.confirm}</p>
+          <p class="mt-2 text-sm font-semibold text-ink">{c.notYet}</p>
+        </div>
+      </div>
+
+      <section class="mt-8 rounded-lg border border-line-strong p-5" aria-labelledby="summary-title" data-summary hidden>
+        <h2 id="summary-title" class="text-h3 md:text-h3">{c.summaryH}</h2>
+        <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+          <dt class="font-semibold text-ink" data-row="concern">{c.concern}</dt><dd data-value="concern"></dd>
+          <dt class="font-semibold text-ink" data-row="day">{c.day}</dt><dd data-value="day"></dd>
+          <dt class="font-semibold text-ink" data-row="time">{c.time}</dt><dd data-value="time"></dd>
+          <dt class="font-semibold text-ink" data-row="dentist">{c.dentist}</dt><dd data-value="dentist"></dd>
+        </dl>
+      </section>
+
+      <p class="mt-6 flex items-center gap-2 font-semibold text-ink"><Icon name="creditCard" size={22} class="text-brand" />{c.fee}</p>
+
+      <section class="mt-8" aria-labelledby="bring-title">
+        <h2 id="bring-title" class="text-h3 md:text-h3">{c.bring}</h2>
+        <ul class="prose mt-3">
+          {whatToBring[lang].map((w) => <li>{w}</li>)}
+        </ul>
+      </section>
+
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <Button href={site.directionsUrl} variant="primary" rel="noopener" target="_blank"><Icon name="navigation" size={20} />{c.directions}</Button>
+        <Button href={waLink(waMessages[lang].received())} variant="outline"><Icon name="message" size={20} class="text-whatsapp" />{c.wa}</Button>
+      </div>
+      <p class="mt-6"><a href={c.homeHref} class="inline-flex min-h-11 items-center font-semibold">{c.home}</a></p>
+    </div>
+  </Container>
+</BaseLayout>
+
+<script>
+  try {
+    const raw = sessionStorage.getItem('booking-summary');
+    if (raw) {
+      const data = JSON.parse(raw) as Record<string, string>;
+      const box = document.querySelector<HTMLElement>('[data-summary]');
+      let any = false;
+      for (const key of ['concern', 'day', 'time', 'dentist']) {
+        const dd = document.querySelector<HTMLElement>(`[data-value="${key}"]`);
+        const dt = document.querySelector<HTMLElement>(`[data-row="${key}"]`);
+        if (data[key]) {
+          if (dd) dd.textContent = data[key];
+          any = true;
+        } else {
+          dd?.remove();
+          dt?.remove();
+        }
+      }
+      if (box && any) box.hidden = false;
+    }
+  } catch {
+    /* no summary available */
+  }
+</script>

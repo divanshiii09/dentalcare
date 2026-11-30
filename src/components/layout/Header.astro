@@ -1,25 +1,44 @@
 ---
 /**
  * Header: logo, 5 nav items, phone, Book appointment (desktop).
+ * "Treatments ▾" opens a two-column mega-menu: "What's bothering you?" (the 8 router
+ * problems) + "Treatments A–Z". Built on <details>, so it works without JavaScript;
+ * a small script closes it on Escape / outside click.
  * Mobile: logo + Menu; calling and booking live in the sticky action bar.
- * V1 owns this file (adds the Treatments mega-menu: "What's bothering you?" + A–Z).
+ * Mobile menu order (report §2): Book, What's bothering you?, Treatments, Our Dentists,
+ * Fees & Payment, Patient Safety, Contact, Emergency, First visit & FAQ, language.
  */
 import { site } from '../../config/site';
-import { localizePath, useTranslations, type Lang } from '../../i18n/ui';
+import { problemHref, problemKeys, problemLabels } from '../../data/problems';
+import { treatmentsHi } from '../../data/treatments-hi';
+import { alphabetical, getTreatments } from '../../lib/content';
+import { languages, localizePath, useTranslations, type Lang } from '../../i18n/ui';
 import Button from '../ui/Button.astro';
 import Container from '../ui/Container.astro';
 import Icon from '../ui/Icon.astro';
 
 interface Props {
   lang: Lang;
+  altLangHref: string;
 }
 
-const { lang } = Astro.props;
+const { lang, altLangHref } = Astro.props;
 const t = useTranslations(lang);
 const path = Astro.url.pathname;
+const otherLang: Lang = lang === 'en' ? 'hi' : 'en';
+
+const treatments = alphabetical(await getTreatments('en')).map((tr) => ({
+  href: localizePath(`/treatments/${tr.id}/`, lang),
+  label: lang === 'hi' ? (treatmentsHi[tr.id]?.name ?? tr.data.title) : tr.data.title,
+}));
+const problems = problemKeys.map((k) => ({
+  key: k,
+  href: localizePath(problemHref(k), lang),
+  label: problemLabels[lang][k],
+  urgent: k === 'urgent',
+}));
 
 const nav = [
-  { href: '/treatments/', label: t('nav.treatments') },
   { href: '/dentists/', label: t('nav.dentists') },
   { href: '/fees/', label: t('nav.fees') },
   { href: '/patient-safety/', label: t('nav.safety') },
@@ -28,14 +47,85 @@ const nav = [
   const href = localizePath(item.href, lang);
   return { ...item, href, current: path.startsWith(href) };
 });
+const treatmentsHref = localizePath('/treatments/', lang);
+const inTreatments = path.startsWith('/treatments/') || path.startsWith('/problems/');
+
+const extra = [
+  { href: localizePath('/emergency/', lang), label: t('nav.emergency'), emergency: true },
+  { href: localizePath('/first-visit/', lang), label: t('nav.firstVisit') },
+  { href: localizePath('/about/', lang), label: t('nav.about') },
+];
+const menuLink = 'flex min-h-12 items-center rounded-lg px-3 font-semibold text-ink no-underline hover:bg-mist hover:text-brand';
 ---
 
-<header class="border-b border-line bg-white lg:sticky lg:top-0 lg:z-40">
-  <Container class="flex min-h-16 items-center justify-between gap-6 py-2">
-    <a href={localizePath('/', lang)} class="text-h3 font-bold text-ink no-underline hover:text-ink">{site.name}</a>
+<header class="border-b border-line bg-white lg:sticky lg:top-0 lg:z-40" data-site-header>
+  {/* Header row may run wider (1344px) than the 1200px content column so the full nav, phone and Book fit. */}
+  <div class="mx-auto flex min-h-16 w-full max-w-[84rem] items-center justify-between gap-3 px-4 py-2 md:gap-4 md:px-6">
+    <a href={localizePath('/', lang)} class="flex min-h-12 min-w-0 items-center gap-2 text-btn font-bold [line-height:1.2] text-ink no-underline hover:text-ink sm:text-h3 sm:whitespace-nowrap">
+      <Icon name="tooth" size={26} class="text-brand" />
+      {site.name}
+    </a>
 
     <nav aria-label={t('nav.label')} class="hidden xl:block">
-      <ul class="flex items-center gap-6">
+      <ul class="flex items-center gap-5 text-btn">
+        <li>
+          <details class="group" data-mega>
+            <summary
+              class:list={[
+                'flex min-h-12 cursor-pointer list-none items-center gap-1 font-semibold whitespace-nowrap hover:text-brand [&::-webkit-details-marker]:hidden',
+                inTreatments ? 'text-brand' : 'text-ink',
+              ]}
+            >
+              {t('nav.treatments')}
+              <Icon name="chevronDown" size={18} class="transition-transform duration-150 ease-out group-open:rotate-180" />
+            </summary>
+            <div class="absolute inset-x-0 top-full z-50 border-y border-line bg-white shadow-raised">
+              <Container class="grid grid-cols-[1fr_2fr] gap-12 py-8">
+                <div>
+                  <p id="mega-problems" class="text-h3 font-semibold text-ink">{t('nav.problems')}</p>
+                  <ul class="mt-3" aria-labelledby="mega-problems">
+                    {
+                      problems.map((p) => (
+                        <li>
+                          <a
+                            href={p.href}
+                            class:list={[
+                              'flex min-h-11 items-center gap-2 font-semibold no-underline',
+                              p.urgent ? 'text-emergency hover:text-emergency' : 'text-ink hover:text-brand',
+                            ]}
+                          >
+                            {p.urgent && <Icon name="alert" size={18} />}
+                            {p.label}
+                          </a>
+                        </li>
+                      ))
+                    }
+                  </ul>
+                </div>
+                <div>
+                  <p id="mega-az" class="text-h3 font-semibold text-ink">{t('nav.az')}</p>
+                  <ul class="mt-3 columns-2 gap-x-8" aria-labelledby="mega-az">
+                    {
+                      treatments.map((tr) => (
+                        <li>
+                          <a href={tr.href} class="flex min-h-11 items-center font-semibold text-ink no-underline hover:text-brand">
+                            {tr.label}
+                          </a>
+                        </li>
+                      ))
+                    }
+                  </ul>
+                  <p class="mt-4 border-t border-line pt-4">
+                    <a href={treatmentsHref} class="inline-flex min-h-11 items-center gap-2 font-semibold">
+                      {t('nav.allTreatments')}
+                      <Icon name="arrowRight" size={18} />
+                    </a>
+                  </p>
+                </div>
+              </Container>
+            </div>
+          </details>
+        </li>
         {
           nav.map((item) => (
             <li>
@@ -55,44 +145,119 @@ const nav = [
       </ul>
     </nav>
 
-    <div class="hidden items-center gap-4 lg:flex">
-      <a href={`tel:${site.phone.tel}`} class="flex items-center gap-2 font-semibold whitespace-nowrap text-ink no-underline">
+    <div class="hidden items-center gap-4 text-btn lg:flex">
+      {/* Below 1320px with the full nav: icon only (the number stays its accessible name and is in the utility bar). */}
+      <a
+        href={`tel:${site.phone.tel}`}
+        class="flex min-h-12 min-w-12 items-center justify-center gap-2 font-semibold whitespace-nowrap text-ink no-underline"
+        title={site.phone.display}
+      >
         <Icon name="phone" size={20} class="text-brand" />
-        {site.phone.display}
+        <span class="xl:max-[1320px]:sr-only">{site.phone.display}</span>
       </a>
-      <Button href={localizePath('/book/', lang)} variant="cta">{t('cta.book')}</Button>
+      <Button href={localizePath('/book/', lang)} variant="cta" class="whitespace-nowrap">{t('cta.book')}</Button>
     </div>
 
-    <details class="relative xl:hidden">
+    <details class="relative xl:hidden" data-mega>
       <summary
-        class="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-lg border border-line-strong px-4 font-semibold text-ink [&::-webkit-details-marker]:hidden"
+        class="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-lg border border-line-strong px-3 font-semibold text-ink sm:px-4 [&::-webkit-details-marker]:hidden"
       >
         <Icon name="menu" size={20} />
         {t('nav.menu')}
       </summary>
       <nav
         aria-label={t('nav.label')}
-        class="absolute right-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-line bg-white p-2 shadow-raised"
+        class="absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-8rem)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-lg border border-line bg-white p-2 shadow-raised"
       >
         <ul class="flex flex-col">
           <li class="p-2">
             <Button href={localizePath('/book/', lang)} variant="cta" block>{t('cta.book')}</Button>
           </li>
+          <li>
+            <details class="group/sub">
+              <summary class:list={[menuLink, 'cursor-pointer list-none justify-between [&::-webkit-details-marker]:hidden']}>
+                {t('nav.problems')}
+                <Icon name="chevronDown" size={18} class="text-brand transition-transform duration-150 ease-out group-open/sub:rotate-180" />
+              </summary>
+              <ul class="mb-2 ml-3 border-l border-line pl-2">
+                {
+                  problems.map((p) => (
+                    <li>
+                      <a
+                        href={p.href}
+                        class:list={[
+                          'flex min-h-12 items-center gap-2 rounded-lg px-3 no-underline hover:bg-mist',
+                          p.urgent ? 'font-semibold text-emergency hover:text-emergency' : 'text-ink hover:text-brand',
+                        ]}
+                      >
+                        {p.urgent && <Icon name="alert" size={18} />}
+                        {p.label}
+                      </a>
+                    </li>
+                  ))
+                }
+              </ul>
+            </details>
+          </li>
+          <li>
+            <a href={treatmentsHref} aria-current={path === treatmentsHref ? 'page' : undefined} class={menuLink}>{t('nav.treatments')}</a>
+          </li>
           {
             nav.map((item) => (
               <li>
-                <a
-                  href={item.href}
-                  aria-current={item.current ? 'page' : undefined}
-                  class="flex min-h-12 items-center rounded-lg px-3 font-semibold text-ink no-underline hover:bg-mist"
-                >
+                <a href={item.href} aria-current={item.current ? 'page' : undefined} class={menuLink}>
                   {item.label}
                 </a>
               </li>
             ))
           }
+          <li class="my-1 border-t border-line" aria-hidden="true"></li>
+          {
+            extra.map((item) => (
+              <li>
+                <a href={item.href} class:list={[menuLink, item.emergency && 'text-emergency hover:text-emergency']}>
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <a href={altLangHref} lang={otherLang} hreflang={otherLang} class={menuLink}>
+              <Icon name="languages" size={20} class="mr-2 text-brand" />
+              {languages[otherLang]}
+            </a>
+          </li>
         </ul>
       </nav>
     </details>
-  </Container>
+  </div>
 </header>
+
+<script>
+  // Close open menus on Escape (returning focus to the toggle) and on outside click.
+  const menus = [...document.querySelectorAll<HTMLDetailsElement>('[data-mega]')];
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    for (const m of menus) {
+      if (m.open) {
+        m.open = false;
+        m.querySelector('summary')?.focus();
+      }
+    }
+  });
+  document.addEventListener('click', (e) => {
+    for (const m of menus) if (m.open && !m.contains(e.target as Node)) m.open = false;
+  });
+  for (const m of menus) {
+    m.addEventListener('toggle', () => {
+      if (m.open) for (const o of menus) if (o !== m) o.open = false;
+    });
+  }
+  // Scrolled header gets the one allowed shadow (desktop, where it is sticky).
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
+  if (header) {
+    const onScroll = () => header.classList.toggle('shadow-raised', window.scrollY > 4);
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+</script>

@@ -1,0 +1,56 @@
+---
+/** "What brings you in today?" — 8 tiles; the urgent tile is red-outlined and goes to Emergency. */
+import { problemHref, problemKeys, problemLabels } from '../../data/problems';
+import { waLink, waMessages } from '../../lib/whatsapp';
+import { localizePath, type Lang } from '../../i18n/ui';
+import Container from '../ui/Container.astro';
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const c = {
+  en: { h2: 'What brings you in today?', notSure: 'Not sure?', describe: 'Describe it on WhatsApp' },
+  hi: { h2: 'आज आप किस वजह से आना चाहते हैं?', notSure: 'पक्का नहीं पता?', describe: 'व्हाट्सऐप पर बताएँ' },
+}[lang];
+---
+
+<section class="border-y border-line bg-mist py-12 md:py-16" aria-labelledby="router-title">
+  <Container>
+    <h2 id="router-title">{c.h2}</h2>
+    <ul class="mt-6 grid gap-3 min-[400px]:grid-cols-2 md:grid-cols-4 md:gap-4">
+      {
+        problemKeys.map((k) => {
+          const urgent = k === 'urgent';
+          return (
+            <li>
+              <a
+                href={localizePath(problemHref(k), lang)}
+                hreflang={lang === 'hi' && !urgent ? 'en' : undefined}
+                class:list={[
+                  'flex h-full min-h-14 items-center justify-between gap-2 rounded-lg border bg-white px-4 py-3 font-semibold [line-height:1.35] no-underline transition-colors duration-150 ease-out md:min-h-16',
+                  urgent
+                    ? 'border-2 border-emergency text-emergency hover:bg-emergency-tint hover:text-emergency'
+                    : 'border-line-strong text-ink hover:border-brand hover:text-brand',
+                ]}
+              >
+                <span class="flex items-start gap-2">
+                  {urgent && <Icon name="alert" size={20} class="mt-0.5" />}
+                  {problemLabels[lang][k]}
+                </span>
+                <Icon name="chevronRight" size={20} class={urgent ? 'text-emergency' : 'text-brand'} />
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+    <p class="mt-5">
+      {c.notSure}
+      <a href={waLink(waMessages[lang].notSure())} class="inline-flex min-h-11 items-center gap-1 font-semibold">
+        <Icon name="message" size={18} class="text-whatsapp" />{c.describe}
+      </a>
+    </p>
+  </Container>
+</section>

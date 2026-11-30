@@ -1,0 +1,194 @@
+---
+/**
+ * Simplified teal-and-navy line diagrams of a tooth (DCI 8.3.1 allows "sketches,
+ * diagrams"). Not to scale. Used beside numbered steps on treatment pages instead of
+ * before/after photos. The caption next to it carries the meaning; the SVG has an
+ * aria-label so screen readers get the same information.
+ */
+import type { diagramKeys } from '../../collections/core';
+
+type Key = (typeof diagramKeys)[number];
+
+interface Props {
+  name: Key;
+  class?: string;
+}
+
+const { name, class: cls } = Astro.props;
+
+const labels: Record<Key, string> = {
+  healthy: 'Diagram of a healthy back tooth: crown above the gum, two roots in the bone, nerve (pulp) inside',
+  decay: 'Diagram of a tooth with decay spreading from the biting surface towards the nerve',
+  filling: 'Diagram of a tooth with the decay removed and replaced by a filling',
+  'canals-cleaned': 'Diagram of a tooth opened from the top, with the nerve removed from the canals',
+  'root-canal': 'Diagram of a tooth with both root canals filled and sealed',
+  crown: 'Diagram of a tooth covered by a crown (cap)',
+  'implant-post': 'Diagram of an implant post placed in the jaw bone where a tooth is missing',
+  implant: 'Diagram of an implant post in the bone with a crown fitted on top',
+  extraction: 'Diagram of an empty tooth socket in the gum and bone after an extraction',
+  tartar: 'Diagram of tartar on a tooth at the gum line, with inflamed gum pulling away from the tooth',
+  bridge: 'Diagram of a bridge: two crowned teeth holding a false tooth across a gap',
+  braces: 'Diagram of front teeth with brackets joined by a wire',
+};
+
+const ink = 'var(--color-ink)';
+const brand = 'var(--color-brand)';
+const tint = 'var(--color-brand-tint)';
+const mist = 'var(--color-mist)';
+const line = 'var(--color-line-strong)';
+
+// Shared shapes (viewBox 0 0 120 150): molar with two roots, gum and bone.
+const toothOuter =
+  'M30 24 C30 14 42 12 49 17 C55 21 65 21 71 17 C78 12 90 14 90 24 L91 50 C92 60 89 67 86 73 L83 118 C82 134 77 142 71 142 C65 142 63 133 62 120 L60 96 L58 120 C57 133 55 142 49 142 C43 142 38 134 37 118 L34 73 C31 67 28 60 29 50 Z';
+const pulp =
+  'M45 42 C45 36 51 35 54 39 L60 42 L66 39 C69 35 75 36 75 42 L75 58 C75 65 71 69 70 76 L68 128 C68 132 64 132 64 128 L62 86 L60 82 L58 86 L56 128 C56 132 52 132 52 128 L50 76 C49 69 45 65 45 58 Z';
+const canals = 'M53 74 L54.5 128 M67 74 L65.5 128';
+const gumLeft = 'M0 62 C14 60 24 62 32 70 L35 84 L0 84 Z';
+const gumRight = 'M120 62 C106 60 96 62 88 70 L85 84 L120 84 Z';
+const crownCap =
+  'M27 50 C26 40 27 26 30 20 C33 11 44 10 49 15 C55 19 65 19 71 15 C76 10 87 11 90 20 C93 26 94 40 93 50 C92 60 89 67 86 74 L34 74 C31 67 28 60 27 50 Z';
+const molar = !['bridge', 'braces', 'implant-post', 'implant', 'extraction'].includes(name);
+---
+
+<svg
+  viewBox={name === 'bridge' || name === 'braces' ? '0 0 160 120' : '0 0 120 150'}
+  class:list={['h-auto w-full', cls]}
+  role="img"
+  aria-label={labels[name]}
+  fill="none"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  {
+    (name === 'bridge' || name === 'braces') && (
+      <>
+        {/* Front view: gum band and three/four front teeth */}
+        <path d="M0 0 H160 V30 C140 36 120 36 100 30 C80 36 60 36 40 30 C20 36 8 34 0 30 Z" fill={tint} stroke={brand} stroke-width="1.5" />
+        {name === 'braces' && (
+          <>
+            {[8, 46, 84, 122].map((x, i) => (
+              <path
+                d={`M${x + 2} 30 C${x + 2} 26 ${x + 28} 26 ${x + 28} 30 L${x + 30} ${i % 2 ? 92 : 96} C${x + 30} 104 ${x} 104 ${x} ${i % 2 ? 92 : 96} Z`}
+                fill="white"
+                stroke={ink}
+                stroke-width="2"
+                transform={`rotate(${[-6, 4, -3, 7][i]} ${x + 15} 64)`}
+              />
+            ))}
+            {[8, 46, 84, 122].map((x) => (
+              <rect x={x + 9} y="56" width="12" height="12" rx="2" fill={brand} />
+            ))}
+            <path d="M4 62 C40 60 120 60 156 62" stroke={ink} stroke-width="2" />
+          </>
+        )}
+        {name === 'bridge' && (
+          <>
+            <path d="M10 30 C10 26 44 26 44 30 L46 96 C46 106 8 106 8 96 Z" fill="white" stroke={ink} stroke-width="2" />
+            <path d="M116 30 C116 26 150 26 150 30 L152 96 C152 106 114 106 114 96 Z" fill="white" stroke={ink} stroke-width="2" />
+            <path d="M6 44 L48 44 L50 98 C50 110 4 110 4 98 Z M112 44 L154 44 L156 98 C156 110 110 110 110 98 Z" fill={tint} stroke={brand} stroke-width="2" />
+            <path d="M52 40 C60 37 100 37 108 40 L108 98 C108 110 52 110 52 98 Z" fill={tint} stroke={brand} stroke-width="2" />
+            <path d="M48 66 H52 M108 66 H112" stroke={brand} stroke-width="3" />
+          </>
+        )}
+      </>
+    )
+  }
+
+  {
+    name !== 'bridge' && name !== 'braces' && (
+      <>
+        {/* Bone and gum */}
+        <path d="M0 80 H120 V150 H0 Z" fill={mist} stroke={line} stroke-width="1" stroke-dasharray="3 3" />
+        {name === 'tartar' ? (
+          <>
+            <path d="M0 66 C14 64 22 70 28 80 L34 90 L0 90 Z" fill={tint} stroke={brand} stroke-width="1.5" />
+            <path d={gumRight} fill={tint} stroke={brand} stroke-width="1.5" />
+          </>
+        ) : (
+          <>
+            <path d={gumLeft} fill={tint} stroke={brand} stroke-width="1.5" />
+            <path d={gumRight} fill={tint} stroke={brand} stroke-width="1.5" />
+          </>
+        )}
+      </>
+    )
+  }
+
+  {
+    molar && (
+      <>
+        <path d={toothOuter} fill="white" stroke={ink} stroke-width="2" />
+        {/* Enamel line */}
+        <path d="M33 70 C31 56 31 34 36 26 M87 70 C89 56 89 34 84 26" stroke={line} stroke-width="1" />
+      </>
+    )
+  }
+
+  {/* Pulp (nerve) */}
+  {
+    (name === 'healthy' || name === 'decay' || name === 'filling' || name === 'tartar') && (
+      <path d={pulp} fill={tint} stroke={brand} stroke-width="1.5" />
+    )
+  }
+  {
+    name === 'decay' && (
+      <path d="M40 20 C46 18 52 22 54 28 C56 34 54 40 50 42 C44 44 38 40 36 34 C35 28 36 22 40 20 Z" fill={ink} fill-opacity="0.75" />
+    )
+  }
+  {
+    name === 'filling' && (
+      <path d="M38 19 C45 18 53 21 55 28 C56 34 53 38 48 39 C42 40 37 36 36 30 C35 25 35 21 38 19 Z" fill={brand} stroke={brand} stroke-width="1.5" />
+    )
+  }
+  {
+    name === 'canals-cleaned' && (
+      <>
+        <path d={pulp} fill="white" stroke={brand} stroke-width="1.5" stroke-dasharray="3 2" />
+        <path d="M52 14 L68 14 L66 40 L54 40 Z" fill="white" stroke={brand} stroke-width="1.5" />
+        <path d={canals} stroke={brand} stroke-width="1.5" stroke-dasharray="2 3" />
+      </>
+    )
+  }
+  {
+    (name === 'root-canal' || name === 'crown') && (
+      <>
+        <path d={pulp} fill={brand} stroke={brand} stroke-width="1.5" />
+        <path d="M52 16 L68 16 L66 40 L54 40 Z" fill={name === 'crown' ? brand : 'white'} stroke={brand} stroke-width="1.5" />
+      </>
+    )
+  }
+  {name === 'crown' && <path d={crownCap} fill={tint} fill-opacity="0.85" stroke={brand} stroke-width="2.5" />}
+  {
+    name === 'tartar' && (
+      <>
+        <path d="M33 68 C30 72 31 80 34 86 L37 86 C36 80 36 74 37 70 Z" fill={ink} fill-opacity="0.6" />
+        <path d="M87 68 C90 72 89 78 86 82 L84 82 C85 78 85 74 84 70 Z" fill={ink} fill-opacity="0.6" />
+      </>
+    )
+  }
+
+  {
+    name === 'extraction' && (
+      <>
+        <path d={gumLeft} fill={tint} stroke={brand} stroke-width="1.5" />
+        <path d={gumRight} fill={tint} stroke={brand} stroke-width="1.5" />
+        <path d="M36 74 L38 118 C39 134 43 142 49 142 C55 142 57 133 58 120 L60 96 L62 120 C63 133 65 142 71 142 C77 142 81 134 82 118 L84 74" fill="white" stroke={ink} stroke-width="1.5" stroke-dasharray="4 3" />
+      </>
+    )
+  }
+
+  {
+    (name === 'implant-post' || name === 'implant') && (
+      <>
+        <path d={gumLeft} fill={tint} stroke={brand} stroke-width="1.5" />
+        <path d={gumRight} fill={tint} stroke={brand} stroke-width="1.5" />
+        <path d="M50 70 L70 70 L68 128 C68 136 52 136 52 128 Z" fill="white" stroke={ink} stroke-width="2" />
+        {[80, 90, 100, 110, 120].map((y) => (
+          <path d={`M50 ${y} L70 ${y + 4}`} stroke={ink} stroke-width="1.5" />
+        ))}
+        <path d="M54 58 L66 58 L68 70 L52 70 Z" fill={name === 'implant' ? 'white' : tint} stroke={brand} stroke-width="1.5" />
+        {name === 'implant' && <path d={crownCap.replace('L34 74', 'L34 70').replace('L86 74', 'L86 70')} fill={tint} stroke={brand} stroke-width="2.5" />}
+      </>
+    )
+  }
+</svg>
