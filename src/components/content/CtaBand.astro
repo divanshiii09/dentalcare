@@ -1,0 +1,65 @@
+---
+/**
+ * Closing action band for V2 pages. Book (amber) · WhatsApp (outline) · Call (teal),
+ * the same order as the homepage hero. `urgent` puts the emergency call first and
+ * drops Book — calling is the primary action for emergencies.
+ */
+import { site } from '../../config/site';
+import { waLink, waMessages } from '../../lib/whatsapp';
+import Button from '../ui/Button.astro';
+import Container from '../ui/Container.astro';
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  title: string;
+  text?: string;
+  /** Prefilled WhatsApp text from waMessages (defaults to the general booking message). */
+  whatsappMessage?: string;
+  urgent?: boolean;
+}
+
+const { title, text, whatsappMessage, urgent = false } = Astro.props;
+const wa = waLink(whatsappMessage ?? (urgent ? waMessages.en.emergency() : waMessages.en.general()));
+---
+
+<section aria-labelledby="cta-band-title" class="border-t border-line bg-mist py-12 md:py-20">
+  <Container>
+    <h2 id="cta-band-title" class="max-w-measure">{title}</h2>
+    {text && <p class="mt-3 max-w-measure">{text}</p>}
+    <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      {
+        urgent ? (
+          <>
+            <Button href={`tel:${site.emergencyPhone.tel}`} variant="emergency">
+              <Icon name="phone" size={20} />
+              Emergency {site.emergencyPhone.display}
+            </Button>
+            <Button href={`tel:${site.phone.tel}`}>
+              <Icon name="phone" size={20} />
+              Clinic {site.phone.display}
+            </Button>
+            <Button href={wa} variant="outline">
+              <Icon name="message" size={20} class="text-whatsapp" />
+              WhatsApp us
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button href="/book/" variant="cta">
+              <Icon name="calendar" size={20} />
+              Book appointment
+            </Button>
+            <Button href={wa} variant="outline">
+              <Icon name="message" size={20} class="text-whatsapp" />
+              WhatsApp us
+            </Button>
+            <Button href={`tel:${site.phone.tel}`}>
+              <Icon name="phone" size={20} />
+              Call {site.phone.display}
+            </Button>
+          </>
+        )
+      }
+    </div>
+  </Container>
+</section>

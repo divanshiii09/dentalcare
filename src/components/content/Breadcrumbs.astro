@@ -1,0 +1,41 @@
+---
+/**
+ * Breadcrumb trail (Home › Section › Page). The last item is the current page; it is
+ * hidden below 640px, where the H1 right under it already names the page.
+ * The matching BreadcrumbList JSON-LD is emitted by ContentJsonLd.astro.
+ */
+import Icon from '../ui/Icon.astro';
+
+export interface Crumb {
+  label: string;
+  /** Omit for the current page. */
+  href?: string;
+}
+
+interface Props {
+  items: Crumb[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav aria-label="Breadcrumb" class="text-sm">
+  <ol class="flex flex-wrap items-center gap-x-1 gap-y-1">
+    {
+      items.map((item, i) => (
+        <li class:list={['items-center gap-1', item.href ? 'flex' : 'hidden sm:flex']}>
+          {i > 0 && <Icon name="chevronRight" size={16} class="text-muted" />}
+          {item.href ? (
+            <a href={item.href} class="inline-flex min-h-12 items-center">
+              {item.label}
+            </a>
+          ) : (
+            <span aria-current="page" class="text-muted">
+              {item.label}
+            </span>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+</nav>

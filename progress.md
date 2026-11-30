@@ -8,11 +8,11 @@ Shared progress log for the dental clinic website. Rules (from [CLAUDE.md](CLAUD
 |---|---|---|---|---|
 | 0. Research & plan | 26 Indian dental sites analysed + 13 screened; full website plan | `main` | Coordinating session | ✅ Done (2026-11-30) |
 | Foundation | Astro 7 + Tailwind 4 scaffold, design tokens, layout shell, i18n, content schemas, CLAUDE.md | `main` | Coordinating session | ✅ Done (2026-11-30) |
-| V1 — Launch | All "Must" features (§8) | `claude/v1-launch-01ef9c` (worktree `.claude/worktrees/v1-launch-01ef9c`) | "V1 Launch build" | ✅ Done (2026-11-30) — ready for the user to merge |
-| V2 — Content depth | All "Should" content (§8) | `v2-content` | "V2 Content depth" | 🟡 Started 2026-11-30 |
-| V3 — Advanced & hardening | "Later" features behind flags + CMS, analytics, tests | `v3-advanced` | "V3 Advanced features" | 🟡 Started 2026-11-30 |
+| V1 — Launch | All "Must" features (§8) | `claude/v1-launch-01ef9c` (worktree `.claude/worktrees/v1-launch-01ef9c`) | "V1 Launch build" | ✅ Done · merged into `main` 2026-11-30 |
+| V2 — Content depth | All "Should" content (§8) | `claude/v2-content-53a607` | "V2 Content depth" | 🟡 Items 1–5 done · merged into `main` 2026-11-30 · next: Hindi treatment pages · all clinical copy awaits dentist sign-off |
+| V3 — Advanced & hardening | "Later" features behind flags + CMS, analytics, tests | `claude/v3-advanced-57f01f` | "V3 Advanced features" | ⏸ Paused 2026-11-30 (org spend limit) — work so far is uncommitted in `.claude/worktrees/v3-advanced-57f01f` |
 
-Merge order (the user merges): **V1 → V2 → V3**. V2 and V3 rebase onto `main` after V1 lands.
+Merge order (the user merges): **V1 ✅ → V2 ✅ → V3** (V3 merges once it is finished; it should merge `main` first).
 
 ---
 
@@ -57,16 +57,29 @@ Merge order (the user merges): **V1 → V2 → V3**. V2 and V3 rebase onto `main
 - [x] JSON-LD (Dentist, Person + hasCredential, BreadcrumbList), sitemap, robots.txt, 404
 - [x] Accessibility + performance pass against CLAUDE.md budgets
 
-## V2 — Content depth (`v2-content`)
+## V2 — Content depth (`claude/v2-content-53a607`)
 
-- [ ] Problem landing page template + 8 problem pages (`/problems/<key>/`)
-- [ ] Aftercare guide template + guides per procedure (`/aftercare/<id>/`)
-- [ ] "Learn" article template + listing + 4–6 medically reviewed starter articles
-- [ ] Caregiver content ("choosing treatment for a parent")
-- [ ] Front-desk WhatsApp templates: confirm / 24h reminder / reschedule / cancel (`docs/front-desk/`)
-- [ ] Clinic walk-through video section (empty clinic; placeholder until filmed)
-- [ ] Integration requests filed for V1 files (router tiles → `/problems/<key>/`, nav/footer links, `localizedPaths`)
-- [ ] After V1 merge + rebase: Hindi versions of all 11 treatment pages
+- [x] Problem landing page template + 8 problem pages (`/problems/<key>/`) + `/problems/` hub; `urgent` is call-first with emergency styling
+- [x] Aftercare guide template + guides per procedure (`/aftercare/<id>/`, all 11 treatment ids) + `/aftercare/` hub
+- [x] "Learn" article template + listing + 6 starter articles (byline, review stamp, related treatments)
+- [x] Caregiver content ("choosing treatment for a parent": `/learn/dental-treatment-for-elderly-parent/`)
+- [x] Front-desk WhatsApp templates: confirm / 24h reminder / reschedule / cancel, English + Hindi (`docs/front-desk/whatsapp-templates.md`)
+- [x] Clinic walk-through video section (`src/components/content/ClinicWalkthrough.astro`; placeholder until filmed; shown on `/learn/`)
+- [x] Integration requests filed for V1 files (router tiles → `/problems/<key>/`, nav/footer links, aftercare links, sticky-bar emergency call, WhatsApp message, `localizedPaths`)
+- [ ] After V1 merge + rebase: Hindi versions of all 11 treatment pages (Hindi for now; the client may choose Dogri or Punjabi — content stays in `hi/` folders)
+- [ ] Client: the clinic's dentist reviews and signs off every V2 page (set `signedOff: true` + `lastReviewed`), together with V1's `/emergency/` page
+
+**How V2 pages work (for whoever picks this up):**
+- Templates: `src/pages/{problems,aftercare,learn}/[slug].astro` + an `index.astro` hub each. Content: `src/content/{problems,aftercare,learn}/*.md` (file name = URL; aftercare file name = treatment id). Shared components: `src/components/content/` (`ReviewStamp`, `Breadcrumbs`, `ContentJsonLd`, `HelpBox`, `TreatmentCards`, `CtaBand`, `Prose`, `OnThisPage`, `ClinicWalkthrough`).
+- **Review gate:** every V2 entry has `signedOff: false`. Until the dentist signs a page off, its review stamp shows a visible "Pre-launch draft" line (`data-review-pending` in the HTML). Launch rule: no page may still carry it.
+- Treatment names/fees: `src/components/content/treatments.ts` falls back to plain names until V1's treatments collection is merged; after that, V1's titles and fee ranges (with the written-estimate line) appear on the cards automatically.
+- JSON-LD on every V2 page: `MedicalWebPage` (`reviewedBy` Person with council + registration, `lastReviewed`, `author`/`datePublished` on articles) + `BreadcrumbList`. No ratings markup.
+
+**For the client's dentist to check specifically (beyond reading every page):**
+- `/problems/urgent/` and V1's `/emergency/` must give the same first aid (knocked-out adult tooth: hold by crown, rinse briefly in milk/cold water, replant or keep in milk, come within the hour; milk teeth not replanted; 15 minutes' pressure for bleeding; cold pack, no heat; hospital emergency department or 112 for spreading swelling, breathing/swallowing trouble, head injury).
+- Self-care lines on medicines (paracetamol "as the pack directs", no tablet against the gum, no leftover antibiotics); timings in aftercare guides (gauze 30–45 min, no rinsing/straws 24 h, warm salt-water rinses from the next day, whitening: avoid strongly coloured food and drink for 48 h; fluoride-varnish timing left to the dentist) and on `/problems/alignment/` (aligners 20–22 h a day).
+- Learn: NICE 3–24-month check-up interval; children's toothpaste amounts (rice-grain smear under 3, pea-size 3–6); X-ray dose "about a day of background radiation"; ulcer "not healed within two weeks"; INR result for warfarin; thyroid collar "as your dentist advises".
+- Clinic facts the copy leaves as placeholders or asks about: emergency-line hours (`[emergency line hours]` on `/problems/urgent/`), which X-ray types are taken on site (Patient Safety page), whether the clinic can refer for X-rays it doesn't take, walk-through route (`[lift / stairs / ramp]`, `[named equipment]`), and the front-desk doc's confirmation promise, opening time and cancellation policy.
 
 ## V3 — Advanced & hardening (`v3-advanced`)
 
@@ -87,7 +100,20 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
 
 | # | From | File(s) | Change needed | Why | Status |
 |---|---|---|---|---|---|
-| — | — | — | — | — | — |
+| 1 | V2 | `src/components/home/` (router) | Link all 8 "What brings you in today?" tiles to `/problems/<key>/` (keep the red outline on `urgent` → `/problems/urgent/`, which is call-first). Footer line "Not sure?" can link to `/problems/`. | Problem pages exist on V2 | Open |
+| 2 | V2 | `src/components/layout/Header.astro` | Mega-menu "What's bothering you?" column → `/problems/<key>/` (+ "All concerns" → `/problems/`). Mobile menu item "What's bothering you?" → `/problems/`. | Same | Open |
+| 3 | V2 | `src/components/layout/Footer.astro`, `src/i18n/ui.ts` | Add footer links "Learn" → `/learn/` and "Aftercare guides" → `/aftercare/` (new keys e.g. `footer.learn`, `footer.aftercare`; Hindi suggestion "जानकारी" / "इलाज के बाद देखभाल", for fluent review). | V2 hubs have no other entry point from the shell | Open |
+| 4 | V2 | Treatment template (`src/pages/treatments/[slug].astro` / `src/components/treatment/`) | In "Aftercare and recovery", link to `/aftercare/<id>/` when `getEntry('aftercare', id)` exists (all 11 ids have a guide). Optionally add "Related reading": Learn entries whose `treatments` include the id. | §4 step 8 says the section links to the aftercare guide | Open |
+| 5 | V2 | `/treatments/` hub | Each problem group (`#<key>`) gets a "More about this" link to `/problems/<key>/`. | Problem pages explain causes and self-care before treatment choice | Open |
+| 6 | V2 | `src/lib/whatsapp.ts` | Add `aftercare: () => \`Hello ${site.name}, I have a question after my treatment: \`` and Hindi `नमस्ते ${site.name}, इलाज के बाद मेरा एक सवाल है: ` (no health details). V2 then uses it on aftercare pages (they use `general()` for now). | "Book an appointment" is the wrong opener for an aftercare question | Open |
+| 7 | V2 | `src/components/layout/StickyActionBar.astro`, `src/layouts/BaseLayout.astro` | Optional prop (e.g. `callEmergency`) so the mobile sticky **Call** dials `site.emergencyPhone` on `/emergency/` and `/problems/urgent/`. | On emergency pages the always-visible Call should reach the emergency line, not the appointments desk | Open |
+| 8 | V2 | Contact page (and/or `/first-visit/`) | Place `<ClinicWalkthrough />` from `src/components/content/ClinicWalkthrough.astro` beside the photo tour (`band={false}` inside an existing section). Pass `src`, `poster`, `captions` once filmed. | §8 "walk-through video of the empty clinic" belongs with the tour; V2 shows it on `/learn/` only | Open |
+| 9 | V2 | Treatment pages / `src/collections/core.ts` | Optional: reuse `src/components/content/ReviewStamp.astro` for the treatment-page stamp, and add `signedOff: z.boolean().default(false)` to treatments so the same pre-launch gate covers V1's clinical pages. | One stamp format site-wide; nothing unreviewed passes as reviewed | Open |
+| 10 | V2 | `/emergency/` page copy | Keep first-aid steps identical to `/problems/urgent/` (see V2 section → "For the client's dentist"). | Two pages must never give different first aid | Open |
+| 11 | V2 | `/editorial-policy/` page | Describe the review process every V2 stamp links to: named reviewing dentist, review cycle (e.g. 12 months), the `signedOff` gate, how to report an error. | Every review stamp links there | Open |
+| 12 | V2 | Sitemap (V1) | Include `/problems/…`, `/aftercare/…`, `/learn/…` (automatic with `@astrojs/sitemap`). | SEO | Open |
+| 13 | V2 | `src/i18n/ui.ts` → `localizedPaths` | Add the 11 `/treatments/<id>/` paths when V2's Hindi treatment pages land (after V1 merge). | Hindi treatment pages | Later |
+| 14 | V2 → V3 | `scripts/`, `tests/` | Launch check: fail if any built page contains `data-review-pending` (i.e. a clinical page with `signedOff: false`). | Enforces the dentist sign-off before launch | Open |
 
 ---
 
@@ -132,3 +158,6 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
 - **2026-11-30 (V1)** — Merged `main` (eb5e191) into the V1 branch and applied `docs/client/clinic-details.md`: `site.ts` now has Dr. Gagan Dental Care / Gagan Dental Care & Implant Centre, H.No. 133, 7, Lane 5, Guru Nanak Nagar, Jammu, Jammu & Kashmir 180004, pin 32.69302, 74.87129, Maps CID link (directions, reviews, `sameAs`), +91 96221 72998 for phone, WhatsApp and emergency (`CLIENT: confirm`), hours Mon–Sat 10:00–13:00 + 16:30–21:00, Sunday closed, Google 4.6 from 52 reviews (number + link only), council clinic registration J&KSDC/REGN-DC/JMU/126 (renewal to confirm), Hindi place names (`localityHi`, `cityHi`). Lead dentist: Dr. Gagan Deep Singh, J&K State Dental Council Reg. No. A-1439, "Dental surgeon"; degrees/university/year, languages and years in practice stay bracketed (qualification `year` made optional in the schema). The placeholder second dentist was removed (only one dentist is known); every treatment is `treatedBy: dr-lead-dentist`. Copy is count-aware ("by a dentist registered with…", "Your dentist", hero fact shows Reg. No. A-1439). Booking time chips are now built from the real shifts (Morning 10:00 am – 1:00 pm, Evening 4:30 pm – 9:00 pm; no Afternoon chip). Header: the row may run to 1344px and shows the phone as an icon between 1280 and 1320px so the longer name fits (checked 360–1920px, no overlap). Emergency first aid aligned with V2's `/problems/urgent/` (15 minutes of pressure, cold pack 10–15 minutes, call 112); extraction ice-pack timing aligned with V2 aftercare.
 - **2026-11-30 (V1)** — V2 hand-over requests: done in V1 now — #6 `waMessages.aftercare()`, #7 sticky bar `callEmergency` (on `/emergency/`; BaseLayout prop), #10 first-aid alignment, #11 editorial policy describes the review process, #12 sitemap picks up new page files automatically, #4 the treatment template links `/aftercare/<id>/` automatically once an aftercare entry with `treatment: <id>` exists. Waiting until V2 is on `main` (their pages don't exist on this branch, so linking now would break): #1 router tiles → change only `problemHref()` in `src/data/problems.ts`; #2 mega-menu + mobile menu → same function plus a `/problems/` item; #3 footer "Learn" / "Aftercare guides" links; #5 hub "More about this" links; #8 `ClinicWalkthrough` on Contact / First visit; #13 `localizedPaths` for Hindi treatment pages.
 - **2026-11-30 (V1) — closing.** Every V1 checklist item is done; `npm run build` passes (37 pages), the banned-words grep is clean, and every page was checked at 360px and desktop. **Still needed from the client before launch:** dentist degrees with university and year (and MDS branch), languages, years in practice, photo consent; confirmation of brand vs legal name, WhatsApp on the number, emergency cover outside hours, current clinic-registration renewal; treatments actually provided and real fee ranges (all 11 ranges, consultation ₹500 and X-ray ₹300 are peer placeholders), payment modes, EMI partner (or none), insurance/TPA, cancellation policy; sterilisation steps with autoclave class and model, water-line method, biomedical-waste contractor, equipment list, staff hepatitis-B line; landmarks, parking, floor/lift/step-free access, nearby areas, public-holiday hours; professional photo shoot (every photo is a placeholder); email address and grievance officer name + email; email delivery provider for `/api/book` (a DPDP processor; see `functions/README.md`) and any SMS service; practice-management software; domain name; dentist sign-off of all 11 treatment pages and the emergency first-aid text; a fluent Hindi reviewer for the 6 Hindi pages (and whether Dogri/Punjabi/Urdu are wanted); "Open since" year and number of treatment rooms for About. Deployment, domain and email set-up are outward-facing and wait for the user.
+- **2026-11-30** — V2 (`claude/v2-content-53a607`): items 1–5 done. 8 problem pages + `/problems/` hub (`urgent` is call-first, emergency styling); 11 aftercare guides + `/aftercare/` hub; Learn listing + 6 articles incl. the caregiver piece; front-desk WhatsApp templates (EN + HI) in `docs/front-desk/`; `ClinicWalkthrough` video section (placeholder, on `/learn/`). Shared components in `src/components/content/`; schema additions in `src/collections/library.ts` (`signedOff` review gate on all three collections, `getHelpToday`, `keyPoints`, `callUsIf`, `treatments` on learn). Build passes (28 V2 pages), internal links all resolve to V2 pages or fixed V1 URLs, banned-words grep clean, checked at 360px and desktop. 14 integration requests filed. **Left:** item 6 (Hindi treatment pages, after V1 merge + rebase); dentist sign-off of every V2 page (all `signedOff: false`, pages show a "Pre-launch draft" line); fluent review of the Hindi front-desk templates. No dependencies added.
+- **2026-11-30** — V2: merged `main` (eb5e191: client is Dr. Gagan Dental Care, Guru Nanak Nagar, Jammu; reviewer Dr. Gagan Deep Singh, J&K State Dental Council Reg. No. A-1439). V2 pages already read clinic name, locality, city and council from `site.ts` and the reviewer from `dr-lead-dentist`, so they pick up V1's updates on merge. Copy checked: no hard-coded location, no specialist/implantologist wording; removed two "book you with the right dentist" lines and an orthodontist hint (single known dentist). Front-desk WhatsApp doc now carries the confirmed name, phone, address, Maps link and hours (brand name and WhatsApp number still to confirm).
+- **2026-11-30** — V1 and V2 merged into `main` by the user (V2 conflict was only this file: both checklists and both logs kept). Now unblocked on `main`: V2 integration requests #1 (`problemHref()` → `/problems/<key>/`), #2 (mega-menu + mobile menu `/problems/` item), #3 (footer "Learn" / "Aftercare guides"), #5 (hub "More about this" links), #8 (`ClinicWalkthrough` on Contact / First visit), #13 (`localizedPaths` once Hindi treatment pages exist), and V2 item 6 (Hindi treatment pages). V3 paused on the org spend limit with uncommitted work in its worktree.

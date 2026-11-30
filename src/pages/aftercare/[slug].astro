@@ -1,0 +1,117 @@
+---
+/**
+ * Aftercare guide template (/aftercare/<treatment-id>/), V2.
+ * Order: what it covers → first 24 hours at a glance → when to call → full guide → review stamp.
+ * V1's treatment pages link here from their "Aftercare and recovery" section (integration request).
+ */
+import { getCollection, getEntry, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import Icon from '../../components/ui/Icon.astro';
+import Breadcrumbs from '../../components/content/Breadcrumbs.astro';
+import ContentJsonLd from '../../components/content/ContentJsonLd.astro';
+import CtaBand from '../../components/content/CtaBand.astro';
+import HelpBox from '../../components/content/HelpBox.astro';
+import OnThisPage from '../../components/content/OnThisPage.astro';
+import Prose from '../../components/content/Prose.astro';
+import ReviewStamp from '../../components/content/ReviewStamp.astro';
+import { getTreatmentName } from '../../components/content/treatments';
+import { site } from '../../config/site';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('aftercare', (e) => e.data.lang === 'en' && !e.data.draft);
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { data } = entry;
+const { Content, headings } = await render(entry);
+const reviewer = await getEntry(data.reviewedBy);
+if (!reviewer) throw new Error(`aftercare/${entry.id}: reviewer not found`);
+const treatmentName = await getTreatmentName(data.treatment);
+
+const others = (await getCollection('aftercare', (e) => e.data.lang === 'en' && !e.data.draft && e.id !== entry.id)).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Aftercare guides', href: '/aftercare/' }, { label: data.title }];
+---
+
+<BaseLayout title={`${data.title} · ${site.name}, ${site.locality}, ${site.city}`} description={data.summary}>
+  <ContentJsonLd
+    slot="head"
+    name={data.title}
+    description={data.summary}
+    breadcrumbs={crumbs}
+    reviewer={reviewer}
+    lastReviewed={data.lastReviewed}
+  />
+
+  <section class="border-b border-line py-8 md:py-12">
+    <Container>
+      <Breadcrumbs items={crumbs} />
+      <h1 class="mt-4 max-w-measure">{data.title}</h1>
+      <p class="mt-4 max-w-measure">{data.summary}</p>
+      <p class="mt-4 text-sm text-muted">
+        Guide for: <a href={`/treatments/${data.treatment}/`} class="font-semibold">{treatmentName}</a>
+      </p>
+    </Container>
+  </section>
+
+  <div class="py-12 md:py-16">
+    <Container>
+      <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
+        {
+          data.keyPoints.length > 0 && (
+            <section aria-labelledby="at-a-glance" class="rounded-lg border border-line bg-mist p-4 md:p-6">
+              <h2 id="at-a-glance" class="text-h3 md:text-h3-lg">The first 24 hours at a glance</h2>
+              <ul class="mt-4 space-y-3">
+                {data.keyPoints.map((point) => (
+                  <li class="flex gap-3">
+                    <Icon name="check" size={24} class="text-brand" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+              <p class="mt-4 text-sm text-muted">
+                Your dentist's instructions for your treatment come first, if they differ from this guide.
+              </p>
+            </section>
+          )
+        }
+        {data.callUsIf.length > 0 && <HelpBox title="Call the clinic if" items={data.callUsIf} tone="info" id="call-us" />}
+      </div>
+
+      <div class="mt-12">
+        <OnThisPage headings={headings} />
+      </div>
+
+      <Prose class="mt-8">
+        <Content />
+      </Prose>
+
+      <ReviewStamp reviewedBy={data.reviewedBy} lastReviewed={data.lastReviewed} signedOff={data.signedOff} />
+
+      <nav aria-labelledby="other-guides" class="mt-12">
+        <h2 id="other-guides" class="text-h3 md:text-h3-lg">Other aftercare guides</h2>
+        <ul class="mt-4 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+          {
+            others.map((g) => (
+              <li>
+                <a href={`/aftercare/${g.id}/`} class="flex min-h-12 items-center gap-2 py-1">
+                  <Icon name="chevronRight" size={20} class="text-brand" />
+                  {g.data.title}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </Container>
+  </div>
+
+  <CtaBand
+    title="Questions after your treatment?"
+    text="Call or WhatsApp us during clinic hours, or book your follow-up visit."
+  />
+</BaseLayout>
