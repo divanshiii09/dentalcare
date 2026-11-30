@@ -19,7 +19,7 @@ export function degrees(dentist: Dentist): string {
   return dentist.qualifications.map((q) => (q.branch ? `${q.degree} (${q.branch})` : q.degree)).join(', ');
 }
 
-/** "Punjab State Dental Council Reg. No. A-12345" (DCI 3.4.1). */
+/** "[State] State Dental Council Reg. No. [A-00000]" (DCI 3.4.1). */
 export function registration(dentist: Dentist): string {
   return `${dentist.council} Reg. No. ${dentist.registrationNumber}`;
 }

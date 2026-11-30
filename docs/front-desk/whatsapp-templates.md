@@ -1,8 +1,8 @@
 # WhatsApp message templates for the front desk
 
-For: the reception team at [Clinic name] · Owner: [Practice manager] · Last updated: 30 Nov 2026
+For: the reception team at Dr. Gagan Dental Care, Guru Nanak Nagar, Jammu · Owner: [Practice manager] · Last updated: 30 Nov 2026
 
-> **Draft (CLIENT):** the clinic manager checks the wording, the confirmation-time promise and the fee line before use. The Hindi versions must be checked by a fluent speaker on the team. If the clinic's local language is not Hindi, translate the English versions instead.
+> **Draft (CLIENT):** the clinic checks the wording, the confirmation-time promise and the fee line before use. The Hindi versions must be checked by a fluent speaker on the team; if the clinic prefers Dogri or Punjabi, translate the English versions instead. Clinic facts below come from `docs/client/clinic-details.md` (public listings). Still to confirm: the brand name to use everywhere (Google shows "Dr. Gagan dental care"), and that +91 96221 72998 is on WhatsApp Business. If any of these facts change, update this page and `src/config/site.ts` together.
 
 These are the standard messages for confirming, reminding, rescheduling and cancelling appointments. Using the same wording every time means patients always get the same facts (time, dentist, address, fee) and nothing private is sent by mistake.
 
@@ -12,7 +12,7 @@ Fill the `{{…}}` parts and send. In the **WhatsApp Business app**, save each o
 
 ## Rules for every message
 
-1. **Send only from the clinic's official WhatsApp Business number** ([+91 00000 00000]), the one shown on the website. Never from a personal phone.
+1. **Send only from the clinic's official WhatsApp Business number** (+91 96221 72998, to be confirmed), the one shown on the website. Never from a personal phone.
 2. **Never mention the treatment, diagnosis or symptoms** in a confirmation or reminder. Phones are often shared in families, and messages show on lock screens. Say "your appointment", not "your root canal appointment".
 3. **Only the facts:** day, date, time, dentist, address, map link, consultation fee, how to change it.
 4. **No promotions of any kind:** no offers, discounts, "free" check-ups, festival deals, refer-a-friend, before/after photos, or requests for Google reviews. The same rules as the website apply (see `CLAUDE.md` → Content & compliance).
@@ -21,20 +21,20 @@ Fill the `{{…}}` parts and send. In the **WhatsApp Business app**, save each o
 7. **Don't ask for medical history on WhatsApp.** That is taken at the clinic. If a patient sends reports, X-rays or photos, move them into their record in [practice-management software] and don't keep copies on any phone.
 8. **Use the patient's language.** If they booked on a Hindi page or write in Hindi, reply in Hindi.
 9. **Times:** write them as "Tue, 3 Dec, 5:30 pm" (Hindi: "मंगलवार, 3 दिसंबर, शाम 5:30 बजे").
-10. **Confirm within the promise on the website:** [within 1 hour during clinic hours]. Requests that arrive after closing are confirmed the next morning, after [10 am].
+10. **Confirm within the promise on the website:** [within 1 hour during clinic hours]. Clinic hours are Mon–Sat 10:00 am – 1:00 pm and 4:30 pm – 9:00 pm, Sunday closed. Requests that arrive during the afternoon break are confirmed after 4:30 pm; requests after 9 pm or on Sunday are confirmed the next working morning, after 10 am.
 
 ### Variables
 
 | Variable | Example | Where it comes from |
 |---|---|---|
 | `{{name}}` | Asha | Booking request (first name or as written) |
-| `{{clinic}}` | [Clinic name] | Fixed |
+| `{{clinic}}` | Dr. Gagan Dental Care | Fixed (brand name to be confirmed) |
 | `{{date_time}}` | Tue, 3 Dec, 5:30 pm | The confirmed slot |
-| `{{dentist}}` | Dr [Name] | The dentist's name exactly as on the website |
-| `{{address}}` | [Building, floor, street], [Locality] | Fixed, as on the Contact page |
-| `{{map_link}}` | [Google Maps short link] | Fixed |
-| `{{fee}}` | 500 | Consultation fee, as on the Fees page |
-| `{{phone}}` | +91 00000 00000 | Fixed: appointments number |
+| `{{dentist}}` | Dr. Gagan Deep Singh | The dentist's name exactly as on the website |
+| `{{address}}` | H.No. 133, 7, Lane 5, Guru Nanak Nagar, Jammu 180004 | Fixed, as on the Contact page |
+| `{{map_link}}` | https://maps.google.com/?cid=18121170540127759298 | Fixed (the clinic's Google Maps listing) |
+| `{{fee}}` | [500] | Consultation fee, as on the Fees page (CLIENT) |
+| `{{phone}}` | +91 96221 72998 | Fixed: appointments number |
 
 ---
 

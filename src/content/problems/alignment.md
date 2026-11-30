@@ -50,7 +50,7 @@ A small gap between front teeth can sometimes be closed with tooth-coloured fill
 2. Records are taken to plan treatment: usually X-rays, photos of your teeth for your file, and moulds or a digital scan.
 3. You get a written plan: which option suits you, roughly how long it will take, how often you'll need to come in, and the full fee, including retainers. You get a written estimate before treatment starts.
 
-Braces and aligners are planned by the clinic dentist who provides orthodontic treatment. Their qualifications and registration are listed on the [Our Dentists](/dentists/) page.
+The qualifications and registration number of the dentist who plans your treatment are listed on the [Our Dentists](/dentists/) page.
 
 ## Questions people ask
 
