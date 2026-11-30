@@ -70,7 +70,9 @@ const title = titles[String(slug)];
           <p class="mt-4 max-w-measure">
             How the picker sits inside the booking form. The “Preferred day / time” chips below are V1’s fallback: they appear only if live times can’t load.
           </p>
-          <form class="mt-8 max-w-2xl space-y-6 rounded-lg border border-line p-4 md:p-6" data-demo-form>
+          {/* Grid wrapper like V1's booking layout: grid items default to min-width: auto, which once let the tab row widen the page. */}
+          <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,42rem)_1fr]">
+          <form class="max-w-2xl space-y-6 rounded-lg border border-line p-4 md:p-6" data-demo-form>
             <SlotPicker lang="en" headingTag="h2" />
             <div data-slot-fallback class:list={['space-y-6', features.slotPicker && 'hidden']}>
               <ChipGroup name="day" legend="Preferred day" options={[{ value: 'earliest', label: 'Earliest available' }, { value: 'today', label: 'Today' }, { value: 'tomorrow', label: 'Tomorrow' }]} />
@@ -79,6 +81,7 @@ const title = titles[String(slug)];
             <button type="submit" class="min-h-12 rounded-lg border border-brand bg-brand px-5 text-btn font-semibold text-white hover:bg-brand-hover">Show what the form would send</button>
             <pre class="overflow-x-auto rounded-lg bg-mist p-3 text-sm text-ink" data-demo-output aria-live="polite" />
           </form>
+          </div>
           <h2 class="mt-16">Hindi</h2>
           <div lang="hi" class="mt-6 max-w-2xl rounded-lg border border-line p-4 md:p-6">
             <form>

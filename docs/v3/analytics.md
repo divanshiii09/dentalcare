@@ -17,7 +17,7 @@ Both stop when the browser sends Global Privacy Control or Do Not Track. Nothing
 | Event | When | Fields sent |
 |---|---|---|
 | `call_tap` | Any `tel:` link except the emergency number | `e`, `p`, `l`, `w` |
-| `emergency_call_tap` | `tel:` link to `site.emergencyPhone` | `e`, `p`, `l`, `w` |
+| `emergency_call_tap` | `tel:` link styled as an emergency (`text-/bg-/border-emergency`) or marked `data-track="emergency"`; or the emergency number when it differs from the main one | `e`, `p`, `l`, `w` |
 | `whatsapp_tap` | Any `wa.me` link | `e`, `p`, `l`, `w` |
 | `directions_tap` | Google Maps / Mappls link, or any link with `data-track="directions"` | `e`, `p`, `l`, `w` |
 | `form_submit` | A form submit that passed validation, or a `clinic:form-sent` event | `e`, `p`, `l`, `w`, `f` |

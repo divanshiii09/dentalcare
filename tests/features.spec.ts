@@ -6,10 +6,10 @@ import { expect, test, type Page, type Request } from '@playwright/test';
 import { blockThirdParty, features, site, watchErrors } from './helpers';
 import { parseEvent } from '../src/lib/analytics/events';
 
-/** Captures POSTs to /api/* without sending them anywhere. */
-async function captureApi(page: Page) {
+/** Captures POSTs to one /api/ endpoint without sending them anywhere. */
+async function captureApi(page: Page, endpoint: 'book' | 'event') {
   const posts: Request[] = [];
-  await page.route('**/api/**', (route) => {
+  await page.route(`**/api/${endpoint}`, (route) => {
     posts.push(route.request());
     return route.fulfill({ status: 204 });
   });
@@ -115,7 +115,7 @@ test.describe('analytics', () => {
 
   test('counts taps with allow-listed fields only, no cookies', async ({ page, context }) => {
     await blockThirdParty(page);
-    const posts = await captureApi(page);
+    const posts = await captureApi(page, 'event');
     await page.goto('/v3-preview/analytics/');
     const events: unknown[] = [];
     await page.exposeFunction('__record', (e: unknown) => events.push(e));
@@ -153,7 +153,7 @@ test.describe('video consultation', () => {
   test.skip(!features.videoConsult, 'flag videoConsult is off');
 
   test('emergencies go to the phone; the request form validates and posts only its own fields', async ({ page }) => {
-    const posts = await captureApi(page);
+    const posts = await captureApi(page, 'book');
     await page.goto('/video-consult/');
     await expect(page.getByRole('link', { name: `Call ${site.emergencyPhone.display}` })).toHaveAttribute('href', `tel:${site.emergencyPhone.tel}`);
 
@@ -199,7 +199,7 @@ test.describe('international page', () => {
   });
 
   test('accepts an international number and requires the consent box', async ({ page }) => {
-    const posts = await captureApi(page);
+    const posts = await captureApi(page, 'book');
     await page.goto('/international/');
     const form = page.locator('form[data-track-form="international"]');
     await form.getByLabel(/Your name/).fill('Test Patient');
@@ -221,7 +221,7 @@ test.describe('pre-visit registration', () => {
   test.skip(!features.preVisitForm, 'flag preVisitForm is off');
 
   test('is private, asks a guardian for children, and sends nothing in preview', async ({ page }) => {
-    const posts = await captureApi(page);
+    const posts = await captureApi(page, 'book');
     const requests: string[] = [];
     page.on('request', (r) => r.method() !== 'GET' && requests.push(r.url()));
     await page.goto('/register/');

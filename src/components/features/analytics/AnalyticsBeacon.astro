@@ -13,6 +13,7 @@ const config: AnalyticsConfig = {
   endpoint: featureSettings.analytics.eventEndpoint,
   cfBeaconToken: featureSettings.analytics.cfBeaconToken,
   emergencyTel: site.emergencyPhone.tel.replace(/\D/g, ''),
+  phoneTel: site.phone.tel.replace(/\D/g, ''),
   lang: Astro.props.lang,
 };
 ---

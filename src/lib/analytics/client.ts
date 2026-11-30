@@ -12,8 +12,9 @@ import { FORMS, safePath, type AnalyticsEvent, type EventName, type FormName, ty
 export interface AnalyticsConfig {
   endpoint: string;
   cfBeaconToken: string;
-  /** Digits of the emergency number, to tell emergency calls apart. */
+  /** Digits of the emergency and main numbers, to tell emergency calls apart when they differ. */
   emergencyTel: string;
+  phoneTel: string;
   lang: 'en' | 'hi';
 }
 
@@ -22,6 +23,16 @@ const DIRECTIONS_RE = /(^|\.)google\.[a-z.]+\/maps|maps\.google\.|maps\.app\.goo
 function optedOut(): boolean {
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
   return nav.globalPrivacyControl === true || navigator.doNotTrack === '1';
+}
+
+/**
+ * Emergency call: a link styled as an emergency (red is reserved for emergencies, CLAUDE.md), or marked
+ * data-track="emergency", or dialling the emergency number when it differs from the main number
+ * (the clinic may use one number for both).
+ */
+function isEmergencyCall(a: HTMLAnchorElement, digits: string, cfg: AnalyticsConfig): boolean {
+  if (a.dataset.track === 'emergency' || /(^|\s)(text|bg|border)-emergency(\s|$)/.test(a.className)) return true;
+  return !!cfg.emergencyTel && cfg.emergencyTel !== cfg.phoneTel && digits === cfg.emergencyTel;
 }
 
 function placeOf(el: Element): Place {
@@ -79,7 +90,7 @@ export function startAnalytics(cfg: AnalyticsConfig) {
       const href = a.getAttribute('href') ?? '';
       if (href.startsWith('tel:')) {
         const digits = href.replace(/\D/g, '');
-        send(cfg.emergencyTel && digits === cfg.emergencyTel ? 'emergency_call_tap' : 'call_tap', a);
+        send(isEmergencyCall(a, digits, cfg) ? 'emergency_call_tap' : 'call_tap', a);
       } else if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(href)) {
         send('whatsapp_tap', a);
       } else if (a.dataset.track === 'directions' || DIRECTIONS_RE.test(href)) {

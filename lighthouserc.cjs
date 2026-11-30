@@ -5,6 +5,7 @@
  *   npm run lighthouse                    → audits every page built in dist/
  *   DIST_DIR=tests/.dist-features npm run lighthouse   → a flags-on build
  *   LH_RUNS=5 npm run lighthouse          → more runs (default 3; assertions use the median run)
+ *   LH_PATHS=/,/fees/ npm run lighthouse  → only these pages
  *
  * Lab proxies: INP can't be measured without real users, so Total Blocking Time (≤ 100 ms) stands
  * in for it. "Under 30 KB of JavaScript" and "home under 500 KB" are checked on transfer size.
@@ -30,6 +31,7 @@ if (!existsSync(join(dist, 'index.html'))) throw new Error(`lighthouserc: no bui
 const paths = pages(dist)
   .map((p) => (p === '/' ? '/' : `${p}/`))
   .filter((p) => !p.startsWith('/admin/')) // Decap's own app, not a patient page
+  .filter((p) => !process.env.LH_PATHS || process.env.LH_PATHS.split(',').includes(p))
   .sort();
 
 /**

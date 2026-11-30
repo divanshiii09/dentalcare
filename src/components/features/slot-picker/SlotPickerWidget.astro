@@ -12,6 +12,9 @@
  * class, not the `hidden` attribute, so the <noscript> rule below can override it). The picker reveals
  * them when live times can't load (error, timeout, nothing available) and disables them while it is in use.
  *
+ * Layout: the day tabs scroll sideways inside the picker and never widen the page, even when the
+ * form sits in a grid/flex item with the default `min-width: auto` (w-0 min-w-full on the tab row).
+ *
  * Accessibility: WAI-ARIA tabs (arrow keys, Home/End) for days; native radio buttons for times,
  * grouped in fieldsets per part of the day; selection is announced in a polite live region and
  * shown with a tick + tint (never colour alone). Targets are ≥ 48px.
@@ -76,7 +79,7 @@ const config = {
         role="tablist"
         aria-label={t('slots.daysLabel')}
         data-tablist
-        class="flex snap-x gap-2 overflow-x-auto pt-1 pb-3"
+        class="flex w-0 min-w-full snap-x gap-2 overflow-x-auto pt-1 pb-3"
       />
       <div data-panels />
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-mist px-3 py-2">
