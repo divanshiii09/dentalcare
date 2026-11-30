@@ -21,6 +21,9 @@ export const waMessages = {
     emergency: () => `Hello ${site.name}, I have a dental emergency: `,
     notSure: () => `Hello ${site.name}, I'm not sure which treatment I need. I'd like to ask about: `,
     received: () => `Hello ${site.name}, I just sent an appointment request on your website. `,
+    stop: () => 'STOP',
+    siteProblem: () => `Hello ${site.name}, I had a problem using your website. Page: `,
+    correction: () => `Hello ${site.name}, I think something on your website needs correcting. Page: `,
   },
   hi: {
     general: () => `नमस्ते ${site.name}, मुझे अपॉइंटमेंट चाहिए। पसंदीदा दिन/समय: `,
@@ -30,5 +33,8 @@ export const waMessages = {
     emergency: () => `नमस्ते ${site.name}, मुझे दांत की इमरजेंसी है: `,
     notSure: () => `नमस्ते ${site.name}, मुझे नहीं पता कौन-सा इलाज चाहिए। मुझे इसके बारे में पूछना है: `,
     received: () => `नमस्ते ${site.name}, मैंने अभी वेबसाइट पर अपॉइंटमेंट का अनुरोध भेजा है। `,
+    stop: () => 'STOP',
+    siteProblem: () => `नमस्ते ${site.name}, वेबसाइट इस्तेमाल करने में दिक़्क़त हुई। पेज: `,
+    correction: () => `नमस्ते ${site.name}, वेबसाइट पर कुछ ठीक करने की ज़रूरत है। पेज: `,
   },
 } satisfies Record<Lang, Record<string, (...args: string[]) => string>>;

@@ -1,0 +1,298 @@
+---
+/**
+ * Privacy notice (DPDP Act 2023 + DPDP Rules 2025): standalone, itemised, plain language.
+ * Every clinic fact comes from src/config/site.ts. The Hindi version is src/pages/hi/privacy.astro;
+ * keep the two in step whenever either changes, and bump site.lastUpdated.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from '../components/ui/Container.astro';
+import Note from '../components/ui/Note.astro';
+import PageHeader from '../components/ui/PageHeader.astro';
+import { features } from '../config/features';
+import { site } from '../config/site';
+import { getLangFromUrl } from '../i18n/ui';
+import { formatDate } from '../lib/format';
+import { waLink, waMessages } from '../lib/whatsapp';
+
+const lang = getLangFromUrl(Astro.url);
+const address = `${site.address.line1}, ${site.address.locality}, ${site.address.city}, ${site.address.state} ${site.address.pin}, India`;
+---
+
+<BaseLayout
+  title={`Privacy notice · ${site.name}`}
+  description={`What ${site.name} collects when you ask for an appointment, why, how long it is kept, your rights under the DPDP Act and how to withdraw consent.`}
+>
+  <PageHeader
+    title="Privacy notice"
+    intro="What we collect when you ask for an appointment, why we need it, how long we keep it and how to change your mind."
+    crumbs={[
+      { name: 'Home', href: '/' },
+      { name: 'Privacy notice', href: '/privacy/' },
+    ]}
+  >
+    <p class="mt-3 text-sm text-muted">
+      Last updated: <time datetime={site.lastUpdated}>{formatDate(site.lastUpdated, lang)}</time> ·{' '}
+      <a href="/hi/privacy/" hreflang="hi" lang="hi">हिंदी में पढ़ें</a>
+    </p>
+  </PageHeader>
+
+  <Container class="py-10 md:py-14">
+    <div class="prose">
+      <Note>
+        <p>
+          <strong>In short:</strong> we ask only for your name and mobile number, plus a few optional choices, so we can arrange the
+          appointment you request. We do not sell your details or use them for advertising. You can <a href="#withdraw">withdraw consent</a>
+          at any time by sending STOP on WhatsApp or calling {site.phone.display}.
+        </p>
+      </Note>
+
+      <h2 id="who-we-are">Who we are</h2>
+      <p>{site.name} is a {site.kind.toLowerCase()} run by {site.legalName} ("we", "us"). Address: {address}.</p>
+      <p>
+        Under the Digital Personal Data Protection Act, 2023 (DPDP Act), we are the <strong>Data Fiduciary</strong> for the personal data
+        described in this notice. That means we decide why and how it is used, and we are responsible for it.
+      </p>
+
+      <h2 id="what-we-collect">What the appointment form collects</h2>
+      <p>When you ask for an appointment on this website, we collect only the items below.</p>
+      <div class="overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">Required?</th>
+              <th scope="col">Why we need it</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Your name</td>
+              <td>Required</td>
+              <td>So the front desk knows whom to confirm the appointment with.</td>
+            </tr>
+            <tr>
+              <td>Mobile number</td>
+              <td>Required</td>
+              <td>To confirm the appointment on WhatsApp or by phone.</td>
+            </tr>
+            <tr>
+              <td>Your concern, chosen from a fixed list</td>
+              <td>Optional</td>
+              <td>To set aside the right dentist and enough time.</td>
+            </tr>
+            <tr>
+              <td>Preferred day</td>
+              <td>Optional</td>
+              <td>To find a slot that suits you.</td>
+            </tr>
+            <tr>
+              <td>Preferred time of day</td>
+              <td>Optional</td>
+              <td>To find a slot that suits you.</td>
+            </tr>
+            <tr>
+              <td>Preferred dentist</td>
+              <td>Optional</td>
+              <td>To book you with that dentist where possible.</td>
+            </tr>
+            <tr>
+              <td>Check-up reminders (a separate box)</td>
+              <td>Optional</td>
+              <td>To send check-up reminders on WhatsApp or SMS, only if you tick this box.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        We do <strong>not</strong> ask for an email address, medical history, ID documents or payment details. There is no CAPTCHA and no
+        OTP.
+      </p>
+      <p>Two things are used only to block spam and abuse. Neither is stored with your request:</p>
+      <ul>
+        <li>
+          a hidden form field that people cannot see, and how many seconds the form took to fill in (automated spam programs fill in the
+          hidden field or send the form instantly, so we can discard those requests);
+        </li>
+        <li>your device's IP address, used briefly to limit how many requests can be sent in a short time.</li>
+      </ul>
+      <p>
+        We also note the date and time you sent the request, that you ticked the consent box, and which version of this notice applied, so we
+        can show that you agreed.
+      </p>
+
+      <h2 id="why">Why we use it</h2>
+      <ul>
+        <li>To arrange, confirm and, if needed, reschedule the appointment you asked for, and to remind you about it.</li>
+        <li>To send check-up reminders on WhatsApp or SMS, <strong>only</strong> if you ticked the separate, optional reminders box.</li>
+      </ul>
+      <p>
+        We do not sell your details and do not use them for advertising. We share them only with the service providers listed below, or
+        where the law requires it.
+      </p>
+
+      <h2 id="how-it-flows">Where your request goes</h2>
+      <ol>
+        <li>When you send the form, it travels over an encrypted (HTTPS) connection to our own small server program on Cloudflare Pages.</li>
+        <li>
+          That program emails your request to our front desk through [email service]{/* CLIENT: e.g. the clinic's email provider */}. No
+          third-party form service stores it.
+        </li>
+        <li>The front desk confirms the appointment with you on WhatsApp Business or by phone.</li>
+        <li>
+          {/* CLIENT */}
+          If you visit, your clinical record (examination notes, X-rays, treatment) is kept in [practice-management software].
+        </li>
+      </ol>
+
+      <h2 id="processors">Companies that handle data for us</h2>
+      <p>These service providers (Data Processors) handle your data so that the website and appointments work.</p>
+      <div class="overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Service</th>
+              <th scope="col">What it does for us</th>
+              <th scope="col">What it handles</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Cloudflare</td>
+              <td>Hosts this website and runs the form handler. It may process data outside India.</td>
+              <td>Your request while it passes through; your IP address.</td>
+            </tr>
+            <tr>
+              <td>[Email provider]{/* CLIENT */}</td>
+              <td>Delivers appointment requests to the front-desk inbox.</td>
+              <td>Your request.</td>
+            </tr>
+            <tr>
+              <td>WhatsApp Business (Meta)</td>
+              <td>Appointment confirmations and reminders that you can reply to.</td>
+              <td>Your mobile number and the messages we exchange.</td>
+            </tr>
+            <tr>
+              <td>[SMS service, if reminders go by SMS]{/* CLIENT: remove this row if SMS is sent from the clinic's own phone */}</td>
+              <td>Sends check-up reminders by SMS, if you asked for them.</td>
+              <td>Your mobile number and the reminder text.</td>
+            </tr>
+            <tr>
+              <td>[Practice-management software]{/* CLIENT */}</td>
+              <td>Keeps appointment and clinical records if you visit.</td>
+              <td>Your patient record.</td>
+            </tr>
+            <tr>
+              <td>Google Maps</td>
+              <td>Shows our location on a map, only after you tap "Show map".</td>
+              <td>Google receives your IP address and device details under its own privacy policy.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="retention">How long we keep it</h2>
+      <ul>
+        <li>
+          <strong>Appointment requests that do not lead to a visit:</strong> deleted after 90 days, including the copy emailed to the front
+          desk.
+        </li>
+        <li>
+          <strong>Patient records, if you visit:</strong> kept for at least 3 years after your last visit, as the Dental Council of India's
+          rules require, or longer where another law requires it.
+        </li>
+        <li><strong>Your check-up reminders choice:</strong> kept until you withdraw it.</li>
+      </ul>
+
+      <h2 id="withdraw">Withdrawing consent</h2>
+      <p>Withdrawing consent is as easy as giving it. Any one of these works:</p>
+      <ul>
+        <li><a href={waLink(waMessages.en.stop())}>Send STOP on WhatsApp</a> to the clinic number.</li>
+        <li>Call <a href={`tel:${site.phone.tel}`}>{site.phone.display}</a>.</li>
+        <li>
+          Email our grievance officer at <a href={`mailto:${site.grievanceOfficer.email}`}>{site.grievanceOfficer.email}</a>.
+        </li>
+      </ul>
+      <p>You can stop check-up reminders at any time by replying STOP to any reminder.</p>
+      <p>
+        When you withdraw, we stop using your details for that purpose and delete your request, except records the law requires us to keep
+        (such as the record of a visit). Withdrawing does not affect care already given, or anything done before you withdrew.
+      </p>
+
+      <h2 id="rights">Your rights</h2>
+      <p>Under the DPDP Act, you have the right to:</p>
+      <ul>
+        <li>
+          <strong>Access:</strong> get a summary of the personal data we hold about you, what we do with it, and who we have shared it with.
+        </li>
+        <li><strong>Correction:</strong> have wrong or out-of-date details corrected or updated.</li>
+        <li>
+          <strong>Erasure:</strong> have your data deleted, except records we must keep by law (see
+          <a href="#retention">How long we keep it</a>).
+        </li>
+        <li><strong>Nomination:</strong> name someone to use these rights for you if you die or become unable to act.</li>
+        <li><strong>Grievance redressal:</strong> complain to our grievance officer and get an answer.</li>
+      </ul>
+      <p>
+        To use any of these rights, email the grievance officer or ask at the front desk. Before we show or change anything, we may check
+        that it is really you, for example by asking you to message us from the mobile number you used. We reply within 90 days at the
+        latest.
+      </p>
+
+      <h2 id="grievance">Grievance officer</h2>
+      <dl class="grid gap-x-6 gap-y-1 sm:grid-cols-[auto_1fr]">
+        <dt class="font-semibold text-ink">Name</dt>
+        <dd class="mb-2 sm:mb-0">{site.grievanceOfficer.name}</dd>
+        <dt class="font-semibold text-ink">Email</dt>
+        <dd class="mb-2 break-words sm:mb-0">
+          <a href={`mailto:${site.grievanceOfficer.email}`}>{site.grievanceOfficer.email}</a>
+        </dd>
+        <dt class="font-semibold text-ink">Post</dt>
+        <dd>Grievance Officer, {site.legalName}, {address}</dd>
+      </dl>
+      <p>What to include and how long each step takes: <a href="/grievance/">Grievance officer</a>.</p>
+      <p>
+        If you are not satisfied with our answer, you can complain to the <strong>Data Protection Board of India</strong>. Please raise the
+        matter with us first; the Board expects that.
+      </p>
+
+      <h2 id="children">Children, and adults who need help with decisions</h2>
+      <p>
+        For anyone under 18, a parent or guardian should send the request and give consent. The same applies to a lawful guardian acting for
+        an adult who needs help making decisions.
+      </p>
+
+      <h2 id="cookies">Cookies and analytics</h2>
+      <p>This website sets no cookies, so there is no cookie banner.</p>
+      {
+        features.analytics ? (
+          <p>
+            We count page visits with Cloudflare Web Analytics, which does not use cookies and does not collect your name, phone number or
+            health details.
+          </p>
+        ) : (
+          <p>We do not use any analytics tool to count or track visits.</p>
+        )
+      }
+      <p>We do not use advertising pixels or any other trackers.</p>
+
+      <h2 id="other-services">Links to other services</h2>
+      <p>Links to WhatsApp, Google Maps and Google reviews open those services. Once you are there, their own privacy policies apply.</p>
+
+      <h2 id="security">Security</h2>
+      <p>
+        The whole website uses HTTPS, so what you type into the form is encrypted on its way to us. Only our front-desk staff and dentists can
+        see appointment requests. If a data breach affects your data, we will tell you and the Data Protection Board of India, as the law
+        requires.
+      </p>
+
+      <h2 id="language">Language</h2>
+      <p>
+        This notice is available in English and in <a href="/hi/privacy/" hreflang="hi" lang="hi">हिंदी</a>. If you would like it in another
+        language listed in the Eighth Schedule to the Constitution of India, ask the grievance officer.
+      </p>
+
+      <h2 id="changes">Changes to this notice</h2>
+      <p>When we change this notice, we update the "Last updated" date near the start of this page.</p>
+    </div>
+  </Container>
+</BaseLayout>

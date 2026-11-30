@@ -1,0 +1,93 @@
+---
+/**
+ * Editorial policy: who writes and reviews the patient information, review cycle, sources,
+ * what is never published (CLAUDE.md "Never on the site"), fees, and how to report a mistake.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from '../components/ui/Container.astro';
+import PageHeader from '../components/ui/PageHeader.astro';
+import { site } from '../config/site';
+import { getLangFromUrl } from '../i18n/ui';
+import { formatDate } from '../lib/format';
+import { waLink, waMessages } from '../lib/whatsapp';
+
+const lang = getLangFromUrl(Astro.url);
+---
+
+<BaseLayout
+  title={`Editorial policy · ${site.name}`}
+  description={`Who writes the patient information on the ${site.name} website, how a registered dentist reviews it, what we never publish and how to report a mistake.`}
+>
+  <PageHeader
+    title="Editorial policy"
+    intro="Who writes the patient information on this website, who checks it, and what we will never publish."
+    crumbs={[
+      { name: 'Home', href: '/' },
+      { name: 'Editorial policy', href: '/editorial-policy/' },
+    ]}
+  >
+    <p class="mt-3 text-sm text-muted">Last updated: <time datetime={site.lastUpdated}>{formatDate(site.lastUpdated, lang)}</time></p>
+  </PageHeader>
+
+  <Container class="py-10 md:py-14">
+    <div class="prose">
+      <h2 id="who-writes">Who writes the patient information</h2>
+      <p>The clinic team writes the pages about dental problems, treatments and aftercare.</p>
+      <p>
+        {/* CLIENT: confirm this sentence matches how the clinic actually prepares pages */}
+        Draft text may be prepared with writing tools, and is then checked and edited by our team and a dentist. [CLIENT to confirm]
+      </p>
+
+      <h2 id="medical-review">Reviewed by a named dentist</h2>
+      <p>Every clinical page is reviewed by one of our dentists before it is published. The end of the page shows:</p>
+      <ul>
+        <li>the reviewing dentist's name and degrees;</li>
+        <li>the State Dental Council they are registered with, and their registration number;</li>
+        <li>the date of the last review.</li>
+      </ul>
+      <p>You can check each dentist's registration on our <a href="/dentists/#registrations">dentist registrations</a> list.</p>
+
+      <h2 id="review-cycle">How often pages are reviewed</h2>
+      <p>Each clinical page is reviewed at least every 12 months, and sooner when professional guidance changes or a reader reports a mistake.</p>
+
+      <h2 id="sources">Sources</h2>
+      <p>
+        We base our information on standard professional guidance for dentists, the rules of the Dental Council of India, and our dentists'
+        clinical experience.
+      </p>
+
+      <h2 id="never-published">What we never publish</h2>
+      <ul>
+        <li>Patient testimonials or quoted reviews. We show our Google rating with a link, so you can read the reviews on Google yourself.</li>
+        <li>Before-and-after photos.</li>
+        <li>Price cuts, coupons, special deals or time-limited schemes.</li>
+        <li>Superlatives, or comparisons with other clinics or dentists.</li>
+        <li>Celebrity mentions or endorsements.</li>
+        <li>AI-generated images of people, or stock photos of models. Our photos show the real clinic and team.</li>
+        <li>Promises about results, or scare stories meant to rush you into treatment.</li>
+      </ul>
+
+      <h2 id="fees">Fees</h2>
+      <p>
+        Fees are shown as typical ranges, with the date the list was last updated. {site.fees.estimateLine.en} The fee list was last updated on
+        <time datetime={site.fees.lastUpdated}>{formatDate(site.fees.lastUpdated, lang)}</time>; see <a href="/fees/">Fees &amp; payment</a>.
+      </p>
+
+      <h2 id="not-a-diagnosis">Information, not a diagnosis</h2>
+      <p>
+        Our pages explain what usually happens. They do not replace an examination by a dentist. See our <a href="/terms/">terms of use</a>.
+      </p>
+
+      <h2 id="report-a-mistake">Report a mistake</h2>
+      <p>If you think something on this website is wrong or out of date, please tell us which page and what you noticed:</p>
+      <ul>
+        <li>Email <a href={`mailto:${site.email}`}>{site.email}</a></li>
+        <li>
+          <a href={waLink(waMessages.en.correction())}>Message us on WhatsApp</a>
+        </li>
+        <li>Call <a href={`tel:${site.phone.tel}`}>{site.phone.display}</a></li>
+      </ul>
+      <p>A dentist checks every report. If something is wrong, we correct the page and update its review date.</p>
+    </div>
+  </Container>
+</BaseLayout>
