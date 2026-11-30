@@ -13,6 +13,7 @@ import PageHeader from '../ui/PageHeader.astro';
 import PhotoPlaceholder from '../ui/PhotoPlaceholder.astro';
 import BookingForm from '../booking/BookingForm.astro';
 import VisitUs from '../home/VisitUs.astro';
+import ClinicWalkthrough from '../content/ClinicWalkthrough.astro';
 import { site } from '../../config/site';
 import { tour, tourExtra, whatToBring } from '../../data/visit';
 import { getDentists } from '../../lib/content';
@@ -138,6 +139,15 @@ const card = 'flex h-full flex-col gap-1 rounded-lg border p-5 no-underline tran
           ))
         }
       </ol>
+      {
+        /* V2's walk-through video (integration request #8). Its text is English-only, so the Hindi page leaves it out
+           until V2 adds a Hindi version. CLIENT: pass src / poster / captions once the empty clinic is filmed. */
+        !hi && (
+          <div class="mt-12 border-t border-line pt-12">
+            <ClinicWalkthrough band={false} />
+          </div>
+        )
+      }
     </Container>
   </section>
 

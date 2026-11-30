@@ -50,7 +50,7 @@ const c = copy[lang];
         <Icon name="message" size={20} class="text-whatsapp" />{c.wa}
       </Button>
       <Button href={`tel:${site.phone.tel}`} variant="primary">
-        <Icon name="phone" size={20} />{c.call} {site.phone.display}
+        <Icon name="phone" size={20} />{`${c.call} ${site.phone.display}`}
       </Button>
     </div>
   </Container>

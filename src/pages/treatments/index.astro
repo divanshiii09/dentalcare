@@ -8,7 +8,7 @@ import PageHeader from '../../components/ui/PageHeader.astro';
 import Button from '../../components/ui/Button.astro';
 import TreatmentCard from '../../components/treatment/TreatmentCard.astro';
 import { site } from '../../config/site';
-import { problemIntros, problemKeys, problemLabels } from '../../data/problems';
+import { problemHref, problemIntros, problemKeys, problemLabels } from '../../data/problems';
 import { alphabetical, getTreatments } from '../../lib/content';
 import { inr } from '../../lib/format';
 import { waLink, waMessages } from '../../lib/whatsapp';
@@ -87,6 +87,12 @@ const groups = problemKeys
         <section id={g.key} class="mt-14 scroll-mt-28" aria-labelledby={`${g.key}-title`}>
           <h2 id={`${g.key}-title`}>{g.label}</h2>
           <p class="mt-2 max-w-measure">{g.intro}</p>
+          <p class="mt-1">
+            <a href={problemHref(g.key)} class="inline-flex min-h-11 items-center gap-2 font-semibold">
+              More about this<span class="sr-only">: {g.label}</span>
+              <Icon name="arrowRight" size={18} />
+            </a>
+          </p>
           <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {g.items.map((t) => (
               <li>

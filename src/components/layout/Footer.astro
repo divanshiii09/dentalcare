@@ -17,6 +17,12 @@ const updated = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', {
   year: 'numeric',
 }).format(new Date(site.lastUpdated));
 
+// V2's patient-information hubs (integration request #3).
+const reading = [
+  { href: '/learn/', label: t('footer.learn') },
+  { href: '/aftercare/', label: t('footer.aftercare') },
+];
+
 const legal = [
   { href: '/privacy/', label: t('footer.privacy') },
   { href: '/terms/', label: t('footer.terms') },
@@ -28,7 +34,7 @@ const legal = [
 ---
 
 <footer class="bg-ink text-white">
-  <Container class="grid gap-10 py-12 md:grid-cols-3">
+  <Container class="grid gap-10 py-12 md:grid-cols-2 lg:grid-cols-[1fr_1.3fr_0.8fr_0.9fr]">
     <div>
       <p class="text-h3 font-bold">{site.name}</p>
       <address class="mt-3 not-italic">
@@ -49,11 +55,26 @@ const legal = [
           rows.map((r) => (
             <>
               <dt class="font-semibold">{r.day}</dt>
-              <dd>{r.text ?? t('footer.closed')}</dd>
+              <dd>{r.text ? r.text.split(', ').map((shift, i, all) => <span class="block whitespace-nowrap">{i < all.length - 1 ? `${shift},` : shift}</span>) : t('footer.closed')}</dd>
             </>
           ))
         }
       </dl>
+    </div>
+
+    <div>
+      <h2 class="text-h3 text-white md:text-h3">{t('footer.reading')}</h2>
+      <ul class="mt-2">
+        {
+          reading.map((l) => (
+            <li>
+              <a href={localizePath(l.href, lang)} class="inline-flex min-h-11 items-center text-footer-link hover:text-white">
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
     </div>
 
     <div>
@@ -73,8 +94,7 @@ const legal = [
   </Container>
   <div class="border-t border-white/15">
     <Container class="py-4 text-sm text-footer-link">
-      © {new Date().getFullYear()}
-      {site.legalName} · {t('footer.updated')}: {updated}
+      {`© ${new Date().getFullYear()} ${site.legalName} · ${t('footer.updated')}: ${updated}`}
     </Container>
   </div>
 </footer>

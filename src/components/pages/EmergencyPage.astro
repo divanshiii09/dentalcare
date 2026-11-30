@@ -24,8 +24,13 @@ interface Props {
 const { lang } = Astro.props;
 const hi = lang === 'hi';
 
-/** CLIENT: date the reviewing dentist signed off the first-aid text. */
-const signedOff = new Date('2026-11-30');
+/** CLIENT: date the reviewing dentist last reviewed the first-aid text. */
+const lastReviewed = new Date('2026-11-30');
+/**
+ * Same pre-launch gate as V2's clinical pages: while false, a visible "pre-launch draft" line with
+ * `data-review-pending` shows (V3's launch check fails on it). CLIENT: set true once the dentist signs off.
+ */
+const signedOff = false;
 
 const c = hi
   ? {
@@ -48,7 +53,8 @@ const c = hi
         'ख़ून बहुत ज़्यादा बह रहा हो, या 15 मिनट तक कसकर दबाने के बाद भी तेज़ बहता रहे और हमसे संपर्क न हो पाए',
       ],
       firstAidH: 'जब तक आप हमसे मिलें: प्राथमिक उपचार',
-      reviewNote: '[क्लाइंट: प्राथमिक उपचार का यह टेक्स्ट समीक्षा करने वाले डेंटिस्ट की मंज़ूरी के बाद ही लाइव होगा।]',
+      pending: 'लॉन्च से पहले का ड्राफ़्ट:',
+      pendingText: 'यह प्राथमिक उपचार का टेक्स्ट क्लिनिक के डेंटिस्ट की जाँच और मंज़ूरी का इंतज़ार कर रहा है।',
     }
   : {
       title: `Dental emergency: what to do now · ${site.name}, ${site.locality}`,
@@ -70,7 +76,8 @@ const c = hi
         'bleeding is very heavy, or still heavy after 15 minutes of firm pressure and you cannot reach us',
       ],
       firstAidH: 'Until you reach us: first aid',
-      reviewNote: '[CLIENT: the reviewing dentist must sign off this first-aid text before launch.]',
+      pending: 'Pre-launch draft:',
+      pendingText: "this first-aid text is waiting for the clinic's dentist to check and sign it off.",
     };
 
 const firstAid = hi
@@ -191,7 +198,7 @@ const firstAid = hi
 <BaseLayout title={c.title} description={c.description} whatsappMessage={waMessages[lang].emergency()} callEmergency>
   <JsonLd
     slot="head"
-    data={medicalPageSchema({ name: c.h1, path: hi ? '/hi/emergency/' : '/emergency/', description: c.description, reviewerId: 'dr-lead-dentist', lastReviewed: signedOff, lang })}
+    data={medicalPageSchema({ name: c.h1, path: hi ? '/hi/emergency/' : '/emergency/', description: c.description, reviewerId: 'dr-lead-dentist', lastReviewed, lang })}
   />
   <div class="border-b-2 border-emergency bg-emergency-tint">
     <Container class="py-8 md:py-12">
@@ -240,8 +247,14 @@ const firstAid = hi
           ))
         }
       </ul>
-      <p class="mt-6 text-sm text-muted">{c.reviewNote}</p>
-      <ReviewStamp reviewedBy={{ id: 'dr-lead-dentist' }} lastReviewed={signedOff} lang={lang} />
+      {
+        !signedOff && (
+          <p class="mt-6 max-w-measure rounded-lg border border-line-strong bg-white px-3 py-2 text-sm text-ink" data-review-pending>
+            <strong class="font-semibold">{c.pending}</strong> {c.pendingText}
+          </p>
+        )
+      }
+      <ReviewStamp reviewedBy={{ id: 'dr-lead-dentist' }} lastReviewed={lastReviewed} lang={lang} />
     </section>
   </Container>
 </BaseLayout>
