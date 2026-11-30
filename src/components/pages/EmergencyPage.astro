@@ -11,6 +11,8 @@ import Button from '../ui/Button.astro';
 import Container from '../ui/Container.astro';
 import Icon from '../ui/Icon.astro';
 import ReviewStamp from '../treatment/ReviewStamp.astro';
+import JsonLd from '../ui/JsonLd.astro';
+import { medicalPageSchema } from '../../lib/schema';
 import { site } from '../../config/site';
 import { hoursSummary } from '../../lib/hours';
 import { waLink, waMessages } from '../../lib/whatsapp';
@@ -187,6 +189,10 @@ const firstAid = hi
 ---
 
 <BaseLayout title={c.title} description={c.description} whatsappMessage={waMessages[lang].emergency()}>
+  <JsonLd
+    slot="head"
+    data={medicalPageSchema({ name: c.h1, path: hi ? '/hi/emergency/' : '/emergency/', description: c.description, reviewerId: 'dr-lead-dentist', lastReviewed: signedOff, lang })}
+  />
   <div class="border-b-2 border-emergency bg-emergency-tint">
     <Container class="py-8 md:py-12">
       <Breadcrumbs items={c.crumbs} />

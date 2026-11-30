@@ -1,0 +1,71 @@
+---
+/** Not-found page: plain explanation, the main routes, and the human options. */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Button from '../components/ui/Button.astro';
+import Container from '../components/ui/Container.astro';
+import Icon from '../components/ui/Icon.astro';
+import { site } from '../config/site';
+import { problemHref, problemKeys, problemLabels } from '../data/problems';
+import { waLink, waMessages } from '../lib/whatsapp';
+
+const links = [
+  { href: '/treatments/', label: 'Treatments' },
+  { href: '/dentists/', label: 'Our dentists' },
+  { href: '/fees/', label: 'Fees & payment' },
+  { href: '/contact/', label: 'Contact and directions' },
+  { href: '/emergency/', label: 'Emergency' },
+  { href: '/hi/', label: 'हिंदी', lang: 'hi' },
+];
+---
+
+<BaseLayout title={`Page not found · ${site.name}`} description="This page does not exist." noindex>
+  <Container class="py-12 md:py-20">
+    <div class="max-w-measure">
+      <h1>Page not found</h1>
+      <p class="mt-3 text-ink">The page you asked for does not exist or has moved. These links may help.</p>
+      <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <Button href="/book/" variant="cta"><Icon name="calendar" size={20} />Book appointment</Button>
+        <Button href={`tel:${site.phone.tel}`}><Icon name="phone" size={20} />Call {site.phone.display}</Button>
+        <Button href={waLink(waMessages.en.general())} variant="outline"><Icon name="message" size={20} class="text-whatsapp" />WhatsApp us</Button>
+      </div>
+    </div>
+    <div class="mt-12 grid gap-10 md:grid-cols-2">
+      <nav aria-labelledby="pages-title">
+        <h2 id="pages-title" class="text-h3 md:text-h3-lg">Main pages</h2>
+        <ul class="mt-3 divide-y divide-line border-y border-line">
+          {
+            links.map((l) => (
+              <li>
+                <a href={l.href} lang={l.lang} class="flex min-h-12 items-center justify-between font-semibold text-ink no-underline hover:text-brand">
+                  {l.label}
+                  <Icon name="chevronRight" size={20} class="text-brand" />
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <nav aria-labelledby="problems-title">
+        <h2 id="problems-title" class="text-h3 md:text-h3-lg">What brings you in today?</h2>
+        <ul class="mt-3 divide-y divide-line border-y border-line">
+          {
+            problemKeys.map((k) => (
+              <li>
+                <a
+                  href={problemHref(k)}
+                  class:list={[
+                    'flex min-h-12 items-center justify-between font-semibold no-underline',
+                    k === 'urgent' ? 'text-emergency hover:text-emergency' : 'text-ink hover:text-brand',
+                  ]}
+                >
+                  {problemLabels.en[k]}
+                  <Icon name="chevronRight" size={20} />
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </div>
+  </Container>
+</BaseLayout>
