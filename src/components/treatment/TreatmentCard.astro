@@ -11,10 +11,11 @@ interface Props {
   name?: string;
   line?: string;
   feeLabel?: string;
+  feeSuffix?: string;
   lang?: string;
 }
 
-const { treatment, headingLevel = 'h3', name, line, feeLabel, lang } = Astro.props;
+const { treatment, headingLevel = 'h3', name, line, feeLabel, feeSuffix, lang } = Astro.props;
 const H = headingLevel;
 const d = treatment.data;
 ---
@@ -28,7 +29,7 @@ const d = treatment.data;
   <p class="mt-2 flex-1">{line ?? d.summary}</p>
   <p class="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
     <span class="text-ink">
-      {feeLabel ?? 'Typical fee from'} <strong class="font-semibold tabular-nums">{inr(d.fee.from)}</strong>
+      {feeLabel ?? 'Typical fee from'} <strong class="font-semibold tabular-nums">{inr(d.fee.from)}</strong>{feeSuffix && ` ${feeSuffix}`}
     </span>
     <Icon name="arrowRight" size={20} class="text-brand transition-transform duration-150 ease-out group-hover:translate-x-0.5" />
   </p>

@@ -1,0 +1,63 @@
+---
+/**
+ * Google rating as number + count + link out. NEVER quote reviews, never add aggregateRating
+ * markup (CLAUDE.md). Until the client supplies the numbers, a bracketed placeholder shows.
+ */
+import { site } from '../../config/site';
+import Icon from './Icon.astro';
+
+interface Props {
+  lang?: 'en' | 'hi';
+  /** "inline" for the hero fact row, "block" for the homepage section. */
+  variant?: 'inline' | 'block';
+}
+const { lang = 'en', variant = 'inline' } = Astro.props;
+const { rating, count, url } = site.googleReviews;
+const r = rating !== null ? rating.toFixed(1) : '[4.x]';
+const n = count !== null ? new Intl.NumberFormat('en-IN').format(count) : '[N]';
+const t =
+  lang === 'hi'
+    ? { inline: `Google पर ${r} (${n} रिव्यू)`, block: `${n} Google रिव्यू में ${r}`, read: 'Google पर रिव्यू पढ़ें', opens: '(नई विंडो)' }
+    : { inline: `${r} on Google (${n} reviews)`, block: `${r} from ${n} Google reviews`, read: 'Read reviews on Google', opens: '(opens Google)' };
+---
+
+{
+  variant === 'inline' ? (
+    url ? (
+      <a href={url} rel="noopener" target="_blank" class="inline-flex items-center gap-1.5 font-semibold">
+        <Icon name="star" size={18} class="text-brand" />
+        {t.inline}
+        <span class="sr-only">{t.opens}</span>
+        <Icon name="external" size={16} />
+      </a>
+    ) : (
+      <span class="inline-flex items-center gap-1.5 font-semibold text-ink">
+        <Icon name="star" size={18} class="text-brand" />
+        {t.inline}
+      </span>
+    )
+  ) : (
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <p class="flex items-center gap-3 text-h3 font-semibold text-ink md:text-h3-lg">
+        <Icon name="star" size={32} class="text-brand" />
+        {t.block}
+      </p>
+      {url ? (
+        <a
+          href={url}
+          rel="noopener"
+          target="_blank"
+          class="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-brand bg-white px-5 text-btn font-semibold text-brand no-underline hover:bg-brand-tint"
+        >
+          {t.read}
+          <span class="sr-only">{t.opens}</span>
+          <Icon name="external" size={18} />
+        </a>
+      ) : (
+        <span class="inline-flex min-h-12 items-center rounded-lg border border-dashed border-line-strong px-5 text-btn text-muted">
+          {t.read} [CLIENT: Google review link]
+        </span>
+      )}
+    </div>
+  )
+}

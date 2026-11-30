@@ -1,0 +1,25 @@
+---
+/** Google rating: number + count + link out. No quoted reviews, no review markup. */
+import GoogleRating from '../ui/GoogleRating.astro';
+import Container from '../ui/Container.astro';
+import type { Lang } from '../../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const c = {
+  en: { h2: 'Google rating', note: 'We do not publish patient reviews or testimonials on this website. You can read every review, good and bad, on Google.' },
+  hi: { h2: 'Google रेटिंग', note: 'हम इस वेबसाइट पर मरीज़ों के रिव्यू या प्रशंसापत्र नहीं छापते। सभी रिव्यू, अच्छे और बुरे, आप Google पर पढ़ सकते हैं।' },
+}[lang];
+---
+
+<section class="py-12 md:py-16" aria-labelledby="rating-title">
+  <Container>
+    <div class="rounded-lg border border-line-strong p-5 md:p-8">
+      <h2 id="rating-title" class="sr-only">{c.h2}</h2>
+      <GoogleRating lang={lang} variant="block" />
+      <p class="mt-4 max-w-measure text-sm">{c.note}</p>
+    </div>
+  </Container>
+</section>

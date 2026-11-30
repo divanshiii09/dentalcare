@@ -31,3 +31,10 @@ export function degreesLine(d: CollectionEntry<'dentists'>) {
 export function registrationLine(d: CollectionEntry<'dentists'>) {
   return `${d.data.council} Reg. No. ${d.data.registrationNumber}`;
 }
+
+let aftercareCache: CollectionEntry<'aftercare'>[] | undefined;
+/** V2's aftercare guide for a treatment, if one exists (the link appears automatically after the V2 merge). */
+export async function aftercareFor(treatmentId: string) {
+  aftercareCache ??= await getCollection('aftercare', (a) => a.data.lang === 'en' && !a.data.draft);
+  return aftercareCache.find((a) => a.data.treatment === treatmentId);
+}

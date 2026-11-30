@@ -1,0 +1,38 @@
+---
+/** "Inside the clinic": 6 captioned photos, entrance → treatment room (placeholders until the shoot). */
+import { tour } from '../../data/visit';
+import { localizePath, type Lang } from '../../i18n/ui';
+import Container from '../ui/Container.astro';
+import Icon from '../ui/Icon.astro';
+import PhotoPlaceholder from '../ui/PhotoPlaceholder.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const c = {
+  en: { h2: 'Inside the clinic', intro: 'A look around before you arrive.', more: 'Full photo tour and directions' },
+  hi: { h2: 'क्लिनिक के अंदर', intro: 'आने से पहले एक नज़र।', more: 'पूरा फ़ोटो टूर और रास्ता' },
+}[lang];
+---
+
+<section class="border-y border-line bg-mist py-12 md:py-20" aria-labelledby="tour-title">
+  <Container>
+    <h2 id="tour-title">{c.h2}</h2>
+    <p class="mt-3 max-w-measure">{c.intro}</p>
+    <ul class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
+      {
+        tour[lang].map((caption) => (
+          <li>
+            <PhotoPlaceholder caption={caption} ratio="4 / 3" label={lang === 'hi' ? 'फ़ोटो (क्लिनिक का शूट)' : 'Photo (client shoot)'} />
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-6">
+      <a href={`${localizePath('/contact/', lang)}#tour`} class="inline-flex min-h-12 items-center gap-2 font-semibold">
+        {c.more}<Icon name="arrowRight" size={20} />
+      </a>
+    </p>
+  </Container>
+</section>

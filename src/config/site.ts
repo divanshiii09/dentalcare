@@ -29,6 +29,7 @@ export const site = {
   legalName: '[Legal entity name]', // CLIENT
   /** Use "Dental clinic" unless the client meets DCI 8.10 "hospital" criteria (see CLAUDE.md). */
   kind: 'Dental clinic',
+  kindHi: 'डेंटल क्लिनिक',
   url: 'https://example.com', // CLIENT (keep in sync with astro.config.mjs `site`)
   timeZone: 'Asia/Kolkata',
 
@@ -55,6 +56,11 @@ export const site = {
   email: 'hello@example.com', // CLIENT
 
   hours,
+  /** Public-holiday and other exceptions, shown under every hours table. */
+  holidayNote: {
+    en: 'Public holidays: [closed on Republic Day, Independence Day, Diwali, Holi — CLIENT to confirm]. Holiday hours are posted on Google.',
+    hi: 'सार्वजनिक छुट्टियाँ: [गणतंत्र दिवस, स्वतंत्रता दिवस, दिवाली, होली पर बंद — क्लाइंट पुष्टि करें]। छुट्टियों का समय Google पर दिया जाता है।',
+  }, // CLIENT
   /** Front-desk promise shown after a booking request. */
   confirmWithin: { en: 'within 1 hour during clinic hours', hi: 'क्लिनिक के समय में 1 घंटे के अंदर' },
 

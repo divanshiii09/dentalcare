@@ -5,7 +5,7 @@
  * diagrams → comfort → aftercare → cost → risks & when to call → FAQ → review stamp →
  * related → CTA band. No testimonials, no before/after.
  */
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import Breadcrumbs from '../../components/ui/Breadcrumbs.astro';
@@ -18,7 +18,7 @@ import KeyFacts from '../../components/treatment/KeyFacts.astro';
 import ProcedureDiagram from '../../components/treatment/ProcedureDiagram.astro';
 import ReviewStamp from '../../components/treatment/ReviewStamp.astro';
 import { site } from '../../config/site';
-import { getTreatments } from '../../lib/content';
+import { aftercareFor, getTreatments } from '../../lib/content';
 import { feeRange } from '../../lib/format';
 import { medicalPageSchema } from '../../lib/schema';
 import { waLink, waMessages } from '../../lib/whatsapp';
@@ -33,7 +33,7 @@ const d = treatment.data;
 const { Content } = await render(treatment);
 const all = await getTreatments('en');
 const related = d.related.map((id) => all.find((t) => t.id === id)).filter((t) => t !== undefined);
-const aftercareGuide = (await getCollection('aftercare', (a) => a.data.treatment === treatment.id && a.data.lang === 'en' && !a.data.draft))[0];
+const aftercareGuide = await aftercareFor(treatment.id);
 
 const path = `/treatments/${treatment.id}/`;
 const crumbs = [
