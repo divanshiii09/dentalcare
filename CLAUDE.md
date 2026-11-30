@@ -1,6 +1,6 @@
 # CLAUDE.md — Dental clinic website (India)
 
-Freelance build of a website for a **single-location dental clinic in India**. Client details (name, city, size, dentists, fees, local language) are not known yet, so everything client-specific is a clearly marked placeholder.
+Freelance build of a website for a **single-location dental clinic in India**: **Dr. Gagan Dental Care, Guru Nanak Nagar, Jammu (J&K)** — lead dentist Dr. Gagan Deep Singh, J&K State Dental Council Reg. No. A-1439. Known facts, sources and the defaults we use are in **[docs/client/clinic-details.md](docs/client/clinic-details.md)**; anything not listed there (degrees, fees, photos, sterilisation details…) is still a clearly marked placeholder.
 
 **The brief, in one line:** modern, but unmistakably a *medical provider* (dental-hospital feel — **not** edtech, fintech or startup), very simple to use, fast on mid-range Android phones, and compliant with Indian dental advertising ethics.
 
@@ -153,7 +153,7 @@ Decap CMS (`public/admin/`) for all collections + `site.ts`-equivalent settings;
 | `src/config/features.ts`, `src/components/features/`, `src/lib/{scheduling,analytics}/`, `src/pages/{international,video-consult,register}/`, `public/admin/`, `tests/`, `scripts/`, `playwright.config.*`, `lighthouserc.*` | V3 |
 | `progress.md` | Everyone — your own section + append-only Log |
 | `package.json`, `package-lock.json` | Anyone may add a dependency; note it in the Log |
-| `CLAUDE.md`, `reports/`, `research_notes/` | The coordinating session / user only |
+| `CLAUDE.md`, `reports/`, `research_notes/`, `docs/client/` | The coordinating session / user only |
 
 ---
 
