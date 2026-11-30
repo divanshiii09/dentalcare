@@ -24,14 +24,14 @@ const t =
 {
   variant === 'inline' ? (
     url ? (
-      <a href={url} rel="noopener" target="_blank" class="inline-flex items-center gap-1.5 font-semibold">
+      <a href={url} rel="noopener" target="_blank" class="inline-flex min-h-11 items-center gap-1.5 font-semibold">
         <Icon name="star" size={18} class="text-brand" />
         {t.inline}
         <span class="sr-only">{t.opens}</span>
         <Icon name="external" size={16} />
       </a>
     ) : (
-      <span class="inline-flex items-center gap-1.5 font-semibold text-ink">
+      <span class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-ink">
         <Icon name="star" size={18} class="text-brand" />
         {t.inline}
       </span>

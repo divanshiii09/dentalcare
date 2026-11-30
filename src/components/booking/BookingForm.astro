@@ -24,9 +24,12 @@ interface Props {
   idPrefix?: string;
   /** Heading level text for the form, if the page needs one inside the form card. */
   heading?: string;
+  /** Level of the privacy-notice heading: h2 when the form is not under its own h2 (on /book/). */
+  noticeLevel?: 'h2' | 'h3';
 }
 
-const { lang, idPrefix = 'book', heading } = Astro.props;
+const { lang, idPrefix = 'book', heading, noticeLevel = 'h3' } = Astro.props;
+const NoticeH = noticeLevel;
 const hi = lang === 'hi';
 const id = (s: string) => `${idPrefix}-${s}`;
 const dentists = await getDentists();
@@ -250,13 +253,13 @@ const err = 'mt-2 flex items-start gap-1.5 text-sm font-semibold text-emergency'
   {site.cancellationPolicy && <p class="text-sm">{site.cancellationPolicy[lang]}</p>}
 
   <section class="rounded-lg border border-line-strong bg-mist p-4 text-sm text-ink" aria-labelledby={id('notice-title')}>
-    <h3 id={id('notice-title')} class="flex items-center gap-2 text-base font-semibold md:text-base">
+    <NoticeH id={id('notice-title')} class="flex items-center gap-2 text-base font-semibold md:text-base">
       <Icon name="lock" size={18} class="text-brand" />{t.noticeH}
-    </h3>
+    </NoticeH>
     <ul class="mt-2 list-disc space-y-1 pl-5">
       {t.notice.map((n) => <li>{n}</li>)}
     </ul>
-    <p class="mt-2"><a href={localizePath('/privacy/', lang)} class="font-semibold">{t.noticeLink}</a></p>
+    <p class="mt-1"><a href={localizePath('/privacy/', lang)} class="inline-flex min-h-11 items-center font-semibold">{t.noticeLink}</a></p>
   </section>
 
   <div class="space-y-3">

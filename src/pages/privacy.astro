@@ -244,7 +244,7 @@ const address = `${site.address.line1}, ${site.address.locality}, ${site.address
         <dd class="mb-2 sm:mb-0">{site.grievanceOfficer.name}</dd>
         <dt class="font-semibold text-ink">Email</dt>
         <dd class="mb-2 break-words sm:mb-0">
-          <a href={`mailto:${site.grievanceOfficer.email}`}>{site.grievanceOfficer.email}</a>
+          <a href={`mailto:${site.grievanceOfficer.email}`} class="inline-flex min-h-11 items-center break-all">{site.grievanceOfficer.email}</a>
         </dd>
         <dt class="font-semibold text-ink">Post</dt>
         <dd>Grievance Officer, {site.legalName}, {address}</dd>

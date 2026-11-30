@@ -3,7 +3,7 @@
 /* Devanagari only downloads on pages that contain Devanagari text (unicode-range). */
 @import "@fontsource/noto-sans-devanagari/400.css";
 @import "@fontsource/noto-sans-devanagari/600.css";
-@import "@fontsource/noto-sans-devanagari/700.css";
+/* No 700 file: Hindi headings use the 600 face (saves ~50 KB per Hindi page). */
 
 /*
  * DESIGN TOKENS — the only colours, sizes and shadows allowed on the site.
@@ -100,6 +100,12 @@
 
   :lang(hi) {
     line-height: 1.7;
+  }
+
+  /* On English pages the only Devanagari is the "हिंदी" language link: draw it with the phone's
+     own Devanagari font so English pages never download the 50 KB Noto Sans Devanagari file. */
+  html:not(:lang(hi)) [lang|='hi'] {
+    font-family: ui-sans-serif, system-ui, sans-serif;
   }
 
   h1,
@@ -272,6 +278,9 @@
     font-size: var(--text-sm);
     font-weight: 400;
     color: var(--color-muted);
+  }
+  .chip input:checked + span small {
+    color: var(--color-copy); /* muted on brand-tint is 4.42:1 — below AA */
   }
   .chip input:checked + span {
     background: var(--color-brand-tint);

@@ -36,9 +36,9 @@ const legal = [
         {site.address.locality}, {site.address.city}<br />
         {site.address.state} {site.address.pin}
       </address>
-      <ul class="mt-4 space-y-2">
-        <li><a href={`tel:${site.phone.tel}`} class="text-footer-link hover:text-white">{site.phone.display}</a></li>
-        <li><a href={`mailto:${site.email}`} class="text-footer-link hover:text-white">{site.email}</a></li>
+      <ul class="mt-3">
+        <li><a href={`tel:${site.phone.tel}`} class="inline-flex min-h-11 items-center text-footer-link hover:text-white">{site.phone.display}</a></li>
+        <li><a href={`mailto:${site.email}`} class="inline-flex min-h-11 items-center text-footer-link hover:text-white">{site.email}</a></li>
       </ul>
     </div>
 
@@ -58,11 +58,11 @@ const legal = [
 
     <div>
       <h2 class="text-h3 text-white md:text-h3">{t('footer.legal')}</h2>
-      <ul class="mt-3 space-y-2">
+      <ul class="mt-2">
         {
           legal.map((l) => (
             <li>
-              <a href={localizePath(l.href, lang)} class="text-footer-link hover:text-white">
+              <a href={localizePath(l.href, lang)} class="inline-flex min-h-11 items-center text-footer-link hover:text-white">
                 {l.label}
               </a>
             </li>

@@ -103,7 +103,7 @@ const rows = [
       {
         rows.map((r) => (
           <li class:list={['rounded-lg border p-4', r.highlight ? 'border-brand bg-brand-tint' : 'border-line-strong']}>
-            <h2 class="text-h3">{r.href ? <a href={r.href} hreflang={hi ? 'en' : undefined}>{r.name}</a> : r.name}</h2>
+            <h2 class="text-h3">{r.href ? <a href={r.href} hreflang={hi ? 'en' : undefined} class="inline-flex min-h-11 items-center">{r.name}</a> : r.name}</h2>
             <p class="mt-1">
               <span class="font-semibold text-ink tabular-nums">{r.fee}</span>
               {r.per && <span class="text-sm text-muted"> {r.per}</span>}

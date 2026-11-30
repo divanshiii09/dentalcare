@@ -5,6 +5,8 @@
  * Language comes from the URL ("/hi/…" → Hindi).
  */
 import '../styles/global.css';
+// Preload the one Latin font file so the text-first hero (the LCP element) renders in Figtree without a swap.
+import figtreeLatin from '@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url';
 import UtilityBar from '../components/layout/UtilityBar.astro';
 import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
@@ -53,6 +55,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     }
     {noindex && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#0b6b66" />
+    <link rel="preload" href={figtreeLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
