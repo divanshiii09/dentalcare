@@ -1,0 +1,148 @@
+---
+/**
+ * Internal, noindex preview of V3 features that will live inside V1 pages (/book/, /fees/, BaseLayout).
+ * Each page exists only while its flag is on; with every flag off this route generates nothing.
+ * Used for design review and by the Playwright feature tests. Like /styleguide/, it is not linked
+ * from the site. Remove a section once its integration request is applied, if no longer useful.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import SlotPicker from '../../components/features/SlotPicker.astro';
+import CostEstimator from '../../components/features/CostEstimator.astro';
+import Analytics from '../../components/features/Analytics.astro';
+import ChipGroup from '../../components/features/forms/ChipGroup.astro';
+import { anyFeatureOn, featureFlags, features } from '../../config/features';
+import { site } from '../../config/site';
+import { waLink, waMessages } from '../../lib/whatsapp';
+
+export function getStaticPaths() {
+  const pages: { params: { slug: string | undefined } }[] = [];
+  if (anyFeatureOn) pages.push({ params: { slug: undefined } });
+  if (features.slotPicker) pages.push({ params: { slug: 'slot-picker' } });
+  if (features.costEstimator) pages.push({ params: { slug: 'cost-estimator' } }, { params: { slug: 'cost-estimator-hi' } });
+  if (features.analytics) pages.push({ params: { slug: 'analytics' } });
+  return pages;
+}
+
+const { slug } = Astro.params;
+const routes: Record<string, string> = {
+  slotPicker: '/v3-preview/slot-picker/',
+  costEstimator: '/v3-preview/cost-estimator/',
+  analytics: '/v3-preview/analytics/',
+  videoConsult: '/video-consult/',
+  internationalPage: '/international/',
+  preVisitForm: '/register/',
+};
+const titles: Record<string, string> = {
+  undefined: 'V3 feature preview',
+  'slot-picker': 'Slot picker preview',
+  'cost-estimator': 'Fee estimator preview',
+  'cost-estimator-hi': 'Fee estimator preview (Hindi)',
+  analytics: 'Analytics events preview',
+};
+const title = titles[String(slug)];
+---
+
+<BaseLayout title={`${title} · ${site.name}`} description="Internal preview of features that are switched off on the live site." noindex>
+  <Container class="py-12 md:py-20">
+    <p class="text-sm font-semibold text-brand">Internal preview · not linked from the site</p>
+    <h1 class="mt-2">{title}</h1>
+
+    {
+      slug === undefined && (
+        <>
+          <p class="mt-4 max-w-measure">Features switched on in this build. Each one stays off on the live site until its flag is set in <code>src/config/features.ts</code>.</p>
+          <ul class="mt-8 divide-y divide-line rounded-lg border border-line">
+            {featureFlags.map((f) => (
+              <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                <code class="text-ink">{f}</code>
+                {features[f] ? <a href={routes[f]}>{routes[f]}</a> : <span class="text-copy">off</span>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
+
+    {
+      slug === 'slot-picker' && (
+        <>
+          <p class="mt-4 max-w-measure">
+            How the picker sits inside the booking form. The “Preferred day / time” chips below are V1’s fallback: they appear only if live times can’t load.
+          </p>
+          <form class="mt-8 max-w-2xl space-y-6 rounded-lg border border-line p-4 md:p-6" data-demo-form>
+            <SlotPicker lang="en" headingTag="h2" />
+            <div data-slot-fallback class:list={['space-y-6', features.slotPicker && 'hidden']}>
+              <ChipGroup name="day" legend="Preferred day" options={[{ value: 'earliest', label: 'Earliest available' }, { value: 'today', label: 'Today' }, { value: 'tomorrow', label: 'Tomorrow' }]} />
+              <ChipGroup name="time" legend="Preferred time" options={[{ value: 'any', label: 'Any time' }, { value: 'morning', label: 'Morning' }, { value: 'evening', label: 'Evening' }]} />
+            </div>
+            <button type="submit" class="min-h-12 rounded-lg border border-brand bg-brand px-5 text-btn font-semibold text-white hover:bg-brand-hover">Show what the form would send</button>
+            <pre class="overflow-x-auto rounded-lg bg-mist p-3 text-sm text-ink" data-demo-output aria-live="polite" />
+          </form>
+          <h2 class="mt-16">Hindi</h2>
+          <div lang="hi" class="mt-6 max-w-2xl rounded-lg border border-line p-4 md:p-6">
+            <form>
+              <SlotPicker lang="hi" name="slot_hi" />
+            </form>
+          </div>
+        </>
+      )
+    }
+
+    {slug === 'cost-estimator' && <div class="mt-8"><CostEstimator lang="en" /></div>}
+    {slug === 'cost-estimator-hi' && <div class="mt-8" lang="hi"><CostEstimator lang="hi" /></div>}
+
+    {
+      slug === 'analytics' && (
+        <>
+          <p class="mt-4 max-w-measure">
+            Tap the links below. Each tap is counted with only the fields listed in the log: event, page path, language, where on the page, and the form name. Links here don’t open anything.
+          </p>
+          <ul class="mt-6 flex flex-wrap gap-3">
+            <li><a data-demo class="inline-flex min-h-12 items-center rounded-lg border border-brand px-4" href={`tel:${site.phone.tel}`}>Call {site.phone.display}</a></li>
+            <li><a data-demo class="inline-flex min-h-12 items-center rounded-lg border border-emergency px-4 text-emergency" href={`tel:${site.emergencyPhone.tel}`}>Emergency {site.emergencyPhone.display}</a></li>
+            <li><a data-demo class="inline-flex min-h-12 items-center rounded-lg border border-brand px-4" href={waLink(waMessages.en.treatment('root canal treatment'))}>WhatsApp (message mentions a treatment)</a></li>
+            <li><a data-demo class="inline-flex min-h-12 items-center rounded-lg border border-brand px-4" href={site.directionsUrl}>Get directions</a></li>
+          </ul>
+          <form class="mt-6 flex flex-wrap items-end gap-3" data-demo-fetch-form data-track-form="book">
+            <label class="block">
+              <span class="block font-semibold text-ink">Your name (demo, never sent)</span>
+              <input name="name" class="mt-2 min-h-12 rounded-lg border border-line-strong px-3" autocomplete="off" />
+            </label>
+            <button type="submit" class="min-h-12 rounded-lg border border-brand bg-brand px-5 text-btn font-semibold text-white">Submit demo form</button>
+          </form>
+          <h2 class="mt-10 text-h3 md:text-h3">Event log</h2>
+          <pre class="mt-3 min-h-24 overflow-x-auto rounded-lg bg-mist p-3 text-sm text-ink" data-event-log aria-live="polite">No events yet.</pre>
+          <Analytics />
+        </>
+      )
+    }
+  </Container>
+</BaseLayout>
+
+<script>
+  // Slot picker demo: print the fields the booking form would send.
+  document.querySelector<HTMLFormElement>('[data-demo-form]')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    const out = form.querySelector('[data-demo-output]')!;
+    out.textContent = [...new FormData(form).entries()].map(([k, v]) => `${k} = ${v}`).join('\n') || '(nothing selected)';
+  });
+
+  // Analytics demo: keep links from navigating, show each event, simulate a fetch()-style form.
+  const log = document.querySelector<HTMLElement>('[data-event-log]');
+  if (log) {
+    const events: unknown[] = [];
+    window.addEventListener('clinic:analytics', (e) => {
+      events.push((e as CustomEvent).detail);
+      log.textContent = events.map((x) => JSON.stringify(x)).join('\n');
+    });
+    document.addEventListener('click', (e) => {
+      if ((e.target as Element).closest('a[data-demo]')) e.preventDefault();
+    });
+    document.querySelector<HTMLFormElement>('[data-demo-fetch-form]')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      (e.currentTarget as HTMLFormElement).dispatchEvent(new CustomEvent('clinic:form-sent', { bubbles: true }));
+    });
+  }
+</script>

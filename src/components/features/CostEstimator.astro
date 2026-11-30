@@ -1,0 +1,16 @@
+---
+/**
+ * Flag gate for the fee-range calculator (flag `costEstimator`). Renders nothing — not even its
+ * script — when the flag is off, so V1 can place it unconditionally on /fees/ and /hi/fees/:
+ *
+ *   <CostEstimator lang={lang} />
+ *
+ * Props and behaviour: see ./cost-estimator/CostEstimatorWidget.astro.
+ */
+import { features } from '../../config/features';
+import CostEstimatorWidget from './cost-estimator/CostEstimatorWidget.astro';
+
+type Props = import('astro/types').ComponentProps<typeof CostEstimatorWidget>;
+---
+
+{features.costEstimator && <CostEstimatorWidget {...(Astro.props as Props)} />}

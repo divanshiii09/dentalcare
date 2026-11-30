@@ -1,0 +1,89 @@
+---
+/**
+ * Labelled text-like input or select with hint and inline error (filled by ./validate.ts).
+ * Labels say "(required)" or "(optional)" explicitly. Rules: data-rule="required|phone|phone-intl|name|date".
+ */
+import * as c from './styles';
+
+interface Option {
+  value: string;
+  label: string;
+}
+
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  required?: boolean;
+  hint?: string;
+  /** Message shown when the field fails its rule. */
+  error?: string;
+  rule?: 'required' | 'phone' | 'phone-intl' | 'date';
+  type?: 'text' | 'tel' | 'date' | 'number';
+  autocomplete?: string;
+  inputmode?: 'text' | 'tel' | 'numeric';
+  options?: Option[];
+  value?: string;
+  /** Optional/required label words, so Hindi pages could pass their own. */
+  words?: { required: string; optional: string };
+  class?: string;
+  min?: string;
+  max?: string;
+}
+
+const {
+  id,
+  name,
+  label,
+  required = false,
+  hint,
+  error,
+  rule = required ? 'required' : undefined,
+  type = 'text',
+  autocomplete,
+  inputmode,
+  options,
+  value,
+  words = { required: '(required)', optional: '(optional)' },
+  class: cls,
+  min,
+  max,
+} = Astro.props;
+const describedBy = [hint && `${id}-hint`, `${id}-error`].filter(Boolean).join(' ');
+---
+
+<div class:list={['min-w-0', cls]} data-field>
+  <label for={id} class={c.label}>
+    {label} <span class={c.req}>{required ? words.required : words.optional}</span>
+  </label>
+  {hint && <p id={`${id}-hint`} class={c.hint}>{hint}</p>}
+  <p id={`${id}-error`} class={c.error} data-error hidden></p>
+  {
+    options ? (
+      <select id={id} name={name} class={c.select} aria-describedby={describedBy} data-rule={rule} data-msg={error} required={required}>
+        {options.map((o) => (
+          <option value={o.value} selected={o.value === value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    ) : (
+      <input
+        id={id}
+        name={name}
+        type={type}
+        class={c.control}
+        autocomplete={autocomplete}
+        inputmode={inputmode}
+        aria-describedby={describedBy}
+        data-rule={rule}
+        data-msg={error}
+        required={required}
+        value={value}
+        min={min}
+        max={max}
+        spellcheck="false"
+      />
+    )
+  }
+</div>

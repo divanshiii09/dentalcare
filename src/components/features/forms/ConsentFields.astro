@@ -1,0 +1,42 @@
+---
+/** One REQUIRED, unticked consent checkbox + one OPTIONAL, unticked reminders opt-in (CLAUDE.md → Forms). */
+import * as c from './styles';
+
+interface Props {
+  idPrefix: string;
+  consentText: string;
+  /** Omit to hide the reminders opt-in. */
+  remindersText?: string | null;
+}
+
+const { idPrefix, consentText, remindersText = 'Also send me check-up reminders on WhatsApp or SMS.' } = Astro.props;
+---
+
+<div class="space-y-1">
+  <div data-field>
+    <p id={`${idPrefix}-consent-error`} class={c.error} data-error hidden></p>
+    <label class={c.checkRow}>
+      <input
+        type="checkbox"
+        name="consent"
+        value="yes"
+        class={c.checkbox}
+        data-rule="checked"
+        data-msg="Tick the box to agree, so we can use your details for this request."
+        aria-describedby={`${idPrefix}-consent-error`}
+        required
+      />
+      <span class="text-ink">{consentText} <span class={c.req}>(required)</span></span>
+    </label>
+  </div>
+  {
+    remindersText && (
+      <label class={c.checkRow}>
+        <input type="checkbox" name="reminders" value="yes" class={c.checkbox} />
+        <span class="text-ink">
+          {remindersText} <span class={c.req}>(optional)</span>
+        </span>
+      </label>
+    )
+  }
+</div>

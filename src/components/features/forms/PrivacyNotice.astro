@@ -1,0 +1,53 @@
+---
+/**
+ * Plain-language DPDP notice shown above the submit button (CLAUDE.md → Forms; DPDP Rules, Rule 3):
+ * what we collect, why, how long we keep it, how to withdraw, the grievance officer, link to the privacy notice.
+ */
+import { site } from '../../../config/site';
+import Icon from '../../ui/Icon.astro';
+
+interface Props {
+  heading?: string;
+  collect: string;
+  why: string;
+  keep: string;
+  /** Extra lines, e.g. who sees it or where it is stored. */
+  extra?: { term: string; text: string }[];
+}
+
+const { heading = 'How we use these details', collect, why, keep, extra = [] } = Astro.props;
+const rows = [
+  { term: 'What we collect', text: collect },
+  { term: 'Why', text: why },
+  ...extra,
+  { term: 'How long we keep it', text: keep },
+  {
+    term: 'Changing your mind',
+    text: `You can withdraw your consent at any time: reply STOP on WhatsApp or call ${site.phone.display}. It is as easy as giving it.`,
+  },
+];
+---
+
+<section class="rounded-lg border border-line-strong bg-brand-tint p-4" aria-labelledby="privacy-notice-heading">
+  <h3 id="privacy-notice-heading" class="flex items-center gap-2 text-btn font-semibold text-ink md:text-btn">
+    <Icon name="shield" size={22} class="text-brand" />
+    {heading}
+  </h3>
+  <dl class="mt-3 space-y-2 text-sm text-ink">
+    {
+      rows.map((r) => (
+        <div>
+          <dt class="inline font-semibold">{r.term}: </dt>
+          <dd class="inline">{r.text}</dd>
+        </div>
+      ))
+    }
+    <div>
+      <dt class="inline font-semibold">Questions or complaints: </dt>
+      <dd class="inline">
+        our grievance officer, {site.grievanceOfficer.name}, <a href={`mailto:${site.grievanceOfficer.email}`} class="text-brand-hover underline">{site.grievanceOfficer.email}</a>.
+        Read the full <a href="/privacy/" class="text-brand-hover underline">privacy notice</a>.
+      </dd>
+    </div>
+  </dl>
+</section>

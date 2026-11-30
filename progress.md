@@ -10,7 +10,7 @@ Shared progress log for the dental clinic website. Rules (from [CLAUDE.md](CLAUD
 | Foundation | Astro 7 + Tailwind 4 scaffold, design tokens, layout shell, i18n, content schemas, CLAUDE.md | `main` | Coordinating session | ✅ Done (2026-11-30) |
 | V1 — Launch | All "Must" features (§8) | `claude/v1-launch-01ef9c` (worktree `.claude/worktrees/v1-launch-01ef9c`) | "V1 Launch build" | ✅ Done · merged into `main` 2026-11-30 (incl. V2 linking round) |
 | V2 — Content depth | All "Should" content (§8) | `claude/v2-content-53a607` | "V2 Content depth" | ✅ All build items done (incl. 11 Hindi treatment pages) · merged into `main` 2026-11-30 · waiting on client: dentist sign-off + fluent Hindi review |
-| V3 — Advanced & hardening | "Later" features behind flags + CMS, analytics, tests | `claude/v3-advanced-57f01f` | "V3 Advanced features" | 🟡 All 8 features built behind flags; fixing CMS config + Hindi cost-estimator issues found against V2's Hindi pages; not merged yet |
+| V3 — Advanced & hardening | "Later" features behind flags + CMS, analytics, tests | `claude/v3-advanced-57f01f` | "V3 Advanced features" | 🟡 In progress · rebased onto `main` (V1 + V2) 2026-11-30 · all features behind flags, off |
 
 Merge order (the user merges): **V1 ✅ → V2 ✅ → V3** (V3 merges once it is finished; it should merge `main` first).
 
@@ -99,12 +99,12 @@ Merge order (the user merges): **V1 ✅ → V2 ✅ → V3** (V3 merges once it i
 ## V3 — Advanced & hardening (`v3-advanced`)
 
 - [ ] Decap CMS (`public/admin/`) for all collections and clinic settings
-- [ ] Slot picker (date tabs + Morning/Afternoon/Evening chips) with practice-software adapter interface + mock adapter — flag `slotPicker`
-- [ ] Video consultation option — flag `videoConsult`
-- [ ] International / NRI page with time-zone field — flag `internationalPage`
-- [ ] Secure pre-visit registration form design (DPDP-grade flow) — flag `preVisitForm`
-- [ ] Factual cost estimator from fee ranges — flag `costEstimator`
-- [ ] Cloudflare Web Analytics + custom events (call / WhatsApp / form / directions taps) — flag `analytics`
+- [x] Slot picker (date tabs + Morning/Afternoon/Evening chips) with practice-software adapter interface + mock adapter — flag `slotPicker`
+- [x] Video consultation option — flag `videoConsult`
+- [x] International / NRI page with time-zone field — flag `internationalPage`
+- [x] Secure pre-visit registration form design (DPDP-grade flow) — flag `preVisitForm`
+- [x] Factual cost estimator from fee ranges — flag `costEstimator`
+- [x] Cloudflare Web Analytics + custom events (call / WhatsApp / form / directions taps) — flag `analytics`
 - [ ] Quality tooling: Playwright smoke tests, axe checks, Lighthouse budgets, banned-words npm script
 
 ---
@@ -177,3 +177,4 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
 - **2026-11-30** — V2: merged `main` (eb5e191: client is Dr. Gagan Dental Care, Guru Nanak Nagar, Jammu; reviewer Dr. Gagan Deep Singh, J&K State Dental Council Reg. No. A-1439). V2 pages already read clinic name, locality, city and council from `site.ts` and the reviewer from `dr-lead-dentist`, so they pick up V1's updates on merge. Copy checked: no hard-coded location, no specialist/implantologist wording; removed two "book you with the right dentist" lines and an orthodontist hint (single known dentist). Front-desk WhatsApp doc now carries the confirmed name, phone, address, Maps link and hours (brand name and WhatsApp number still to confirm).
 - **2026-11-30** — V1 and V2 merged into `main` by the user (V2 conflict was only this file: both checklists and both logs kept). Now unblocked on `main`: V2 integration requests #1 (`problemHref()` → `/problems/<key>/`), #2 (mega-menu + mobile menu `/problems/` item), #3 (footer "Learn" / "Aftercare guides"), #5 (hub "More about this" links), #8 (`ClinicWalkthrough` on Contact / First visit), #13 (`localizedPaths` once Hindi treatment pages exist), and V2 item 6 (Hindi treatment pages). V3 paused on the org spend limit with uncommitted work in its worktree.
 - **2026-11-30** — Second merge round: V1's linking round (`ffc689d`) and V2's Hindi treatment pages (`1964be8`) merged into `main`. `progress.md` conflict resolved (integration rows 1–12 from V1, row 13 from V2). V3 next, after it fixes `check:cms` (94 errors from Hindi treatment entries) and the `/v3-preview/cost-estimator-hi/` crash.
+- **2026-11-30 (V3)** — Branch `claude/v3-advanced-57f01f` fast-forwarded to `main` (client details). Six flagged features, all **off**: `slotPicker` (`SchedulingAdapter` interface, mock adapter from the clinic hours, `/api/slots` handler, WAI-ARIA date tabs + Morning/Afternoon/Evening radio chips, falls back to V1's preferred day/time chips on error or without JavaScript), `costEstimator` (adds up the `treatments` fee ranges, sample ranges until V1's entries exist, standing written-estimate line, nothing stored or sent), `videoConsult` (`/video-consult/`), `internationalPage` (`/international/`, clinic hours converted to the visitor's time zone, typical visits), `preVisitForm` (`/register/` design: notice first, structured questions, guardian consent for under-18s, review step, never sends while `endpoint` is null), `analytics` (Cloudflare Web Analytics beacon + first-party tap counts with a strict field allowlist; never on `/register/`). Flag gates render nothing, not even scripts, when off; flagged routes use `getStaticPaths` so they don't exist when off. `V3_FEATURES=all` build override for previews/tests. Internal noindex previews at `/v3-preview/`. Docs: `docs/v3/`.

@@ -1,0 +1,244 @@
+---
+/**
+ * /video-consult/ — video consultation option (flag `videoConsult`).
+ * The route is only generated when the flag is on (getStaticPaths returns nothing otherwise).
+ * Copy is factual: what a video call can and cannot do, emergencies go to the phone.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import Button from '../../components/ui/Button.astro';
+import Icon from '../../components/ui/Icon.astro';
+import Breadcrumbs from '../../components/features/Breadcrumbs.astro';
+import SlotPicker from '../../components/features/SlotPicker.astro';
+import Field from '../../components/features/forms/Field.astro';
+import ChipGroup from '../../components/features/forms/ChipGroup.astro';
+import TimeZoneSelect from '../../components/features/forms/TimeZoneSelect.astro';
+import PrivacyNotice from '../../components/features/forms/PrivacyNotice.astro';
+import ConsentFields from '../../components/features/forms/ConsentFields.astro';
+import { periodLabels } from '../../components/features/forms/periods';
+import { features, featureSettings } from '../../config/features';
+import { site } from '../../config/site';
+import { waLink } from '../../lib/whatsapp';
+
+export function getStaticPaths() {
+  return features.videoConsult ? [{ params: { slug: undefined } }] : [];
+}
+
+const v = featureSettings.videoConsult;
+const fee = v.fee === null ? '₹[fee]' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v.fee);
+const periods = periodLabels('en');
+const waMessage = `Hello ${site.name}, I'd like to ask about a video consultation. Preferred day/time: `;
+const showInternational = features.internationalPage;
+
+const helps = [
+  'A second opinion on a treatment plan you already have',
+  'Going through X-ray or scan reports you already have',
+  'A follow-up after treatment, when the dentist says a call is enough',
+  showInternational
+    ? 'Planning treatment before you travel to ' + site.city
+    : `Planning treatment before a visit to ${site.city}`,
+  'Questions about a treatment before you decide',
+];
+
+const steps = [
+  { title: 'Request a time', text: 'Use the form below. It takes about a minute.' },
+  {
+    title: 'We confirm on WhatsApp',
+    text: `The front desk sends the time, the fee (${fee}) and how to pay. The call is on ${v.platform}.`,
+  },
+  {
+    title: 'Join from your phone',
+    text: 'At the time, open the link we sent. Sit somewhere quiet and private with good light, and keep any reports or X-rays with you.',
+  },
+  {
+    title: 'After the call',
+    text: 'The dentist explains what they suggest. If you need an examination, X-ray or treatment, we book a clinic visit with you.',
+  },
+];
+
+const topics = [
+  { value: '', label: 'Choose a topic' },
+  { value: 'second-opinion', label: 'Second opinion on a treatment plan' },
+  { value: 'reports', label: 'X-ray or scan reports' },
+  { value: 'follow-up', label: 'Follow-up after treatment' },
+  { value: 'planning-visit', label: `Planning a visit to ${site.city}` },
+  { value: 'other', label: 'Something else' },
+];
+---
+
+<BaseLayout
+  title={`Video consultation with a dentist · ${site.name}, ${site.city}`}
+  description={`Talk to a dentist at ${site.name} on a ${v.durationMinutes}-minute video call: second opinions, reports, follow-ups and planning a visit. Not for emergencies.`}
+  whatsappMessage={waMessage}
+>
+  <section class="py-12 md:py-20" data-feature="videoConsult">
+    <Container>
+      <Breadcrumbs items={[{ label: 'Video consultation', href: '/video-consult/' }]} />
+      <div class="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div>
+          <h1 class="max-w-measure">Video consultation with a dentist</h1>
+          <p class="mt-4 max-w-measure">
+            A short video call with a dentist from {site.name}, for advice when you can’t come to the clinic yet. A video
+            call can’t replace an examination: the dentist will tell you if you need to come in.
+          </p>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <Button href="#request" variant="cta">Request a video consultation</Button>
+            <Button href={waLink(waMessage)} variant="outline">
+              <Icon name="message" size={20} class="text-whatsapp" />
+              WhatsApp us
+            </Button>
+          </div>
+        </div>
+        <aside aria-labelledby="video-facts" class="self-start rounded-lg border border-line bg-mist p-5">
+          <h2 id="video-facts" class="text-h3 md:text-h3">Key facts</h2>
+          <dl class="mt-3 space-y-3">
+            <div><dt class="font-semibold text-ink">Length</dt><dd>About {v.durationMinutes} minutes</dd></div>
+            <div><dt class="font-semibold text-ink">Fee</dt><dd class="tabular-nums">{fee}, confirmed before the call</dd></div>
+            <div><dt class="font-semibold text-ink">How</dt><dd>{v.platform} link, sent on WhatsApp</dd></div>
+            <div><dt class="font-semibold text-ink">Who</dt><dd>A dentist registered with the {site.stateDentalCouncil}</dd></div>
+            <div><dt class="font-semibold text-ink">Times</dt><dd>During clinic hours, India time (IST)</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </Container>
+  </section>
+
+  <section class="bg-mist py-12 md:py-20">
+    <Container class="grid gap-10 md:grid-cols-2">
+      <div>
+        <h2>When a video call helps</h2>
+        <ul class="mt-6 space-y-3">
+          {
+            helps.map((h) => (
+              <li class="flex gap-3">
+                <Icon name="check" size={22} class="mt-1 text-brand" />
+                <span>{h}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div>
+        <h2>When you need to come in instead</h2>
+        <ul class="mt-6 space-y-3">
+          <li class="flex gap-3"><Icon name="chevronRight" size={22} class="mt-1 text-brand" /><span>Check-ups, cleaning and X-rays</span></li>
+          <li class="flex gap-3"><Icon name="chevronRight" size={22} class="mt-1 text-brand" /><span>Any treatment, including fillings, root canals and extractions</span></li>
+          <li class="flex gap-3"><Icon name="chevronRight" size={22} class="mt-1 text-brand" /><span>New pain that hasn’t been examined yet</span></li>
+        </ul>
+        <div class="mt-6 rounded-lg border border-emergency bg-emergency-tint p-4" role="note">
+          <p class="flex items-start gap-2 font-semibold text-emergency">
+            <Icon name="alert" size={22} class="mt-0.5" />
+            Don’t wait for a video call
+          </p>
+          <p class="mt-2 text-ink">
+            Severe pain, swelling of the face or jaw, bleeding that won’t stop, or an injured or knocked-out tooth: call us now.
+          </p>
+          <Button href={`tel:${site.emergencyPhone.tel}`} variant="emergency" class="mt-3">
+            <Icon name="phone" size={20} />
+            Call {site.emergencyPhone.display}
+          </Button>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <section class="py-12 md:py-20">
+    <Container>
+      <h2>How it works</h2>
+      <ol class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        {
+          steps.map((s, i) => (
+            <li class="rounded-lg border border-line p-5">
+              <p class="flex size-10 items-center justify-center rounded-full border border-brand font-bold text-brand" aria-hidden="true">
+                {i + 1}
+              </p>
+              <h3 class="mt-3">{s.title}</h3>
+              <p class="mt-2">{s.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <h2 class="mt-16">Your privacy on the call</h2>
+      <ul class="mt-6 max-w-measure space-y-3">
+        {/* CLIENT: confirm both statements before the flag goes on. */}
+        <li class="flex gap-3"><Icon name="shield" size={22} class="mt-1 text-brand" /><span>{v.recorded ? 'Calls are recorded for your dental record; we tell you before the call starts.' : 'We don’t record video consultations.'}</span></li>
+        <li class="flex gap-3"><Icon name="shield" size={22} class="mt-1 text-brand" /><span>The dentist joins from a private room at the clinic.</span></li>
+        <li class="flex gap-3"><Icon name="shield" size={22} class="mt-1 text-brand" /><span>We never ask you to upload reports or photos on this website. Show them on the call only if you want the dentist to see them.</span></li>
+      </ul>
+    </Container>
+  </section>
+
+  <section id="request" class="scroll-mt-24 bg-mist py-12 md:py-20">
+    <Container>
+      <h2>Request a video consultation</h2>
+      <p class="mt-2 max-w-measure">We confirm your time on WhatsApp or by phone {site.confirmWithin.en}.</p>
+      <form
+        method="post"
+        action={featureSettings.requestEndpoint}
+        class="mt-8 max-w-2xl space-y-6 rounded-lg border border-line bg-white p-4 md:p-6"
+        data-v3-form
+        data-track-form="video"
+      >
+        <input type="hidden" name="type" value="video" />
+        {/* Same anti-spam fields as V1's booking form: honeypot + time-to-fill (functions/api/book.ts). */}
+        <div class="hidden" aria-hidden="true">
+          <label>Leave this empty <input type="text" name="company" tabindex="-1" autocomplete="off" /></label>
+        </div>
+        <input type="hidden" name="lang" value="en" />
+        <input type="hidden" name="elapsed" value="" />
+        <Field id="vc-name" name="name" label="Your name" required autocomplete="name" error="Enter your name." />
+        <Field
+          id="vc-phone"
+          name="phone"
+          type="tel"
+          label="Mobile or WhatsApp number"
+          required
+          rule="phone-intl"
+          autocomplete="tel"
+          inputmode="tel"
+          hint="Used only to arrange and remind you about this call. Add the country code if it isn’t an Indian number."
+          error="Enter your mobile number."
+        />
+        <TimeZoneSelect id="vc-tz" />
+        <Field id="vc-topic" name="topic" label="What would you like to talk about?" options={topics} />
+        {
+          features.slotPicker ? (
+            <>
+              <SlotPicker lang="en" mode="video" />
+              <div data-slot-fallback class="hidden space-y-6">
+                <ChipGroup name="time" legend="Preferred time (India time)" hint="We’ll suggest the earliest time that suits you." options={[{ value: 'any', label: 'Any time' }, ...(['morning', 'afternoon', 'evening'] as const).filter((p) => periods[p]).map((p) => ({ value: p, label: p[0].toUpperCase() + p.slice(1), detail: periods[p] }))]} />
+              </div>
+            </>
+          ) : (
+            <>
+              <ChipGroup name="time" legend="Preferred time (India time)" hint="We’ll suggest the earliest time that suits you." options={[{ value: 'any', label: 'Any time' }, ...(['morning', 'afternoon', 'evening'] as const).filter((p) => periods[p]).map((p) => ({ value: p, label: p[0].toUpperCase() + p.slice(1), detail: periods[p] }))]} />
+            </>
+          )
+        }
+        <PrivacyNotice
+          collect="your name, phone number, time zone, the topic you pick and your preferred time."
+          why="to arrange this video consultation and contact you about it."
+          extra={[{ term: 'Who sees it', text: 'our front desk and the dentist on the call.' }]}
+          keep={`requests that don't lead to a consultation are deleted after 90 days. Notes from the consultation become part of your dental record, kept for ${featureSettings.preVisitForm.retention.replace(/[[\]]/g, '')} (CLIENT to confirm).`}
+        />
+        <ConsentFields idPrefix="vc" consentText={`I agree to ${site.name} using these details to arrange my video consultation.`} />
+        <button
+          type="submit"
+          class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-cta-border bg-cta px-5 py-2 text-btn font-semibold text-ink hover:bg-cta-hover sm:w-auto"
+        >
+          <Icon name="calendar" size={20} />
+          Request video consultation
+        </button>
+        <p class="text-sm text-copy">
+          Prefer to talk? Call <a href={`tel:${site.phone.tel}`} class="whitespace-nowrap underline">{site.phone.display}</a> ·
+          <a href={waLink(waMessage)} class="underline">WhatsApp us</a>
+        </p>
+      </form>
+    </Container>
+  </section>
+</BaseLayout>
+
+<script>
+  import { initValidation } from '../../components/features/forms/validate';
+  document.querySelectorAll<HTMLFormElement>('form[data-v3-form]').forEach((f) => initValidation(f));
+</script>
