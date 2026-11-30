@@ -1,0 +1,6 @@
+# Test and audit output (Playwright, Lighthouse CI, the all-flags-on build)
+.results/
+.report/
+.lighthouse/
+.lighthouseci/
+.dist-features/

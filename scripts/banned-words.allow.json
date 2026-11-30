@@ -1,0 +1,10 @@
+{
+  "$comment": "Lines the banned-words check may skip: only meta-mentions of the rule itself, in files V3 does not own. Match is on the exact trimmed line text, so an edited line is checked again. In V3-owned files, put `banned-words-ignore` on the line instead.",
+  "allow": [
+    {
+      "file": "src/layouts/BaseLayout.astro",
+      "text": "/** Full <title>, e.g. \"Root canal treatment in [Locality], [City] · [Clinic]\". Never \"best\". */",
+      "reason": "Code comment stating the rule (V1-owned file, on main since the foundation commit)."
+    }
+  ]
+}
