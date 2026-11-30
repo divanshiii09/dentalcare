@@ -1,0 +1,24 @@
+---
+/** FAQ accordion with native <details>: works without JavaScript, keyboard accessible. */
+import Icon from './Icon.astro';
+
+interface Props {
+  items: { q: string; a: string }[];
+  class?: string;
+}
+const { items, class: cls } = Astro.props;
+---
+
+<div class:list={['max-w-measure divide-y divide-line border-y border-line', cls]}>
+  {
+    items.map((item) => (
+      <details class="group">
+        <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <span>{item.q}</span>
+          <Icon name="chevronDown" size={20} class="text-brand transition-transform duration-150 ease-out group-open:rotate-180" />
+        </summary>
+        <p class="pb-5" set:html={item.a} />
+      </details>
+    ))
+  }
+</div>

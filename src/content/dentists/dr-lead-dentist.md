@@ -15,7 +15,7 @@ qualifications:
 memberships: []
 council: "[State] State Dental Council"
 registrationNumber: "[A-00000]"
-areas: []
+areas: [root-canal-treatment, dental-implants, crowns-bridges, extraction-wisdom-teeth, dentures, braces-aligners]
 languages: ["English", "Hindi"]
 consulting: "Mon–Sat · 10:00 am – 2:00 pm, 5:00 pm – 8:00 pm"
 yearsInPractice: 12

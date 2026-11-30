@@ -19,6 +19,8 @@ export const waMessages = {
     dentist: (dentist: string) => `Hello ${site.name}, I'd like an appointment with ${dentist}. Preferred day/time: `,
     fees: () => `Hello ${site.name}, I have a question about the fee for: `,
     emergency: () => `Hello ${site.name}, I have a dental emergency: `,
+    notSure: () => `Hello ${site.name}, I'm not sure which treatment I need. I'd like to ask about: `,
+    received: () => `Hello ${site.name}, I just sent an appointment request on your website. `,
   },
   hi: {
     general: () => `नमस्ते ${site.name}, मुझे अपॉइंटमेंट चाहिए। पसंदीदा दिन/समय: `,
@@ -26,5 +28,7 @@ export const waMessages = {
     dentist: (dentist: string) => `नमस्ते ${site.name}, मुझे ${dentist} से अपॉइंटमेंट चाहिए। पसंदीदा दिन/समय: `,
     fees: () => `नमस्ते ${site.name}, मुझे इस इलाज की फ़ीस के बारे में पूछना है: `,
     emergency: () => `नमस्ते ${site.name}, मुझे दांत की इमरजेंसी है: `,
+    notSure: () => `नमस्ते ${site.name}, मुझे नहीं पता कौन-सा इलाज चाहिए। मुझे इसके बारे में पूछना है: `,
+    received: () => `नमस्ते ${site.name}, मैंने अभी वेबसाइट पर अपॉइंटमेंट का अनुरोध भेजा है। `,
   },
 } satisfies Record<Lang, Record<string, (...args: string[]) => string>>;

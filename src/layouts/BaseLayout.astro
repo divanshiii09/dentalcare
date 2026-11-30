@@ -12,7 +12,7 @@ import StickyActionBar from '../components/layout/StickyActionBar.astro';
 import { getLangFromUrl, localizePath, stripLang, useTranslations } from '../i18n/ui';
 
 interface Props {
-  /** Full <title>, e.g. "Root canal treatment in [Locality], [City] · [Clinic]". Never "best". */
+  /** Full <title>, e.g. "Root canal treatment in [Locality], [City] · [Clinic]". No superlatives (CLAUDE.md banned words). */
   title: string;
   /** Meta description: factual, ~150 characters. */
   description: string;
@@ -63,7 +63,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   <body class="has-action-bar">
     <a href="#main" class="skip-link">{t('skip')}</a>
     <UtilityBar lang={lang} altLangHref={altLangHref} />
-    <Header lang={lang} />
+    <Header lang={lang} altLangHref={altLangHref} />
     <main id="main" tabindex="-1" class="focus:outline-none">
       <slot />
     </main>

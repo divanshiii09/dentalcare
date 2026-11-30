@@ -17,7 +17,8 @@ interface Props {
 const { lang, whatsappMessage, hideBook = false } = Astro.props;
 const t = useTranslations(lang);
 const wa = waLink(whatsappMessage ?? waMessages[lang].general());
-const item = 'flex min-h-12 items-center justify-center gap-2 rounded-lg font-semibold no-underline';
+// 15px label below 400px wide so "WhatsApp" fits a third of a 360px screen; 17px above.
+const item = 'flex min-h-12 items-center justify-center gap-1.5 rounded-lg px-1 text-sm font-semibold whitespace-nowrap no-underline min-[400px]:text-btn';
 ---
 
 <nav
@@ -26,16 +27,16 @@ const item = 'flex min-h-12 items-center justify-center gap-2 rounded-lg font-se
   style="padding-bottom: env(safe-area-inset-bottom)"
   data-action-bar
 >
-  <ul class:list={['grid gap-2 p-2', hideBook ? 'grid-cols-2' : 'grid-cols-3']}>
+  <ul class:list={['grid gap-1.5 px-1.5 py-2', hideBook ? 'grid-cols-2' : 'grid-cols-3']}>
     <li>
       <a href={`tel:${site.phone.tel}`} class:list={[item, 'border border-brand bg-brand text-white hover:text-white']}>
-        <Icon name="phone" size={20} />
+        <Icon name="phone" size={18} />
         {t('cta.call')}
       </a>
     </li>
     <li>
       <a href={wa} class:list={[item, 'border border-brand bg-white text-ink hover:text-ink']}>
-        <Icon name="message" size={20} class="text-whatsapp" />
+        <Icon name="message" size={18} class="text-whatsapp" />
         {t('cta.whatsapp')}
       </a>
     </li>
@@ -43,7 +44,7 @@ const item = 'flex min-h-12 items-center justify-center gap-2 rounded-lg font-se
       !hideBook && (
         <li>
           <a href={localizePath('/book/', lang)} class:list={[item, 'border border-cta-border bg-cta text-ink hover:text-ink']}>
-            <Icon name="calendar" size={20} />
+            <Icon name="calendar" size={18} />
             {t('cta.bookShort')}
           </a>
         </li>

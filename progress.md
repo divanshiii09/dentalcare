@@ -8,7 +8,7 @@ Shared progress log for the dental clinic website. Rules (from [CLAUDE.md](CLAUD
 |---|---|---|---|---|
 | 0. Research & plan | 26 Indian dental sites analysed + 13 screened; full website plan | `main` | Coordinating session | ✅ Done (2026-11-30) |
 | Foundation | Astro 7 + Tailwind 4 scaffold, design tokens, layout shell, i18n, content schemas, CLAUDE.md | `main` | Coordinating session | ✅ Done (2026-11-30) |
-| V1 — Launch | All "Must" features (§8) | `v1-launch` | "V1 Launch build" | 🟡 Started 2026-11-30 |
+| V1 — Launch | All "Must" features (§8) | `claude/v1-launch-01ef9c` (worktree `.claude/worktrees/v1-launch-01ef9c`) | "V1 Launch build" | 🟡 In progress |
 | V2 — Content depth | All "Should" content (§8) | `v2-content` | "V2 Content depth" | 🟡 Started 2026-11-30 |
 | V3 — Advanced & hardening | "Later" features behind flags + CMS, analytics, tests | `v3-advanced` | "V3 Advanced features" | 🟡 Started 2026-11-30 |
 
@@ -39,12 +39,12 @@ Merge order (the user merges): **V1 → V2 → V3**. V2 and V3 rebase onto `main
 
 ## V1 — Launch (`v1-launch`)
 
-- [ ] Treatments mega-menu ("What's bothering you?" + Treatments A–Z) in Header
+- [x] Treatments mega-menu ("What's bothering you?" + Treatments A–Z) in Header
 - [ ] Homepage: all 14 sections (§3), mobile first screen fits 360×740 with sticky bar
 - [ ] "What brings you in today?" router (8 tiles; `urgent` → Emergency in red outline)
-- [ ] Treatments hub (`/treatments/`, grouped by problem with `#<key>` anchors + A–Z)
-- [ ] Treatment page template (§4: key-facts box, fee range, options, steps with diagrams, comfort, aftercare, cost, risks, FAQ, review stamp)
-- [ ] 11 treatment entries (placeholder clinical copy, marked for dentist review)
+- [x] Treatments hub (`/treatments/`, grouped by problem with `#<key>` anchors + A–Z)
+- [x] Treatment page template (§4: key-facts box, fee range, options, steps with diagrams, comfort, aftercare, cost, risks, FAQ, review stamp)
+- [x] 11 treatment entries (placeholder clinical copy, marked for dentist review)
 - [ ] Dentists directory + profile template (council + registration no., degrees, languages, consulting hours, "Book with Dr X")
 - [ ] Fees & Payment page (consultation first, ranges, inclusions, payment modes, EMI line, last updated)
 - [ ] Patient Safety page (numbered sterilisation steps with named equipment)
@@ -122,3 +122,4 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
 
 - **2026-11-30** — Research on 26 Indian dental websites + 13 screened; report and plan written (`reports/`). Palette contrast verified.
 - **2026-11-30** — Foundation committed on `main` (scaffold, tokens, layout shell, i18n, schemas, CLAUDE.md, this file). V1, V2 and V3 sessions started on their own branches.
+- **2026-11-30 (V1)** — Treatments: extended the `treatments` schema in `src/collections/core.ts` with the §4 page sections (`shortName`, `concern`, `signs`, `options`, `alternatives`, `steps` + `diagram`, `comfort`, `aftercare`, `costFactors`, `risks`, `callUsIf`, `faqs`, `related`; all default to empty except `shortName`). 11 entries written (placeholder clinical copy, `CLIENT` fee ranges, all `reviewedBy: dr-lead-dentist`, flagged for dentist review). Treatment template `/treatments/<id>/` (key facts, line diagrams in `components/treatment/ProcedureDiagram.astro`, review stamp, MedicalWebPage JSON-LD; links an aftercare guide automatically once V2 adds one), hub `/treatments/` (problem groups with `#<key>` anchors + A–Z), Treatments mega-menu + full mobile menu. Shared: `src/data/problems.ts` (router labels + `problemHref()`, the one function V2 changes to point at `/problems/<key>/`), `src/lib/{format,schema,content}.ts`, UI `Breadcrumbs`, `PageHeader`, `Section`, `Faq`, `Note`, `CtaBand`, `PhotoPlaceholder`, `JsonLd`; `Button` now renders a `<button>` when no `href`; icons appended. Added a second placeholder dentist `dr-associate-dentist` (delete if the clinic has one dentist). Sticky bar labels drop to 15px under 400px so "WhatsApp" fits at 360px.

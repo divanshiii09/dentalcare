@@ -68,6 +68,59 @@ export const site = {
   languagesSpoken: ['English', 'Hindi'], // CLIENT
   paymentModes: ['UPI', 'Debit/credit cards', 'Cash'], // CLIENT
 
+  /**
+   * Consultation and diagnostic fees in INR. CLIENT: placeholders taken from the peer
+   * ranges in report §4 (₹500 consultation incl. RVG X-ray is the common pattern).
+   * Treatment fee ranges live in each treatment's frontmatter (src/content/treatments/).
+   */
+  fees: {
+    consultation: 500, // CLIENT
+    xray: 300, // CLIENT: per digital X-ray (RVG) when one is needed beyond the consultation
+    /** DCI 5.7.1 — shown next to every fee. */
+    estimateLine: {
+      en: 'Final cost after examination; you get a written estimate before treatment starts.',
+      hi: 'आख़िरी ख़र्च जाँच के बाद तय होता है; इलाज शुरू होने से पहले आपको लिखित अनुमान दिया जाता है।',
+    },
+    lastUpdated: '2026-11-30', // CLIENT: bump whenever the fee list changes
+  },
+  /** EMI partner. Never "no-cost EMI" (report §6). Set to null if the clinic offers no EMI. */
+  emiLender: '[lender]' as string | null, // CLIENT
+  /** Shown before the booking request if the clinic has one (report §5). */
+  cancellationPolicy: null as { en: string; hi: string } | null, // CLIENT
+
+  /** Clinical-establishment registration, only if the state requires one (footer). */
+  establishmentRegistration: '[Clinical establishment registration no.]' as string | null, // CLIENT
+
+  /** Landmark-based directions (Contact page, homepage "Visit us"). */
+  landmarks: {
+    en: [
+      '[Nearest metro station] · [x] m walk', // CLIENT
+      '[Bus stop name] · [x] m', // CLIENT
+      '[Auto stand] · [x] m', // CLIENT
+      'Opposite / next to [well-known landmark]', // CLIENT
+    ],
+    hi: [
+      '[नज़दीकी मेट्रो स्टेशन] · [x] मीटर पैदल',
+      '[बस स्टॉप] · [x] मीटर',
+      '[ऑटो स्टैंड] · [x] मीटर',
+      '[मशहूर जगह] के सामने / पास',
+    ],
+  },
+  /** Nearby localities, mentioned in text only — never as city doorway pages. */
+  nearbyAreas: ['[Area 1]', '[Area 2]', '[Area 3]'], // CLIENT
+
+  /** Getting in. `null` = not yet confirmed by the client (shown as "Ask us"). */
+  access: {
+    floor: { en: '[Ground / first] floor', hi: '[ग्राउंड / पहली] मंज़िल' }, // CLIENT
+    parking: { en: '[Parking details, e.g. 4 cars in front; street parking]', hi: '[पार्किंग की जानकारी]' }, // CLIENT
+    lift: null as boolean | null, // CLIENT
+    stepFree: null as boolean | null, // CLIENT
+    accessibleToilet: null as boolean | null, // CLIENT
+  },
+
+  /** Official profiles (Google Business Profile, Practo, Justdial) for JSON-LD sameAs. */
+  sameAs: [] as string[], // CLIENT
+
   grievanceOfficer: { name: '[Name]', email: 'privacy@example.com' }, // CLIENT (DPDP)
 
   /** Bump when facts on the site change; shown in the footer. */

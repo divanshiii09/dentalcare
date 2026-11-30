@@ -1,0 +1,35 @@
+---
+/**
+ * Neutral stand-in until the client's professional photo shoot (CLAUDE.md → Photos).
+ * Never replace with stock photos or AI images. When real photos arrive, swap this
+ * for <Image> from astro:assets with the same caption, width/height and loading.
+ */
+import Icon from './Icon.astro';
+
+interface Props {
+  /** What the real photo will show, e.g. "Reception and waiting area". */
+  caption: string;
+  /** Shown inside the box, e.g. "Photo: reception (client shoot)". Defaults from caption. */
+  label?: string;
+  /** CSS aspect-ratio, e.g. "4 / 3". */
+  ratio?: string;
+  class?: string;
+  /** Hide the figcaption (e.g. when a heading next to it already says it). */
+  hideCaption?: boolean;
+}
+
+const { caption, label, ratio = '4 / 3', class: cls, hideCaption = false } = Astro.props;
+---
+
+<figure class:list={['m-0', cls]}>
+  <div
+    class="flex flex-col items-center justify-center gap-2 rounded-xl border border-line bg-mist p-4 text-center text-sm text-muted"
+    style={`aspect-ratio: ${ratio}`}
+    role="img"
+    aria-label={`Placeholder for photo: ${caption}`}
+  >
+    <Icon name="image" size={28} class="text-line-strong" />
+    <span>{label ?? `Photo: ${caption.toLowerCase()} (client shoot)`}</span>
+  </div>
+  {!hideCaption && <figcaption class="mt-2 text-sm text-muted">{caption}</figcaption>}
+</figure>

@@ -1,0 +1,36 @@
+---
+/**
+ * "Medically reviewed by Dr X, BDS, MDS (Branch) · [Council] Reg. No. A-xxxxx · Last reviewed [date]"
+ * Required at the end of every clinical page (CLAUDE.md → Facts instead of claims).
+ * Exported for V2 pages (problems, aftercare, learn) to reuse.
+ */
+import { getEntry, type CollectionEntry } from 'astro:content';
+import { degreesLine, registrationLine } from '../../lib/content';
+import { formatDate, isoDate } from '../../lib/format';
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  reviewedBy: { id: string } | CollectionEntry<'dentists'>;
+  lastReviewed: Date;
+  lang?: 'en' | 'hi';
+}
+
+const { reviewedBy, lastReviewed, lang = 'en' } = Astro.props;
+const dentist = 'data' in reviewedBy ? reviewedBy : await getEntry('dentists', reviewedBy.id);
+if (!dentist) throw new Error(`ReviewStamp: unknown dentist ${reviewedBy.id}`);
+const t =
+  lang === 'hi'
+    ? { by: 'चिकित्सकीय समीक्षा', last: 'आख़िरी समीक्षा', policy: 'हम सामग्री कैसे लिखते और जाँचते हैं' }
+    : { by: 'Medically reviewed by', last: 'Last reviewed', policy: 'How we write and review content' };
+---
+
+<aside class="mt-12 flex gap-3 rounded-lg border border-line bg-mist p-4 text-sm text-ink" aria-label={t.by}>
+  <Icon name="shield" size={22} class="mt-0.5 text-brand" />
+  <p>
+    {t.by}
+    <a href={`/dentists/${dentist.id}/`} class="font-semibold">{dentist.data.name}</a>, {degreesLine(dentist)} ·
+    {registrationLine(dentist)} · {t.last}
+    <time datetime={isoDate(lastReviewed)}>{formatDate(lastReviewed, lang)}</time>.
+    <a href="/editorial-policy/">{t.policy}</a>
+  </p>
+</aside>

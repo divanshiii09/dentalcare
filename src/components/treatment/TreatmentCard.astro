@@ -1,0 +1,35 @@
+---
+/** Treatment card: name, one plain-language line, "Typical fee from ₹X", whole card is the link. */
+import type { CollectionEntry } from 'astro:content';
+import { inr } from '../../lib/format';
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  treatment: CollectionEntry<'treatments'>;
+  headingLevel?: 'h3' | 'h4';
+  /** Override texts on local-language pages (the link still goes to the English page until V2 translates it). */
+  name?: string;
+  line?: string;
+  feeLabel?: string;
+  lang?: string;
+}
+
+const { treatment, headingLevel = 'h3', name, line, feeLabel, lang } = Astro.props;
+const H = headingLevel;
+const d = treatment.data;
+---
+
+<a
+  href={`/treatments/${treatment.id}/`}
+  class="group flex h-full flex-col rounded-lg border border-line-strong bg-white p-5 text-copy no-underline transition-colors duration-150 ease-out hover:border-brand hover:bg-mist hover:text-copy"
+  hreflang={lang ? 'en' : undefined}
+>
+  <H class="text-h3 text-ink md:text-h3">{name ?? d.title}</H>
+  <p class="mt-2 flex-1">{line ?? d.summary}</p>
+  <p class="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
+    <span class="text-ink">
+      {feeLabel ?? 'Typical fee from'} <strong class="font-semibold tabular-nums">{inr(d.fee.from)}</strong>
+    </span>
+    <Icon name="arrowRight" size={20} class="text-brand transition-transform duration-150 ease-out group-hover:translate-x-0.5" />
+  </p>
+</a>

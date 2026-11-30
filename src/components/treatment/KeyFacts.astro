@@ -1,0 +1,65 @@
+---
+/** Key-facts box at the top of a treatment page (report §4): who, visits, time, anaesthesia, recovery, fee, actions. */
+import { getEntry, type CollectionEntry } from 'astro:content';
+import { site } from '../../config/site';
+import { feeRange } from '../../lib/format';
+import { waLink, waMessages } from '../../lib/whatsapp';
+import Button from '../ui/Button.astro';
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  treatment: CollectionEntry<'treatments'>;
+}
+
+const { treatment } = Astro.props;
+const { keyFacts, fee, shortName, concern } = treatment.data;
+const dentist = keyFacts.treatedBy ? await getEntry('dentists', keyFacts.treatedBy.id) : undefined;
+
+const rows = [
+  { label: 'Visits', value: keyFacts.visits },
+  { label: 'Time per visit', value: keyFacts.timePerVisit },
+  { label: 'Anaesthesia', value: keyFacts.anaesthesia },
+  { label: 'Recovery', value: keyFacts.recovery },
+];
+---
+
+<div class="rounded-lg border border-line-strong bg-white">
+  <h2 class="border-b border-line px-5 py-4 text-h3 md:text-h3">Key facts</h2>
+  <dl class="divide-y divide-line px-5">
+    {
+      dentist && (
+        <div class="py-3">
+          <dt class="text-sm text-muted">Who treats it</dt>
+          <dd class="font-semibold text-ink">
+            <a href={`/dentists/${dentist.id}/`}>{dentist.data.name}</a>
+            <span class="block text-sm font-normal text-copy">{dentist.data.role}</span>
+          </dd>
+        </div>
+      )
+    }
+    {
+      rows.map((r) => (
+        <div class="py-3">
+          <dt class="text-sm text-muted">{r.label}</dt>
+          <dd class="text-ink">{r.value}</dd>
+        </div>
+      ))
+    }
+    <div class="py-3">
+      <dt class="text-sm text-muted">Typical fee</dt>
+      <dd>
+        <span class="text-base font-semibold tabular-nums text-ink">{feeRange(fee)}</span>
+        {fee.per && <span class="text-ink"> {fee.per}</span>}
+        <span class="mt-1 block text-sm text-copy">{site.fees.estimateLine.en}</span>
+      </dd>
+    </div>
+  </dl>
+  <div class="flex flex-col gap-3 border-t border-line p-5">
+    <Button href={`/book/?concern=${concern}`} variant="cta" block>
+      <Icon name="calendar" size={20} />Book appointment
+    </Button>
+    <Button href={waLink(waMessages.en.treatment(shortName))} variant="outline" block>
+      <Icon name="message" size={20} class="text-whatsapp" />WhatsApp about this
+    </Button>
+  </div>
+</div>
