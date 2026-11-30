@@ -42,7 +42,7 @@ const crumbs = [
 const wa = data.urgent ? waMessages.en.emergency() : waMessages.en.general();
 ---
 
-<BaseLayout title={`${data.title} · ${site.name}, ${site.locality}, ${site.city}`} description={data.summary} whatsappMessage={wa}>
+<BaseLayout title={`${data.title} · ${site.name}, ${site.locality}, ${site.city}`} description={data.summary} whatsappMessage={wa} callEmergency={data.urgent}>
   <ContentJsonLd
     slot="head"
     name={data.title}

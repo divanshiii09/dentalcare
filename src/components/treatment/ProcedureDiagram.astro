@@ -12,9 +12,27 @@ type Key = (typeof diagramKeys)[number];
 interface Props {
   name: Key;
   class?: string;
+  /** Language of the screen-reader label (Hindi treatment pages pass "hi"). */
+  lang?: 'en' | 'hi';
 }
 
-const { name, class: cls } = Astro.props;
+const { name, class: cls, lang = 'en' } = Astro.props;
+
+// HINDI REVIEW: screen-reader labels, to be checked by a fluent speaker.
+const labelsHi: Record<Key, string> = {
+  healthy: 'स्वस्थ दाढ़ का चित्र: मसूड़े के ऊपर दांत का हिस्सा, हड्डी में दो जड़ें, अंदर दांत की नस (पल्प)',
+  decay: 'दांत का चित्र जिसमें सड़न चबाने वाली सतह से नस की ओर बढ़ रही है',
+  filling: 'दांत का चित्र जिसमें सड़न हटाकर फ़िलिंग भरी गई है',
+  'canals-cleaned': 'ऊपर से खोले गए दांत का चित्र, जड़ की नलियों से नस निकाल दी गई है',
+  'root-canal': 'दांत का चित्र जिसमें जड़ की दोनों नलियाँ भरकर सील कर दी गई हैं',
+  crown: 'कैप (क्राउन) से ढके दांत का चित्र',
+  'implant-post': 'उस जगह जबड़े की हड्डी में लगे इम्प्लांट स्क्रू का चित्र जहाँ दांत नहीं है',
+  implant: 'हड्डी में लगे इम्प्लांट और उस पर लगी कैप का चित्र',
+  extraction: 'दांत निकालने के बाद मसूड़े और हड्डी में खाली जगह (सॉकेट) का चित्र',
+  tartar: 'मसूड़े के पास दांत पर जमे टार्टर (पथरी) का चित्र, सूजा हुआ मसूड़ा दांत से हटता हुआ',
+  bridge: 'ब्रिज का चित्र: कैप लगे दो दांत बीच की खाली जगह में एक नकली दांत को थामे हुए',
+  braces: 'आगे के दांतों पर ब्रैकेट और उन्हें जोड़ने वाले तार का चित्र',
+};
 
 const labels: Record<Key, string> = {
   healthy: 'Diagram of a healthy back tooth: crown above the gum, two roots in the bone, nerve (pulp) inside',
@@ -54,7 +72,7 @@ const molar = !['bridge', 'braces', 'implant-post', 'implant', 'extraction'].inc
   viewBox={name === 'bridge' || name === 'braces' ? '0 0 160 120' : '0 0 120 150'}
   class:list={['h-auto w-full', cls]}
   role="img"
-  aria-label={labels[name]}
+  aria-label={lang === 'hi' ? labelsHi[name] : labels[name]}
   fill="none"
   stroke-linecap="round"
   stroke-linejoin="round"

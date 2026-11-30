@@ -82,13 +82,20 @@ export const treatments = defineCollection({
       anaesthesia: z.string(), // "Local anaesthesia"
       recovery: z.string(), // "Back to normal the same day"
     }),
-    /** Typical fee range in INR. Final cost after examination; written estimate before treatment. */
-    fee: z.object({
-      from: z.number().int(),
-      to: z.number().int().optional(),
-      per: z.string().optional(), // "per tooth", "per arch"
-      includes: z.string().optional(),
-    }),
+    /**
+     * Typical fee range in INR. Final cost after examination; written estimate before treatment.
+     * Required on English entries; NOT allowed on local-language entries (src/content/treatments/hi/),
+     * whose pages read the numbers from the English entry with the same id (single source of truth).
+     * (V2 edit, approved by the coordinating session: was required for every entry.)
+     */
+    fee: z
+      .object({
+        from: z.number().int(),
+        to: z.number().int().optional(),
+        per: z.string().optional(), // "per tooth", "per arch"
+        includes: z.string().optional(),
+      })
+      .optional(),
     /*
      * Page sections, in the order of the treatment template (report §4). Plain language,
      * facts not adjectives, no banned words. All clinical copy is reviewed by the dentist
@@ -112,6 +119,30 @@ export const treatments = defineCollection({
     related: z.array(z.string()).default([]), // treatment ids
     reviewedBy: reference('dentists'),
     lastReviewed: z.coerce.date(),
+    /**
+     * Same meaning as on V2's collections: `false` = not yet approved by the reviewing dentist,
+     * and the review stamp shows a visible "pre-launch draft" line. Left out, the stamp shows
+     * no line (English entries until they adopt it). (V2 edit, approved by the coordinating session.)
+     */
+    signedOff: z.boolean().optional(),
     draft: z.boolean().default(false),
-  }),
+  })
+    .superRefine((d, ctx) => {
+      if (d.lang === 'en' && !d.fee) {
+        ctx.addIssue({ code: 'custom', path: ['fee'], message: 'English treatment entries need a fee.' });
+      }
+      if (d.lang !== 'en' && d.fee) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['fee'],
+          message: 'Local-language entries must not carry fee numbers; the page reads them from the English entry.',
+        });
+      }
+    })
+    /*
+     * Type-only narrowing: keeps `fee` non-optional for the code that lists English treatments.
+     * No value is invented — a Hindi entry has no `fee` at runtime, so any code that wrongly
+     * read one would fail the build rather than show a fake number.
+     */
+    .transform((d) => d as typeof d & { fee: NonNullable<typeof d.fee> }),
 });
