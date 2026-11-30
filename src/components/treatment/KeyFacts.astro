@@ -7,32 +7,62 @@ import { waLink, waMessages } from '../../lib/whatsapp';
 import Button from '../ui/Button.astro';
 import Icon from '../ui/Icon.astro';
 
+type Fee = CollectionEntry<'treatments'>['data']['fee'];
+
 interface Props {
   treatment: CollectionEntry<'treatments'>;
+  /** Fee to show. Defaults to the entry's own; Hindi pages pass the English entry's numbers with Hindi unit text. */
+  fee?: Fee;
+  lang?: 'en' | 'hi';
 }
 
-const { treatment } = Astro.props;
-const { keyFacts, fee, shortName, concern } = treatment.data;
+const { treatment, fee = treatment.data.fee, lang = 'en' } = Astro.props;
+const hi = lang === 'hi';
+const { keyFacts, shortName, concern } = treatment.data;
 const dentist = keyFacts.treatedBy ? await getEntry('dentists', keyFacts.treatedBy.id) : undefined;
 
+const c = hi
+  ? {
+      title: 'मुख्य जानकारी',
+      who: 'कौन इलाज करते हैं',
+      visits: 'विज़िट',
+      time: 'हर विज़िट का समय',
+      anaesthesia: 'सुन्न करने की दवा',
+      recovery: 'ठीक होना',
+      fee: 'सामान्य फ़ीस',
+      book: 'अपॉइंटमेंट बुक करें',
+      wa: 'इसके बारे में व्हाट्सऐप करें',
+    }
+  : {
+      title: 'Key facts',
+      who: 'Who treats it',
+      visits: 'Visits',
+      time: 'Time per visit',
+      anaesthesia: 'Anaesthesia',
+      recovery: 'Recovery',
+      fee: 'Typical fee',
+      book: 'Book appointment',
+      wa: 'WhatsApp about this',
+    };
+
 const rows = [
-  { label: 'Visits', value: keyFacts.visits },
-  { label: 'Time per visit', value: keyFacts.timePerVisit },
-  { label: 'Anaesthesia', value: keyFacts.anaesthesia },
-  { label: 'Recovery', value: keyFacts.recovery },
+  { label: c.visits, value: keyFacts.visits },
+  { label: c.time, value: keyFacts.timePerVisit },
+  { label: c.anaesthesia, value: keyFacts.anaesthesia },
+  { label: c.recovery, value: keyFacts.recovery },
 ];
 ---
 
 <div class="rounded-lg border border-line-strong bg-white">
-  <h2 class="border-b border-line px-5 py-4 text-h3 md:text-h3">Key facts</h2>
+  <h2 class="border-b border-line px-5 py-4 text-h3 md:text-h3">{c.title}</h2>
   <dl class="divide-y divide-line px-5">
     {
       dentist && (
         <div class="py-3">
-          <dt class="text-sm text-muted">Who treats it</dt>
+          <dt class="text-sm text-muted">{c.who}</dt>
           <dd class="font-semibold text-ink">
-            <a href={`/dentists/${dentist.id}/`}>{dentist.data.name}</a>
-            <span class="block text-sm font-normal text-copy">{dentist.data.role}</span>
+            <a href={`/dentists/${dentist.id}/`} hreflang={hi ? 'en' : undefined}>{dentist.data.name}</a>
+            <span class="block text-sm font-normal text-copy" lang={hi ? 'en' : undefined}>{dentist.data.role}</span>
           </dd>
         </div>
       )
@@ -46,20 +76,20 @@ const rows = [
       ))
     }
     <div class="py-3">
-      <dt class="text-sm text-muted">Typical fee</dt>
+      <dt class="text-sm text-muted">{c.fee}</dt>
       <dd>
-        <span class="text-base font-semibold tabular-nums text-ink">{feeRange(fee)}</span>
+        <span class="text-base font-semibold tabular-nums text-ink">{feeRange(fee, lang)}</span>
         {fee.per && <span class="text-ink"> {fee.per}</span>}
-        <span class="mt-1 block text-sm text-copy">{site.fees.estimateLine.en}</span>
+        <span class="mt-1 block text-sm text-copy">{site.fees.estimateLine[lang]}</span>
       </dd>
     </div>
   </dl>
   <div class="flex flex-col gap-3 border-t border-line p-5">
-    <Button href={`/book/?concern=${concern}`} variant="cta" block>
-      <Icon name="calendar" size={20} />Book appointment
+    <Button href={`${hi ? '/hi' : ''}/book/?concern=${concern}`} variant="cta" block>
+      <Icon name="calendar" size={20} />{c.book}
     </Button>
-    <Button href={waLink(waMessages.en.treatment(shortName))} variant="outline" block>
-      <Icon name="message" size={20} class="text-whatsapp" />WhatsApp about this
+    <Button href={waLink(waMessages[lang].treatment(shortName))} variant="outline" block>
+      <Icon name="message" size={20} class="text-whatsapp" />{c.wa}
     </Button>
   </div>
 </div>

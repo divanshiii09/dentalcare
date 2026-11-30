@@ -109,10 +109,17 @@ export type UiKey = keyof (typeof ui)['en'];
 /**
  * Pages that exist in the local language. Links to any other page from a
  * local-language page fall back to the English page.
- * V1 launches the 6 core pages; V2 adds treatment pages (integration request).
+ * V1 launches the 6 core pages; V2 adds the 11 treatment pages (src/content/treatments/hi/).
  */
 export const localizedPaths: Record<Exclude<Lang, 'en'>, readonly string[]> = {
-  hi: ['/', '/fees/', '/book/', '/book/received/', '/contact/', '/emergency/', '/privacy/'],
+  hi: [
+    '/', '/fees/', '/book/', '/book/received/', '/contact/', '/emergency/', '/privacy/',
+    // V2: Hindi treatment pages (/hi/treatments/<id>/)
+    '/treatments/checkup-cleaning/', '/treatments/fillings/', '/treatments/root-canal-treatment/',
+    '/treatments/extraction-wisdom-teeth/', '/treatments/dental-implants/', '/treatments/crowns-bridges/',
+    '/treatments/dentures/', '/treatments/braces-aligners/', '/treatments/gum-treatment/',
+    '/treatments/childrens-dentistry/', '/treatments/teeth-whitening/',
+  ],
 };
 
 export function getLangFromUrl(url: URL): Lang {

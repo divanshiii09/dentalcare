@@ -1,0 +1,20 @@
+---
+/**
+ * Treatment pages in Hindi (/hi/treatments/<id>/), V2. Entries live in
+ * src/content/treatments/hi/<id>.md (same ids as English, `lang: hi`); the template is
+ * shared with English (src/components/treatment/TreatmentPage.astro), and fee numbers
+ * always come from the English entry.
+ * HINDI REVIEW: all Hindi copy is a draft for a fluent speaker and the reviewing dentist.
+ */
+import TreatmentPage from '../../../components/treatment/TreatmentPage.astro';
+import { getTreatments, slugOf } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  const treatments = await getTreatments('hi');
+  return treatments.map((t) => ({ params: { slug: slugOf(t.id) }, props: { treatment: t } }));
+}
+
+const { treatment } = Astro.props;
+---
+
+<TreatmentPage treatment={treatment} lang="hi" />

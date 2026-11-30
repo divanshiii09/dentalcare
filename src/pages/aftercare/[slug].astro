@@ -17,6 +17,7 @@ import Prose from '../../components/content/Prose.astro';
 import ReviewStamp from '../../components/content/ReviewStamp.astro';
 import { getTreatmentName } from '../../components/content/treatments';
 import { site } from '../../config/site';
+import { waMessages } from '../../lib/whatsapp';
 
 export async function getStaticPaths() {
   const entries = await getCollection('aftercare', (e) => e.data.lang === 'en' && !e.data.draft);
@@ -37,7 +38,7 @@ const others = (await getCollection('aftercare', (e) => e.data.lang === 'en' && 
 const crumbs = [{ label: 'Home', href: '/' }, { label: 'Aftercare guides', href: '/aftercare/' }, { label: data.title }];
 ---
 
-<BaseLayout title={`${data.title} · ${site.name}, ${site.locality}, ${site.city}`} description={data.summary}>
+<BaseLayout title={`${data.title} · ${site.name}, ${site.locality}, ${site.city}`} description={data.summary} whatsappMessage={waMessages.en.aftercare()}>
   <ContentJsonLd
     slot="head"
     name={data.title}
@@ -113,5 +114,6 @@ const crumbs = [{ label: 'Home', href: '/' }, { label: 'Aftercare guides', href:
   <CtaBand
     title="Questions after your treatment?"
     text="Call or WhatsApp us during clinic hours, or book your follow-up visit."
+    whatsappMessage={waMessages.en.aftercare()}
   />
 </BaseLayout>
