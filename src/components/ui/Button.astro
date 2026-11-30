@@ -1,0 +1,33 @@
+---
+/**
+ * Link-styled buttons. Variants map to strict colour roles (CLAUDE.md → Design system):
+ *  - cta:       amber — ONLY "Book appointment" / "Request appointment"
+ *  - primary:   teal  — Call and other main actions
+ *  - outline:   teal border — WhatsApp us, secondary actions
+ *  - emergency: red   — ONLY emergency calls
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+type Variant = 'cta' | 'primary' | 'outline' | 'emergency';
+
+interface Props extends HTMLAttributes<'a'> {
+  href: string;
+  variant?: Variant;
+  /** Full width (mobile forms, bars). */
+  block?: boolean;
+}
+
+const { href, variant = 'primary', block = false, class: cls, ...rest } = Astro.props;
+
+const base =
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 py-2 text-btn font-semibold no-underline transition-colors duration-150 ease-out';
+
+const variants: Record<Variant, string> = {
+  cta: 'border border-cta-border bg-cta text-ink hover:bg-cta-hover hover:text-ink',
+  primary: 'border border-brand bg-brand text-white hover:border-brand-hover hover:bg-brand-hover hover:text-white',
+  outline: 'border border-brand bg-white text-brand hover:bg-brand-tint hover:text-brand-hover',
+  emergency: 'border border-emergency bg-emergency text-white hover:text-white',
+};
+---
+
+<a href={href} class:list={[base, variants[variant], block && 'w-full', cls]} {...rest}><slot /></a>

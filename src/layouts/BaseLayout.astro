@@ -1,0 +1,73 @@
+---
+/**
+ * Every page uses this layout. It renders the utility bar, header, footer and the
+ * mobile sticky action bar, sets lang/canonical/hreflang, and loads the design tokens.
+ * Language comes from the URL ("/hi/…" → Hindi).
+ */
+import '../styles/global.css';
+import UtilityBar from '../components/layout/UtilityBar.astro';
+import Header from '../components/layout/Header.astro';
+import Footer from '../components/layout/Footer.astro';
+import StickyActionBar from '../components/layout/StickyActionBar.astro';
+import { getLangFromUrl, localizePath, stripLang, useTranslations } from '../i18n/ui';
+
+interface Props {
+  /** Full <title>, e.g. "Root canal treatment in [Locality], [City] · [Clinic]". Never "best". */
+  title: string;
+  /** Meta description: factual, ~150 characters. */
+  description: string;
+  /** Prefilled WhatsApp message for this page's sticky bar (see src/lib/whatsapp.ts). */
+  whatsappMessage?: string;
+  /** On /book/ the sticky bar drops its Book button. */
+  isBookPage?: boolean;
+  noindex?: boolean;
+}
+
+const { title, description, whatsappMessage, isBookPage = false, noindex = false } = Astro.props;
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const basePath = stripLang(Astro.url.pathname);
+const hiPath = localizePath(basePath, 'hi');
+const hasHi = hiPath !== basePath;
+const altLangHref = lang === 'en' ? (hasHi ? hiPath : '/hi/') : basePath;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang={lang === 'hi' ? 'hi-IN' : 'en-IN'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {
+      hasHi && (
+        <>
+          <link rel="alternate" hreflang="en-IN" href={new URL(basePath, Astro.site)} />
+          <link rel="alternate" hreflang="hi-IN" href={new URL(hiPath, Astro.site)} />
+          <link rel="alternate" hreflang="x-default" href={new URL(basePath, Astro.site)} />
+        </>
+      )
+    }
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#0b6b66" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content={lang === 'hi' ? 'hi_IN' : 'en_IN'} />
+    <slot name="head" />
+  </head>
+  <body class="has-action-bar">
+    <a href="#main" class="skip-link">{t('skip')}</a>
+    <UtilityBar lang={lang} altLangHref={altLangHref} />
+    <Header lang={lang} />
+    <main id="main" tabindex="-1" class="focus:outline-none">
+      <slot />
+    </main>
+    <Footer lang={lang} />
+    <StickyActionBar lang={lang} whatsappMessage={whatsappMessage} hideBook={isBookPage} />
+  </body>
+</html>

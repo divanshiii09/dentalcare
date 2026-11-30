@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev-v1",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "4321", "--ignore-lock"],
+      "port": 4321
+    },
+    {
+      "name": "dev-v2",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "4322", "--ignore-lock"],
+      "port": 4322
+    },
+    {
+      "name": "dev-v3",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "4323", "--ignore-lock"],
+      "port": 4323
+    }
+  ]
+}

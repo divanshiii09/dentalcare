@@ -1,0 +1,29 @@
+---
+// FOUNDATION STUB — V1 replaces this with the full 14-section homepage (report §3).
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Button from '../components/ui/Button.astro';
+import Container from '../components/ui/Container.astro';
+import { site } from '../config/site';
+import { waLink, waMessages } from '../lib/whatsapp';
+---
+
+<BaseLayout
+  title={`${site.kind} in ${site.locality}, ${site.city} · ${site.name}`}
+  description={`Check-ups, fillings, root canals, implants and braces in ${site.locality}, ${site.city}. Fees listed. Dentists registered with the ${site.stateDentalCouncil}.`}
+>
+  <section class="py-12 md:py-20">
+    <Container>
+      <p class="text-sm font-semibold text-brand">Foundation preview · V1 replaces this page</p>
+      <h1 class="mt-2 max-w-measure">{site.kind} in {site.locality}, {site.city}</h1>
+      <p class="mt-4 max-w-measure">
+        Check-ups, fillings, root canals, implants and braces, by dentists registered with the {site.stateDentalCouncil}.
+        Fees listed.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <Button href="/book/" variant="cta">Book appointment</Button>
+        <Button href={waLink(waMessages.en.general())} variant="outline">WhatsApp us</Button>
+        <Button href={`tel:${site.phone.tel}`}>Call {site.phone.display}</Button>
+      </div>
+    </Container>
+  </section>
+</BaseLayout>

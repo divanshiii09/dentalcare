@@ -1,0 +1,44 @@
+---
+/** Thin bar above the header: live open/closed status, emergency number (the only red in the header), language link. */
+import { site } from '../../config/site';
+import { languages, localizePath, useTranslations, type Lang } from '../../i18n/ui';
+import Container from '../ui/Container.astro';
+
+interface Props {
+  lang: Lang;
+  altLangHref: string;
+}
+
+const { lang, altLangHref } = Astro.props;
+const t = useTranslations(lang);
+const otherLang: Lang = lang === 'en' ? 'hi' : 'en';
+---
+
+<div class="border-b border-line bg-mist text-sm text-ink">
+  <Container class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+    <p class="flex items-center gap-2" data-open-status data-lang={lang}>
+      <span class="inline-block size-2.5 rounded-full bg-muted" data-dot aria-hidden="true"></span>
+      <a href={`${localizePath('/contact/', lang)}#hours`} class="text-ink" data-label>{t('status.hours')}</a>
+    </p>
+    <div class="flex items-center gap-4">
+      <a href={`tel:${site.emergencyPhone.tel}`} class="font-semibold text-emergency hover:text-emergency">
+        {t('util.emergency')}: <span class="whitespace-nowrap">{site.emergencyPhone.display}</span>
+      </a>
+      <a href={altLangHref} lang={otherLang} hreflang={otherLang} class="font-semibold">{languages[otherLang]}</a>
+    </div>
+  </Container>
+</div>
+
+<script>
+  import { openStatus, statusLabel } from '../../lib/hours';
+  import type { Lang } from '../../i18n/ui';
+
+  // Static HTML shows "Clinic hours"; the live status is computed in clinic time (Asia/Kolkata).
+  for (const el of document.querySelectorAll<HTMLElement>('[data-open-status]')) {
+    const lang = (el.dataset.lang ?? 'en') as Lang;
+    const status = openStatus();
+    const label = el.querySelector('[data-label]');
+    if (label) label.textContent = statusLabel(status, lang);
+    if (status.open) el.querySelector('[data-dot]')?.classList.replace('bg-muted', 'bg-success');
+  }
+</script>

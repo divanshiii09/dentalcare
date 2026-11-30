@@ -1,0 +1,68 @@
+---
+/**
+ * Mobile-only sticky bar: Call · WhatsApp · Book, same order on every page (WCAG 3.2.6).
+ * On /book/ it drops Book. Hidden while a text field has focus (on-screen keyboard).
+ */
+import { site } from '../../config/site';
+import { waLink, waMessages } from '../../lib/whatsapp';
+import { localizePath, useTranslations, type Lang } from '../../i18n/ui';
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  lang: Lang;
+  whatsappMessage?: string;
+  hideBook?: boolean;
+}
+
+const { lang, whatsappMessage, hideBook = false } = Astro.props;
+const t = useTranslations(lang);
+const wa = waLink(whatsappMessage ?? waMessages[lang].general());
+const item = 'flex min-h-12 items-center justify-center gap-2 rounded-lg font-semibold no-underline';
+---
+
+<nav
+  aria-label={t('actions.label')}
+  class="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white shadow-raised md:hidden"
+  style="padding-bottom: env(safe-area-inset-bottom)"
+  data-action-bar
+>
+  <ul class:list={['grid gap-2 p-2', hideBook ? 'grid-cols-2' : 'grid-cols-3']}>
+    <li>
+      <a href={`tel:${site.phone.tel}`} class:list={[item, 'border border-brand bg-brand text-white hover:text-white']}>
+        <Icon name="phone" size={20} />
+        {t('cta.call')}
+      </a>
+    </li>
+    <li>
+      <a href={wa} class:list={[item, 'border border-brand bg-white text-ink hover:text-ink']}>
+        <Icon name="message" size={20} class="text-whatsapp" />
+        {t('cta.whatsapp')}
+      </a>
+    </li>
+    {
+      !hideBook && (
+        <li>
+          <a href={localizePath('/book/', lang)} class:list={[item, 'border border-cta-border bg-cta text-ink hover:text-ink']}>
+            <Icon name="calendar" size={20} />
+            {t('cta.bookShort')}
+          </a>
+        </li>
+      )
+    }
+  </ul>
+</nav>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-action-bar]');
+  if (bar) {
+    const isField = (el: EventTarget | null) =>
+      el instanceof HTMLElement &&
+      el.matches('input:not([type=checkbox]):not([type=radio]):not([type=submit]), textarea, select');
+    document.addEventListener('focusin', (e) => {
+      if (isField(e.target)) bar.hidden = true;
+    });
+    document.addEventListener('focusout', (e) => {
+      if (isField(e.target)) bar.hidden = false;
+    });
+  }
+</script>

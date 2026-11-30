@@ -1,0 +1,67 @@
+---
+// Internal reference page (noindex): the design tokens in use. Keep in sync with src/styles/global.css.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Button from '../components/ui/Button.astro';
+import Container from '../components/ui/Container.astro';
+
+const swatches = [
+  { name: 'brand', hex: '#0B6B66', cls: 'bg-brand', role: 'Brand, links, Call, focus ring', dark: true },
+  { name: 'brand-hover', hex: '#084F4B', cls: 'bg-brand-hover', role: 'Hover / pressed', dark: true },
+  { name: 'brand-tint', hex: '#E1EFEC', cls: 'bg-brand-tint', role: 'Selected chips, info boxes', dark: false },
+  { name: 'ink', hex: '#102A43', cls: 'bg-ink', role: 'Headings, footer', dark: true },
+  { name: 'copy', hex: '#3A4F5E', cls: 'bg-copy', role: 'Body text', dark: true },
+  { name: 'muted', hex: '#5B6F7D', cls: 'bg-muted', role: 'Helper text', dark: true },
+  { name: 'mist', hex: '#F2F7F6', cls: 'bg-mist', role: 'Section bands, cards', dark: false },
+  { name: 'line', hex: '#CFE0DE', cls: 'bg-line', role: 'Decorative dividers only', dark: false },
+  { name: 'line-strong', hex: '#6B8A87', cls: 'bg-line-strong', role: 'Inputs, chip outlines', dark: true },
+  { name: 'cta', hex: '#F2B33D', cls: 'bg-cta', role: 'ONLY Book / Request appointment', dark: false },
+  { name: 'emergency', hex: '#B42318', cls: 'bg-emergency', role: 'ONLY emergencies & errors', dark: true },
+  { name: 'success', hex: '#18794E', cls: 'bg-success', role: 'Open now, confirmations', dark: true },
+];
+---
+
+<BaseLayout title="Style guide" description="Internal design reference." noindex>
+  <Container class="space-y-12 py-12">
+    <section>
+      <h1>Style guide</h1>
+      <p class="mt-2 max-w-measure">Internal reference for every version. Tokens live in <code>src/styles/global.css</code>.</p>
+    </section>
+
+    <section>
+      <h2>Colour roles</h2>
+      <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          swatches.map((s) => (
+            <li class="overflow-hidden rounded-lg border border-line">
+              <div class:list={['flex h-20 items-end p-3 font-semibold', s.cls, s.dark ? 'text-white' : 'text-ink']}>{s.hex}</div>
+              <div class="p-3">
+                <p class="font-semibold text-ink">{s.name}</p>
+                <p class="text-sm text-muted">{s.role}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="space-y-4">
+      <h2>Type</h2>
+      <h1>H1 · Dental clinic in [Locality]</h1>
+      <h2>H2 · How your first visit works</h2>
+      <h3>H3 · Root canal treatment (RCT)</h3>
+      <p class="max-w-measure">Body 18px. We numb the area with local anaesthesia and check you're comfortable before starting.</p>
+      <p class="text-sm text-muted">Small 15px helper text — the minimum size on the site.</p>
+      <p lang="hi" class="max-w-measure">हिंदी: दांतों की जाँच, फ़िलिंग, रूट कैनाल, इम्प्लांट और ब्रेसेस।</p>
+    </section>
+
+    <section>
+      <h2>Buttons</h2>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <Button href="#" variant="cta">Book appointment</Button>
+        <Button href="#">Call +91 00000 00000</Button>
+        <Button href="#" variant="outline">WhatsApp us</Button>
+        <Button href="#" variant="emergency">Emergency call</Button>
+      </div>
+    </section>
+  </Container>
+</BaseLayout>

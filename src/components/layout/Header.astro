@@ -1,0 +1,98 @@
+---
+/**
+ * Header: logo, 5 nav items, phone, Book appointment (desktop).
+ * Mobile: logo + Menu; calling and booking live in the sticky action bar.
+ * V1 owns this file (adds the Treatments mega-menu: "What's bothering you?" + A–Z).
+ */
+import { site } from '../../config/site';
+import { localizePath, useTranslations, type Lang } from '../../i18n/ui';
+import Button from '../ui/Button.astro';
+import Container from '../ui/Container.astro';
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const path = Astro.url.pathname;
+
+const nav = [
+  { href: '/treatments/', label: t('nav.treatments') },
+  { href: '/dentists/', label: t('nav.dentists') },
+  { href: '/fees/', label: t('nav.fees') },
+  { href: '/patient-safety/', label: t('nav.safety') },
+  { href: '/contact/', label: t('nav.contact') },
+].map((item) => {
+  const href = localizePath(item.href, lang);
+  return { ...item, href, current: path.startsWith(href) };
+});
+---
+
+<header class="border-b border-line bg-white lg:sticky lg:top-0 lg:z-40">
+  <Container class="flex min-h-16 items-center justify-between gap-6 py-2">
+    <a href={localizePath('/', lang)} class="text-h3 font-bold text-ink no-underline hover:text-ink">{site.name}</a>
+
+    <nav aria-label={t('nav.label')} class="hidden xl:block">
+      <ul class="flex items-center gap-6">
+        {
+          nav.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                aria-current={item.current ? 'page' : undefined}
+                class:list={[
+                  'font-semibold whitespace-nowrap no-underline hover:text-brand',
+                  item.current ? 'text-brand underline decoration-2 underline-offset-8' : 'text-ink',
+                ]}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="hidden items-center gap-4 lg:flex">
+      <a href={`tel:${site.phone.tel}`} class="flex items-center gap-2 font-semibold whitespace-nowrap text-ink no-underline">
+        <Icon name="phone" size={20} class="text-brand" />
+        {site.phone.display}
+      </a>
+      <Button href={localizePath('/book/', lang)} variant="cta">{t('cta.book')}</Button>
+    </div>
+
+    <details class="relative xl:hidden">
+      <summary
+        class="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-lg border border-line-strong px-4 font-semibold text-ink [&::-webkit-details-marker]:hidden"
+      >
+        <Icon name="menu" size={20} />
+        {t('nav.menu')}
+      </summary>
+      <nav
+        aria-label={t('nav.label')}
+        class="absolute right-0 top-full z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border border-line bg-white p-2 shadow-raised"
+      >
+        <ul class="flex flex-col">
+          <li class="p-2">
+            <Button href={localizePath('/book/', lang)} variant="cta" block>{t('cta.book')}</Button>
+          </li>
+          {
+            nav.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  aria-current={item.current ? 'page' : undefined}
+                  class="flex min-h-12 items-center rounded-lg px-3 font-semibold text-ink no-underline hover:bg-mist"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </details>
+  </Container>
+</header>

@@ -1,0 +1,30 @@
+---
+// FOUNDATION STUB — V1 replaces this with the Hindi homepage (human-translated, reviewed).
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Button from '../../components/ui/Button.astro';
+import Container from '../../components/ui/Container.astro';
+import { site } from '../../config/site';
+import { waLink, waMessages } from '../../lib/whatsapp';
+---
+
+<BaseLayout
+  title={`${site.locality}, ${site.city} में डेंटल क्लिनिक · ${site.name}`}
+  description={`${site.locality}, ${site.city} में दांतों की जाँच, फ़िलिंग, रूट कैनाल, इम्प्लांट और ब्रेसेस। फ़ीस वेबसाइट पर दी गई है।`}
+  whatsappMessage={waMessages.hi.general()}
+>
+  <section class="py-12 md:py-20">
+    <Container>
+      <p class="text-sm font-semibold text-brand">फ़ाउंडेशन प्रीव्यू · V1 इस पेज को बदलेगा</p>
+      <h1 class="mt-2 max-w-measure">{site.locality}, {site.city} में डेंटल क्लिनिक</h1>
+      <p class="mt-4 max-w-measure">
+        दांतों की जाँच, फ़िलिंग, रूट कैनाल, इम्प्लांट और ब्रेसेस — {site.stateDentalCouncil} में रजिस्टर्ड डेंटिस्ट द्वारा। फ़ीस
+        वेबसाइट पर दी गई है।
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <Button href="/hi/book/" variant="cta">अपॉइंटमेंट बुक करें</Button>
+        <Button href={waLink(waMessages.hi.general())} variant="outline">व्हाट्सऐप करें</Button>
+        <Button href={`tel:${site.phone.tel}`}>कॉल करें {site.phone.display}</Button>
+      </div>
+    </Container>
+  </section>
+</BaseLayout>

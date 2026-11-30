@@ -1,0 +1,124 @@
+# Progress
+
+Shared progress log for the dental clinic website. Rules (from [CLAUDE.md](CLAUDE.md)): each version session ticks **only its own section**, adds rows to **Integration requests** when it needs a file it doesn't own, and **appends** to the **Log** in the same commit as the work.
+
+## Status board
+
+| Phase | Scope | Branch | Session | Status |
+|---|---|---|---|---|
+| 0. Research & plan | 26 Indian dental sites analysed + 13 screened; full website plan | `main` | Coordinating session | ✅ Done (2026-11-30) |
+| Foundation | Astro 7 + Tailwind 4 scaffold, design tokens, layout shell, i18n, content schemas, CLAUDE.md | `main` | Coordinating session | ✅ Done (2026-11-30) |
+| V1 — Launch | All "Must" features (§8) | `v1-launch` | "V1 Launch build" | 🟡 Started 2026-11-30 |
+| V2 — Content depth | All "Should" content (§8) | `v2-content` | "V2 Content depth" | 🟡 Started 2026-11-30 |
+| V3 — Advanced & hardening | "Later" features behind flags + CMS, analytics, tests | `v3-advanced` | "V3 Advanced features" | 🟡 Started 2026-11-30 |
+
+Merge order (the user merges): **V1 → V2 → V3**. V2 and V3 rebase onto `main` after V1 lands.
+
+---
+
+## Done so far
+
+### 0. Research & plan — 2026-11-30
+- Analysed **26 Indian dental websites in depth** (6 national chains, 5 Delhi NCR/Mumbai premium clinics, 5 Bengaluru/Hyderabad/Chennai/Pune/Kolkata clinics, 5 tier-2 city clinics, hospital dental departments + makeO toothsi + Practo) and **screened 13 more**. Notes: `research_notes/Indian dental clinic websites/`.
+- Report + plan: [reports/Indian dental clinic websites.md](reports/Indian%20dental%20clinic%20websites.md).
+- Key findings: credibility comes from checkable specifics (only 3/26 show registration numbers, 12/26 publish fees, 2/21 clinic sites have real slot booking, none has proper local-language pages); WhatsApp is the main booking channel (21/26); hospital-style cool palettes score higher on credibility than warm "retail" palettes; testimonials, before/after, "best/painless" and discounts are now regulatory risks (NDC advisory 14 Oct 2026; NMC guidelines 6 Oct 2026).
+- Decisions (one per area, see report §1–§10): factual "clinic that shows its working" tone; nav *Treatments · Our Dentists · Fees & Payment · Patient Safety · Contact*; 14-section homepage with a problem router; request-style booking (name + mobile + optional chips) confirmed on WhatsApp; teal/navy/amber/red-for-emergency palette with Figtree; Astro static site on Cloudflare Pages.
+- All palette contrast ratios re-computed and confirmed (WCAG AA).
+
+### Foundation — 2026-11-30
+- Git repo initialised on `main`; Astro 7.4 + Tailwind 4.3 + Figtree + Noto Sans Devanagari installed.
+- `src/styles/global.css` — design tokens (default Tailwind palette disabled), base typography, focus ring, reduced motion, sticky-bar padding.
+- `src/config/site.ts` (single source of truth, placeholders marked `CLIENT`), `src/config/features.ts` (V3 flags).
+- `src/i18n/ui.ts` (en/hi shell strings, `localizePath`, `localizedPaths`), `src/lib/hours.ts` (live open/closed status in IST), `src/lib/whatsapp.ts` (prefilled messages en/hi).
+- Content schemas: `src/collections/core.ts` (dentists, treatments), `src/collections/library.ts` (problems, aftercare, learn); placeholder reviewer `dr-lead-dentist`.
+- Layout shell: `BaseLayout` (lang, canonical, hreflang), `UtilityBar` (open status · emergency · language), `Header` (5-item nav, phone, Book; mobile Menu), `Footer` (address, hours, policies, last updated), `StickyActionBar` (mobile Call · WhatsApp · Book, hides while typing). UI: `Button`, `Container`, `Icon`.
+- Stub pages: `/`, `/hi/`, `/styleguide/` (noindex). Build passes; checked at 375px and desktop.
+- `.claude/launch.json` with `dev-v1/2/3` on ports 4321/4322/4323 (`--ignore-lock` keeps Astro 7's dev server in the foreground).
+
+---
+
+## V1 — Launch (`v1-launch`)
+
+- [ ] Treatments mega-menu ("What's bothering you?" + Treatments A–Z) in Header
+- [ ] Homepage: all 14 sections (§3), mobile first screen fits 360×740 with sticky bar
+- [ ] "What brings you in today?" router (8 tiles; `urgent` → Emergency in red outline)
+- [ ] Treatments hub (`/treatments/`, grouped by problem with `#<key>` anchors + A–Z)
+- [ ] Treatment page template (§4: key-facts box, fee range, options, steps with diagrams, comfort, aftercare, cost, risks, FAQ, review stamp)
+- [ ] 11 treatment entries (placeholder clinical copy, marked for dentist review)
+- [ ] Dentists directory + profile template (council + registration no., degrees, languages, consulting hours, "Book with Dr X")
+- [ ] Fees & Payment page (consultation first, ranges, inclusions, payment modes, EMI line, last updated)
+- [ ] Patient Safety page (numbered sterilisation steps with named equipment)
+- [ ] Contact & directions (landmarks, map on tap, hours table, access, photo tour, official-numbers note)
+- [ ] Book page + request form + DPDP notice + `/book/received/` + Cloudflare Pages Function handler
+- [ ] Emergency page (first-aid steps signed off by dentist, call first)
+- [ ] First visit & FAQ page; About page
+- [ ] Legal: Privacy notice, Terms, Grievance officer, Accessibility statement, Editorial policy
+- [ ] Hindi: Home, Fees, Book (+ received), Contact, Emergency, Privacy
+- [ ] JSON-LD (Dentist, Person + hasCredential, BreadcrumbList), sitemap, robots.txt, 404
+- [ ] Accessibility + performance pass against CLAUDE.md budgets
+
+## V2 — Content depth (`v2-content`)
+
+- [ ] Problem landing page template + 8 problem pages (`/problems/<key>/`)
+- [ ] Aftercare guide template + guides per procedure (`/aftercare/<id>/`)
+- [ ] "Learn" article template + listing + 4–6 medically reviewed starter articles
+- [ ] Caregiver content ("choosing treatment for a parent")
+- [ ] Front-desk WhatsApp templates: confirm / 24h reminder / reschedule / cancel (`docs/front-desk/`)
+- [ ] Clinic walk-through video section (empty clinic; placeholder until filmed)
+- [ ] Integration requests filed for V1 files (router tiles → `/problems/<key>/`, nav/footer links, `localizedPaths`)
+- [ ] After V1 merge + rebase: Hindi versions of all 11 treatment pages
+
+## V3 — Advanced & hardening (`v3-advanced`)
+
+- [ ] Decap CMS (`public/admin/`) for all collections and clinic settings
+- [ ] Slot picker (date tabs + Morning/Afternoon/Evening chips) with practice-software adapter interface + mock adapter — flag `slotPicker`
+- [ ] Video consultation option — flag `videoConsult`
+- [ ] International / NRI page with time-zone field — flag `internationalPage`
+- [ ] Secure pre-visit registration form design (DPDP-grade flow) — flag `preVisitForm`
+- [ ] Factual cost estimator from fee ranges — flag `costEstimator`
+- [ ] Cloudflare Web Analytics + custom events (call / WhatsApp / form / directions taps) — flag `analytics`
+- [ ] Quality tooling: Playwright smoke tests, axe checks, Lighthouse budgets, banned-words npm script
+
+---
+
+## Integration requests
+
+Changes a version needs in a file it doesn't own. The owner (or the user at merge time) applies them.
+
+| # | From | File(s) | Change needed | Why | Status |
+|---|---|---|---|---|---|
+| — | — | — | — | — | — |
+
+---
+
+## Client inputs needed (report §10)
+
+- [ ] Clinic legal name, brand name, vector logo; "clinic" vs "hospital" status (DCI 8.10); establishment registration / NABH / ISO certificates
+- [ ] Full address + PIN, exact Maps pin, Google Business Profile manager access (by invite), landmarks, nearest metro/bus/auto stand, parking, lift, step-free access
+- [ ] Weekly hours (split shifts, Sunday, holidays), emergency availability + number, appointment phone, WhatsApp Business number, email, confirmation time we can promise, who staffs WhatsApp
+- [ ] Each dentist: name, degrees with university + year, MDS branch, State Dental Council + registration number, languages, consulting days/hours, years in practice, photo consent
+- [ ] Treatments offered, who performs each, visits/duration, fee ranges + inclusions, consultation and X-ray fees, payment modes, EMI partner and terms, insurance/TPA/CGHS/ECHS, cancellation policy
+- [ ] Sterilisation steps, autoclave class + model, water-line treatment, biomedical-waste contractor, equipment list (RVG, OPG, CBCT, scanner, microscope, laser)
+- [ ] Professional photo shoot (exterior, reception, rooms, sterilisation room, equipment, uniform team portraits) + written consent for anyone identifiable
+- [ ] Google review link, rating and count; Practo and Justdial profile URLs
+- [ ] Named reviewing dentist + review cycle; sign-off on emergency first-aid text
+- [ ] Local language (state language or Hindi) + a fluent reviewer
+- [ ] Grievance officer name + email; practice-management software (API?); data retention period; processors used
+- [ ] Domain registrar access (auto-renewal on); any existing site / analytics / GBP accounts
+
+## Open client decisions (report §6 — defaults already chosen)
+
+- [ ] Dentist photos on the site (default: uniform portraits on directory/profiles only)
+- [ ] Quoting Google reviews (default: rating + link only, no quotes)
+- [ ] "No consultation charge" wording, if true (default: fee table only)
+- [ ] EMI wording (default: "EMI available through [lender]; lender's terms apply")
+- [ ] Asking patients for reviews (default: no automated requests, never incentivised)
+- [ ] Educational videos by the dentist (default: not at launch)
+- [ ] Membership / annual check-up plans (default: none)
+
+---
+
+## Log
+
+- **2026-11-30** — Research on 26 Indian dental websites + 13 screened; report and plan written (`reports/`). Palette contrast verified.
+- **2026-11-30** — Foundation committed on `main` (scaffold, tokens, layout shell, i18n, schemas, CLAUDE.md, this file). V1, V2 and V3 sessions started on their own branches.
