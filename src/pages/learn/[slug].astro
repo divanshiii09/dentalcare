@@ -1,0 +1,112 @@
+---
+/**
+ * Learn article template (/learn/<slug>/), V2.
+ * Byline with the author's degrees and registration; review stamp at the end.
+ */
+import { getCollection, getEntry, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import Icon from '../../components/ui/Icon.astro';
+import Breadcrumbs from '../../components/content/Breadcrumbs.astro';
+import ContentJsonLd from '../../components/content/ContentJsonLd.astro';
+import CtaBand from '../../components/content/CtaBand.astro';
+import OnThisPage from '../../components/content/OnThisPage.astro';
+import Prose from '../../components/content/Prose.astro';
+import ReviewStamp from '../../components/content/ReviewStamp.astro';
+import TreatmentCards from '../../components/content/TreatmentCards.astro';
+import { audienceLabel } from '../../components/content/learn';
+import { degrees, formatDate, isoDate, readingMinutes, registration } from '../../components/content/format';
+import { site } from '../../config/site';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('learn', (e) => e.data.lang === 'en' && !e.data.draft);
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { data } = entry;
+const { Content, headings } = await render(entry);
+const [author, reviewer] = await Promise.all([getEntry(data.author), getEntry(data.reviewedBy)]);
+if (!author || !reviewer) throw new Error(`learn/${entry.id}: author or reviewer not found`);
+
+const more = (await getCollection('learn', (e) => e.data.lang === 'en' && !e.data.draft && e.id !== entry.id))
+  .sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf())
+  .slice(0, 3);
+
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Learn', href: '/learn/' }, { label: data.title }];
+const label = audienceLabel[data.audience];
+---
+
+<BaseLayout title={`${data.title} · ${site.name}`} description={data.description}>
+  <ContentJsonLd
+    slot="head"
+    name={data.title}
+    description={data.description}
+    breadcrumbs={crumbs}
+    reviewer={reviewer}
+    lastReviewed={data.lastReviewed}
+    author={author}
+    published={data.published}
+  />
+
+  <article>
+    <header class="border-b border-line py-8 md:py-12">
+      <Container>
+        <Breadcrumbs items={crumbs} />
+        {label && <p class="mt-4 text-sm font-semibold text-brand">{label}</p>}
+        <h1 class:list={['max-w-measure', label ? 'mt-2' : 'mt-4']}>{data.title}</h1>
+        <p class="mt-4 max-w-measure">{data.description}</p>
+        <p class="mt-6 max-w-measure text-sm text-muted">
+          By <a href={`/dentists/${author.id}/`} class="font-semibold">{author.data.name}</a>
+          {`, ${degrees(author.data)} · ${registration(author.data)}`}
+          <br />
+          Published <time datetime={isoDate(data.published)}>{formatDate(data.published)}</time>
+          {` · ${readingMinutes(entry.body)} min read`}
+        </p>
+      </Container>
+    </header>
+
+    <div class="py-12 md:py-16">
+      <Container>
+        <OnThisPage headings={headings} />
+        <Prose class="mt-8">
+          <Content />
+        </Prose>
+
+        <TreatmentCards ids={data.treatments} title="Related treatments" id="related-treatments" />
+
+        <ReviewStamp reviewedBy={data.reviewedBy} lastReviewed={data.lastReviewed} signedOff={data.signedOff} />
+      </Container>
+    </div>
+  </article>
+
+  {
+    more.length > 0 && (
+      <section aria-labelledby="more-to-read" class="border-t border-line py-12 md:py-16">
+        <Container>
+          <h2 id="more-to-read">More to read</h2>
+          <ul class="mt-6 grid gap-4 md:grid-cols-3">
+            {more.map((a) => (
+              <li>
+                <a
+                  href={`/learn/${a.id}/`}
+                  class="flex h-full flex-col rounded-lg border border-line-strong bg-white p-4 no-underline transition-colors duration-150 ease-out hover:border-brand hover:bg-brand-tint md:p-5"
+                >
+                  {audienceLabel[a.data.audience] && (
+                    <span class="text-sm font-semibold text-brand">{audienceLabel[a.data.audience]}</span>
+                  )}
+                  <span class="mt-1 flex items-start justify-between gap-3 text-h3 font-semibold text-ink">
+                    {a.data.title}
+                    <Icon name="chevronRight" size={24} class="mt-0.5 text-brand" />
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </section>
+    )
+  }
+
+  <CtaBand title="Have a question about your own teeth?" text="An examination is the only way to know what applies to you. Book a visit, or WhatsApp or call us." />
+</BaseLayout>

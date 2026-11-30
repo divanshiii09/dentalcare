@@ -1,0 +1,41 @@
+---
+/**
+ * "On this page" jump list built from a Markdown entry's h2 headings, collapsed by
+ * default so a long list never pushes the article below the first screen on phones.
+ * Rendered only when there are enough sections to make it worth scanning.
+ */
+import type { MarkdownHeading } from 'astro';
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+  min?: number;
+}
+
+const { headings, min = 4 } = Astro.props;
+const sections = headings.filter((h) => h.depth === 2);
+---
+
+{
+  sections.length >= min && (
+    <nav aria-label="On this page" class="max-w-measure">
+      <details class="group rounded-lg border border-line-strong bg-white">
+        <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <span>
+            On this page <span class="font-normal text-muted">· {sections.length} sections</span>
+          </span>
+          <Icon name="chevronDown" size={20} class="text-brand transition-transform duration-150 ease-out group-open:rotate-180" />
+        </summary>
+        <ul class="border-t border-line px-4 py-2">
+          {sections.map((h) => (
+            <li>
+              <a href={`#${h.slug}`} class="flex min-h-12 items-center py-1">
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </nav>
+  )
+}

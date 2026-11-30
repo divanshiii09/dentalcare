@@ -1,0 +1,52 @@
+---
+/** Aftercare guides hub (/aftercare/). */
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import Icon from '../../components/ui/Icon.astro';
+import Breadcrumbs from '../../components/content/Breadcrumbs.astro';
+import CtaBand from '../../components/content/CtaBand.astro';
+import { site } from '../../config/site';
+
+const guides = (await getCollection('aftercare', (e) => e.data.lang === 'en' && !e.data.draft)).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Aftercare guides' }];
+---
+
+<BaseLayout
+  title={`Aftercare guides · ${site.name}, ${site.locality}, ${site.city}`}
+  description="What to expect after dental treatment, how to look after the area at home, and when to call the clinic."
+>
+  <section class="py-8 md:py-12">
+    <Container>
+      <Breadcrumbs items={crumbs} />
+      <h1 class="mt-4 max-w-measure">Aftercare guides</h1>
+      <p class="mt-4 max-w-measure">
+        What to expect after your treatment, how to look after the area at home, and the signs that mean you should call
+        us. If your dentist gave you different instructions, follow theirs.
+      </p>
+
+      <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          guides.map((g) => (
+            <li>
+              <a
+                href={`/aftercare/${g.id}/`}
+                class="flex h-full flex-col rounded-lg border border-line-strong bg-white p-4 no-underline transition-colors duration-150 ease-out hover:border-brand hover:bg-brand-tint md:p-5"
+              >
+                <span class="flex items-start justify-between gap-3 text-h3 font-semibold text-ink">
+                  {g.data.title}
+                  <Icon name="chevronRight" size={24} class="mt-0.5 text-brand" />
+                </span>
+                <span class="mt-2 text-sm text-copy">{g.data.summary}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </Container>
+  </section>
+
+  <CtaBand title="Something doesn't feel right?" text="Call or WhatsApp us during clinic hours, or book a follow-up visit." />
+</BaseLayout>

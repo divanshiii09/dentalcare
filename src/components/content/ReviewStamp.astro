@@ -1,0 +1,45 @@
+---
+/**
+ * The review stamp that ends every clinical page (CLAUDE.md → Facts instead of claims):
+ * "Medically reviewed by Dr X, BDS, MDS (Branch) · [Council] Reg. No. A-xxxxx · Last reviewed [date]"
+ *
+ * While `signedOff` is false it adds a visible pre-launch line, so placeholder copy can
+ * never pass as reviewed. V1 may reuse this component on treatment pages.
+ */
+import { getEntry, type CollectionEntry } from 'astro:content';
+import Icon from '../ui/Icon.astro';
+import { degrees, formatDate, isoDate, registration } from './format';
+
+interface Props {
+  reviewedBy: CollectionEntry<'problems'>['data']['reviewedBy'];
+  lastReviewed: Date;
+  signedOff: boolean;
+}
+
+const { reviewedBy, lastReviewed, signedOff } = Astro.props;
+const reviewer = await getEntry(reviewedBy);
+if (!reviewer) throw new Error(`ReviewStamp: dentist "${reviewedBy.id}" not found`);
+const d = reviewer.data;
+---
+
+<aside aria-label="Medical review" class="mt-12 max-w-measure rounded-lg border border-line bg-mist p-4 md:p-6">
+  <p class="flex gap-3 text-sm text-copy">
+    <Icon name="shield" size={20} class="mt-0.5 text-brand" />
+    <span>
+      Medically reviewed by <a href={`/dentists/${reviewer.id}/`} class="font-semibold">{d.name}</a>{`, ${degrees(d)} · `}
+      {`${registration(d)} · Last reviewed `}<time datetime={isoDate(lastReviewed)}>{formatDate(lastReviewed)}</time>
+    </span>
+  </p>
+  <p class="mt-3 pl-8 text-sm text-muted">
+    {'General information, not a diagnosis. Your dentist will advise you after examining you. '}
+    <a href="/editorial-policy/">How we write and review these pages</a>.
+  </p>
+  {
+    !signedOff && (
+      <p class="mt-3 ml-8 rounded-lg border border-line-strong bg-white px-3 py-2 text-sm text-ink" data-review-pending>
+        <strong class="font-semibold">Pre-launch draft:</strong> this text is waiting for the clinic's dentist to check and
+        sign it off.
+      </p>
+    )
+  }
+</aside>

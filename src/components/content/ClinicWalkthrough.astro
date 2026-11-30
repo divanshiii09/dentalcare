@@ -1,0 +1,109 @@
+---
+/**
+ * Clinic walk-through video section (report §8 "Should"): the EMPTY clinic, filmed from
+ * the entrance to a treatment room. No patients, no procedures, no staff testimonials,
+ * no music-video styling (CLAUDE.md → compliance; NDC flags filmed procedures).
+ *
+ * Until the client films it, a neutral placeholder box shows instead of the video.
+ *
+ * Delivery rules (performance budget + no cookies):
+ *  - Self-host an H.264 MP4, 720p, about 60–90 seconds and under 25 MB (Cloudflare Pages'
+ *    per-file limit), with a small WebP/AVIF poster (< 60 KB) and an English captions file.
+ *    Put them in /public/video/ (or Cloudflare Stream). No YouTube/Vimeo embeds: they add
+ *    third-party requests and set cookies.
+ *  - preload="none": nothing downloads until the patient presses play. Never autoplay or loop.
+ *  - The "What you'll see" list is the text alternative (WCAG 1.2.1 / 1.2.3); keep it in
+ *    step with the video.
+ *
+ * Usage (V1's Contact / First visit pages, or any V2 page):
+ *   <ClinicWalkthrough />                                  → placeholder
+ *   <ClinicWalkthrough src="/video/walkthrough.mp4" poster="/video/walkthrough.webp"
+ *                      captions="/video/walkthrough.en.vtt" />
+ */
+import Container from '../ui/Container.astro';
+
+interface Props {
+  src?: string;
+  poster?: string;
+  captions?: string;
+  title?: string;
+  /** Wrap in a full-width mist band with its own Container (default) or render bare. */
+  band?: boolean;
+  /** Stops along the route, in filming order. CLIENT: match the real route once filmed. */
+  stops?: readonly string[];
+}
+
+const {
+  src,
+  poster,
+  captions,
+  title = 'A walk through the clinic',
+  band = true,
+  stops = [
+    'The entrance and signboard, seen from the road',
+    'Reception, where you check in, and the waiting area',
+    'The way to the treatment rooms ([lift / stairs / ramp])',
+    'A treatment room: the dental chair and the equipment you will see during a visit',
+    'The sterilisation room, where instruments are cleaned and sealed before use ([named equipment])',
+  ],
+} = Astro.props;
+---
+
+<section aria-labelledby="walkthrough-title" class:list={[band && 'border-y border-line bg-mist py-12 md:py-20']}>
+  <Container class={band ? undefined : 'px-0 md:px-0'}>
+    <div class="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+      <div>
+        <h2 id="walkthrough-title">{title}</h2>
+        <p class="mt-3 max-w-measure">
+          A short video of the clinic when it is empty, so you know where you are going before your visit. It shows the
+          rooms only: no patients and no treatment.
+        </p>
+        <div class="mt-6">
+          {
+            src ? (
+              <video
+                controls
+                preload="none"
+                playsinline
+                poster={poster}
+                class="aspect-video w-full rounded-xl border border-line bg-ink"
+                aria-describedby="walkthrough-stops"
+              >
+                <source src={src} type="video/mp4" />
+                {captions && <track kind="captions" srclang="en" label="English" src={captions} default />}
+                <a href={src}>Download the walk-through video (MP4)</a>
+              </video>
+            ) : (
+              <div class="flex aspect-video w-full items-center justify-center rounded-xl border border-line bg-white p-6 text-center">
+                <p class="max-w-[32ch] text-sm text-muted">
+                  Video: walk-through of the empty clinic, entrance to treatment room (client shoot, no patients)
+                </p>
+              </div>
+            )
+          }
+        </div>
+      </div>
+      <div>
+        <h3 id="walkthrough-stops">What you'll see</h3>
+        <ol class="mt-4 space-y-3">
+          {
+            stops.map((stop, i) => (
+              <li class="flex gap-3">
+                <span
+                  aria-hidden="true"
+                  class="flex size-8 shrink-0 items-center justify-center rounded-full border border-brand bg-white text-sm font-semibold text-brand"
+                >
+                  {i + 1}
+                </span>
+                <span class="pt-0.5">{stop}</span>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="mt-6 text-sm text-muted">
+          Need step-free access or help getting in? <a href="/contact/">How to reach us</a>
+        </p>
+      </div>
+    </div>
+  </Container>
+</section>
