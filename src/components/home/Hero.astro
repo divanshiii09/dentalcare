@@ -6,6 +6,7 @@
  */
 import { site } from '../../config/site';
 import { hoursSummary } from '../../lib/hours';
+import { getDentists } from '../../lib/content';
 import { waLink, waMessages } from '../../lib/whatsapp';
 import { localizePath, type Lang } from '../../i18n/ui';
 import Button from '../ui/Button.astro';
@@ -19,20 +20,22 @@ interface Props {
 }
 const { lang } = Astro.props;
 const hours = hoursSummary(lang);
+const dentists = await getDentists();
+const one = dentists.length === 1 ? dentists[0] : undefined;
 const c = {
   en: {
     h1: `${site.kind} in ${site.locality}, ${site.city}`,
-    sub: `Check-ups, fillings, root canals, implants and braces, by dentists registered with the ${site.stateDentalCouncil}. Fees listed. Open ${hours}.`,
-    registered: 'Dentists registered with the State Dental Council',
+    sub: `Check-ups, fillings, root canals, implants and braces, by ${one ? 'a dentist' : 'dentists'} registered with the ${site.stateDentalCouncil}. Fees listed. Open ${hours}.`,
+    registered: one ? `Dentist registered with the ${site.stateDentalCouncil} (Reg. No. ${one.data.registrationNumber})` : `Dentists registered with the ${site.stateDentalCouncil}`,
     fees: 'Fees listed',
     book: 'Book appointment',
     wa: 'WhatsApp us',
     photo: 'Reception and waiting area',
   },
   hi: {
-    h1: `${site.locality}, ${site.city} में ${site.kindHi}`,
+    h1: `${site.localityHi}, ${site.cityHi} में ${site.kindHi}`,
     sub: `दांतों की जाँच, फ़िलिंग, रूट कैनाल, इम्प्लांट और ब्रेसेस — ${site.stateDentalCouncil} में रजिस्टर्ड डेंटिस्ट द्वारा। फ़ीस वेबसाइट पर दी गई है। समय: ${hours}।`,
-    registered: 'स्टेट डेंटल काउंसिल में रजिस्टर्ड डेंटिस्ट',
+    registered: one ? `${site.stateDentalCouncil} में रजिस्टर्ड डेंटिस्ट (रजि. नं. ${one.data.registrationNumber})` : `${site.stateDentalCouncil} में रजिस्टर्ड डेंटिस्ट`,
     fees: 'फ़ीस वेबसाइट पर',
     book: 'अपॉइंटमेंट बुक करें',
     wa: 'व्हाट्सऐप करें',

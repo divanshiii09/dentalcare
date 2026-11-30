@@ -9,7 +9,7 @@ concern: tooth-pain
 order: 2
 problems: [tooth-pain, broken-tooth]
 keyFacts:
-  treatedBy: dr-associate-dentist
+  treatedBy: dr-lead-dentist
   visits: "1 visit"
   timePerVisit: "30–60 minutes per tooth"
   anaesthesia: "Local anaesthesia (numbing injection) when needed; small, shallow fillings may not need it"

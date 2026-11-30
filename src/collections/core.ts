@@ -24,7 +24,7 @@ export const dentists = defineCollection({
             degree: z.string(), // "BDS", "MDS"
             branch: z.string().optional(), // "Orthodontics"
             university: z.string(),
-            year: z.number().int(),
+            year: z.number().int().optional(), // optional only while the client confirms it
           }),
         )
         .min(1),

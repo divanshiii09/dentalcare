@@ -9,7 +9,7 @@ concern: check-up
 order: 1
 problems: [check-up, gums]
 keyFacts:
-  treatedBy: dr-associate-dentist
+  treatedBy: dr-lead-dentist
   visits: "1 visit"
   timePerVisit: "30–60 minutes"
   anaesthesia: "Usually none; numbing gel or local anaesthesia if your teeth or gums are sensitive"

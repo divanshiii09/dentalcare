@@ -9,7 +9,7 @@ concern: child
 order: 10
 problems: [child]
 keyFacts:
-  treatedBy: dr-associate-dentist
+  treatedBy: dr-lead-dentist
   visits: "1 visit for a check-up; treatment may need 1–3 short visits"
   timePerVisit: "20–45 minutes"
   anaesthesia: "None for check-ups, fluoride and sealants; local anaesthesia (numbing injection) for some fillings"

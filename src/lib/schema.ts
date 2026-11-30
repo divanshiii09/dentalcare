@@ -84,7 +84,7 @@ export function personSchema(d: CollectionEntry<'dentists'>) {
         credentialCategory: 'degree',
         name: q.branch ? `${q.degree} (${q.branch})` : q.degree,
         recognizedBy: { '@type': 'CollegeOrUniversity', name: q.university },
-        dateCreated: String(q.year),
+        ...(q.year ? { dateCreated: String(q.year) } : {}),
       })),
       {
         '@type': 'EducationalOccupationalCredential',

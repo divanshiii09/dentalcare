@@ -78,7 +78,7 @@ const wa = waMessages.en.dentist(d.name);
               <li class="py-3">
                 <span class="font-semibold text-ink">{q.branch ? `${q.degree} (${q.branch})` : q.degree}</span>
                 <span class="block">
-                  {q.university}, {q.year}
+                  {q.university}{q.year && `, ${q.year}`}
                 </span>
               </li>
             ))

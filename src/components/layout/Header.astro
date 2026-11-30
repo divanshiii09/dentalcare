@@ -59,8 +59,9 @@ const menuLink = 'flex min-h-12 items-center rounded-lg px-3 font-semibold text-
 ---
 
 <header class="border-b border-line bg-white lg:sticky lg:top-0 lg:z-40" data-site-header>
-  <Container class="flex min-h-16 items-center justify-between gap-4 py-2">
-    <a href={localizePath('/', lang)} class="flex min-h-12 items-center gap-2 text-h3 font-bold whitespace-nowrap text-ink no-underline hover:text-ink">
+  {/* Header row may run wider (1344px) than the 1200px content column so the full nav, phone and Book fit. */}
+  <div class="mx-auto flex min-h-16 w-full max-w-[84rem] items-center justify-between gap-3 px-4 py-2 md:gap-4 md:px-6">
+    <a href={localizePath('/', lang)} class="flex min-h-12 min-w-0 items-center gap-2 text-btn font-bold [line-height:1.2] text-ink no-underline hover:text-ink sm:text-h3 sm:whitespace-nowrap">
       <Icon name="tooth" size={26} class="text-brand" />
       {site.name}
     </a>
@@ -145,16 +146,21 @@ const menuLink = 'flex min-h-12 items-center rounded-lg px-3 font-semibold text-
     </nav>
 
     <div class="hidden items-center gap-4 text-btn lg:flex">
-      <a href={`tel:${site.phone.tel}`} class="flex items-center gap-2 font-semibold whitespace-nowrap text-ink no-underline">
+      {/* Below 1320px with the full nav: icon only (the number stays its accessible name and is in the utility bar). */}
+      <a
+        href={`tel:${site.phone.tel}`}
+        class="flex min-h-12 min-w-12 items-center justify-center gap-2 font-semibold whitespace-nowrap text-ink no-underline"
+        title={site.phone.display}
+      >
         <Icon name="phone" size={20} class="text-brand" />
-        {site.phone.display}
+        <span class="xl:max-[1320px]:sr-only">{site.phone.display}</span>
       </a>
       <Button href={localizePath('/book/', lang)} variant="cta" class="whitespace-nowrap">{t('cta.book')}</Button>
     </div>
 
     <details class="relative xl:hidden" data-mega>
       <summary
-        class="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-lg border border-line-strong px-4 font-semibold text-ink [&::-webkit-details-marker]:hidden"
+        class="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-lg border border-line-strong px-3 font-semibold text-ink sm:px-4 [&::-webkit-details-marker]:hidden"
       >
         <Icon name="menu" size={20} />
         {t('nav.menu')}
@@ -224,7 +230,7 @@ const menuLink = 'flex min-h-12 items-center rounded-lg px-3 font-semibold text-
         </ul>
       </nav>
     </details>
-  </Container>
+  </div>
 </header>
 
 <script>

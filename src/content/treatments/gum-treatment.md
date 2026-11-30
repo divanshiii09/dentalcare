@@ -9,7 +9,7 @@ concern: gums
 order: 9
 problems: [gums]
 keyFacts:
-  treatedBy: dr-associate-dentist
+  treatedBy: dr-lead-dentist
   visits: "2–4 visits, then maintenance cleanings every 3–6 months"
   timePerVisit: "45–60 minutes"
   anaesthesia: "Local anaesthesia (numbing injection) for deep cleaning"

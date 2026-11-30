@@ -9,7 +9,7 @@ concern: other
 order: 11
 problems: []
 keyFacts:
-  treatedBy: dr-associate-dentist
+  treatedBy: dr-lead-dentist
   visits: "1–2 visits in the clinic, or 2 visits plus 1–2 weeks of home use"
   timePerVisit: "60–90 minutes for in-clinic whitening"
   anaesthesia: "None needed"

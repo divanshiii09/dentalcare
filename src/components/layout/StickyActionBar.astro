@@ -12,9 +12,12 @@ interface Props {
   lang: Lang;
   whatsappMessage?: string;
   hideBook?: boolean;
+  /** Call dials the emergency number (emergency pages). */
+  callEmergency?: boolean;
 }
 
-const { lang, whatsappMessage, hideBook = false } = Astro.props;
+const { lang, whatsappMessage, hideBook = false, callEmergency = false } = Astro.props;
+const callTel = callEmergency ? site.emergencyPhone.tel : site.phone.tel;
 const t = useTranslations(lang);
 const wa = waLink(whatsappMessage ?? waMessages[lang].general());
 // 15px label below 400px wide so "WhatsApp" fits a third of a 360px screen; 17px above.
@@ -29,7 +32,7 @@ const item = 'flex min-h-12 items-center justify-center gap-1.5 rounded-lg px-1 
 >
   <ul class:list={['grid gap-1.5 px-1.5 py-2', hideBook ? 'grid-cols-2' : 'grid-cols-3']}>
     <li>
-      <a href={`tel:${site.phone.tel}`} class:list={[item, 'border border-brand bg-brand text-white hover:text-white']}>
+      <a href={`tel:${callTel}`} class:list={[item, 'border border-brand bg-brand text-white hover:text-white']}>
         <Icon name="phone" size={18} />
         {t('cta.call')}
       </a>

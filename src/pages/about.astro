@@ -19,7 +19,7 @@ const dentists = await getDentists();
 const facts = [
   { label: 'Clinic', value: `${site.name} (${site.legalName})` },
   { label: 'Open since', value: '[Year] [CLIENT]' },
-  { label: 'Dentists', value: `${dentists.length}, all registered with the ${site.stateDentalCouncil}` },
+  { label: dentists.length === 1 ? 'Dentist' : 'Dentists', value: dentists.length === 1 ? `${dentists[0].data.name}, ${dentists[0].data.council} Reg. No. ${dentists[0].data.registrationNumber}` : `${dentists.length}, all registered with the ${site.stateDentalCouncil}` },
   { label: 'Treatment rooms', value: '[n] [CLIENT]' },
   ...(site.establishmentRegistration ? [{ label: 'Clinic registration', value: site.establishmentRegistration }] : []),
   { label: 'Languages', value: site.languagesSpoken.join(', ') },

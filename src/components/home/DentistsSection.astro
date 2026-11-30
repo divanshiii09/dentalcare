@@ -13,10 +13,15 @@ interface Props {
 const { lang } = Astro.props;
 const dentists = await getDentists();
 const treatments = await getTreatments('en');
+const one = dentists.length === 1 ? dentists[0] : undefined;
 const names = Object.fromEntries(treatments.map((t) => [t.id, lang === 'hi' ? (treatmentsHi[t.id]?.name ?? t.data.title) : t.data.title]));
 const c = {
-  en: { h2: 'Our dentists', intro: 'Every dentist is registered with the State Dental Council; the registration number is on each card so you can check it.', all: 'All dentists and registrations' },
-  hi: { h2: 'हमारे डेंटिस्ट', intro: 'हर डेंटिस्ट स्टेट डेंटल काउंसिल में रजिस्टर्ड है; रजिस्ट्रेशन नंबर हर कार्ड पर दिया है ताकि आप जाँच सकें।', all: 'सभी डेंटिस्ट और रजिस्ट्रेशन' },
+  en: one
+    ? { h2: 'Your dentist', intro: `${one.data.name} is registered with the ${one.data.council}; the registration number is on the card so you can check it.`, all: 'Profile and registration details' }
+    : { h2: 'Our dentists', intro: 'Every dentist is registered with the State Dental Council; the registration number is on each card so you can check it.', all: 'All dentists and registrations' },
+  hi: one
+    ? { h2: 'आपके डेंटिस्ट', intro: `${one.data.name} ${one.data.council} में रजिस्टर्ड हैं; रजिस्ट्रेशन नंबर कार्ड पर दिया है ताकि आप जाँच सकें।`, all: 'प्रोफ़ाइल और रजिस्ट्रेशन' }
+    : { h2: 'हमारे डेंटिस्ट', intro: 'हर डेंटिस्ट स्टेट डेंटल काउंसिल में रजिस्टर्ड है; रजिस्ट्रेशन नंबर हर कार्ड पर दिया है ताकि आप जाँच सकें।', all: 'सभी डेंटिस्ट और रजिस्ट्रेशन' },
 }[lang];
 ---
 

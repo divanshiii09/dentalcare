@@ -110,37 +110,30 @@ export function hoursSummary(lang: Lang): string {
 
 export type TimeBand = 'morning' | 'afternoon' | 'evening';
 
-const bandWindows: Record<TimeBand, [number, number]> = {
-  morning: [0, 12 * 60],
-  afternoon: [12 * 60, 17 * 60],
-  evening: [17 * 60, 24 * 60],
-};
-
 const fromMinutes = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
+/** Which chip a shift belongs to, by its opening time. */
+const bandOf = (openMinutes: number): TimeBand =>
+  openMinutes < 12 * 60 ? 'morning' : openMinutes < 16 * 60 ? 'afternoon' : 'evening';
+
 /**
- * Morning / afternoon / evening chips labelled with the clinic's real hours
- * (union of every open interval in the week, clipped to each band). Bands the
- * clinic is never open in are left out.
+ * Time-of-day chips for the booking form, built from the clinic's real shifts so each chip shows
+ * hours when the clinic is actually open (a 10–1 / 4:30–9 split shift gives "Morning 10:00 am –
+ * 1:00 pm" and "Evening 4:30 pm – 9:00 pm", with no misleading "Afternoon" chip).
  */
 export function timeBands(lang: Lang): { band: TimeBand; label: string }[] {
-  const all = Object.values(site.hours).flat();
-  const out: { band: TimeBand; label: string }[] = [];
-  for (const band of Object.keys(bandWindows) as TimeBand[]) {
-    const [bs, be] = bandWindows[band];
-    let start = Infinity;
-    let end = -Infinity;
-    for (const [o, c] of all) {
-      const s = Math.max(toMinutes(o), bs);
-      const e = Math.min(toMinutes(c), be);
-      if (s < e) {
-        start = Math.min(start, s);
-        end = Math.max(end, e);
-      }
-    }
-    if (start < end) out.push({ band, label: formatInterval([fromMinutes(start), fromMinutes(end)], lang) });
+  const spans = new Map<TimeBand, [number, number]>();
+  for (const [o, c] of Object.values(site.hours).flat()) {
+    const band = bandOf(toMinutes(o));
+    const cur = spans.get(band);
+    spans.set(band, cur ? [Math.min(cur[0], toMinutes(o)), Math.max(cur[1], toMinutes(c))] : [toMinutes(o), toMinutes(c)]);
   }
-  return out;
+  return (['morning', 'afternoon', 'evening'] as const)
+    .filter((b) => spans.has(b))
+    .map((band) => {
+      const [a, z] = spans.get(band)!;
+      return { band, label: formatInterval([fromMinutes(a), fromMinutes(z)], lang) };
+    });
 }
 
 /**

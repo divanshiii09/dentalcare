@@ -67,7 +67,7 @@ aftercare:
   - "Do not smoke or use tobacco for at least 48–72 hours; it slows healing and makes a dry socket more likely."
   - "Eat soft, cool food on the first day, such as curd, khichdi or dal, and chew on the other side. Avoid hot drinks until the numbness wears off."
   - "From the next day, rinse gently with warm salt water after meals for about a week."
-  - "Hold an ice pack on the cheek for 10–20 minutes at a time on the first day to reduce swelling. The dentist will tell you which pain relief to take."
+  - "Hold an ice pack wrapped in a cloth on the cheek for 10–15 minutes at a time on the first day to reduce swelling. The dentist will tell you which pain relief to take."
 costFactors:
   - "Simple or surgical extraction"
   - "The position of a wisdom tooth: partly under the gum, or fully under the bone"

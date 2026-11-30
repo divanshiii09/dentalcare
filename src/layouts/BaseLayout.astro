@@ -22,10 +22,12 @@ interface Props {
   whatsappMessage?: string;
   /** On /book/ the sticky bar drops its Book button. */
   isBookPage?: boolean;
+  /** On emergency pages the sticky bar's Call button dials the emergency number. */
+  callEmergency?: boolean;
   noindex?: boolean;
 }
 
-const { title, description, whatsappMessage, isBookPage = false, noindex = false } = Astro.props;
+const { title, description, whatsappMessage, isBookPage = false, callEmergency = false, noindex = false } = Astro.props;
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
@@ -71,6 +73,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <slot />
     </main>
     <Footer lang={lang} />
-    <StickyActionBar lang={lang} whatsappMessage={whatsappMessage} hideBook={isBookPage} />
+    <StickyActionBar lang={lang} whatsappMessage={whatsappMessage} hideBook={isBookPage} callEmergency={callEmergency} />
   </body>
 </html>
