@@ -1,0 +1,88 @@
+---
+/** Dentists directory + registrations table (#registrations, linked from the footer). */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import CtaBand from '../../components/ui/CtaBand.astro';
+import JsonLd from '../../components/ui/JsonLd.astro';
+import Note from '../../components/ui/Note.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import DentistCard from '../../components/dentist/DentistCard.astro';
+import { site } from '../../config/site';
+import { degreesLine, getDentists, getTreatments } from '../../lib/content';
+import { personSchema } from '../../lib/schema';
+
+const dentists = await getDentists();
+const treatments = await getTreatments('en');
+const names = Object.fromEntries(treatments.map((t) => [t.id, t.data.title]));
+---
+
+<BaseLayout
+  title={`Our dentists · ${site.name}, ${site.locality}`}
+  description={`Dentists at ${site.name}: qualifications with university and year, ${site.stateDentalCouncil} registration numbers, languages and consulting days.`}
+>
+  <JsonLd slot="head" data={dentists.map(personSchema)} />
+  <PageHeader
+    title="Our dentists"
+    intro="Each dentist's qualifications, State Dental Council registration number, languages and consulting days, so you can choose and check."
+    crumbs={[
+      { name: 'Home', href: '/' },
+      { name: 'Our dentists', href: '/dentists/' },
+    ]}
+  />
+
+  <Container class="py-10 md:py-14">
+    <ul class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {
+        dentists.map((d) => (
+          <li>
+            <DentistCard dentist={d} treatmentNames={names} headingLevel="h2" />
+          </li>
+        ))
+      }
+    </ul>
+
+    <section id="registrations" class="mt-16 scroll-mt-28" aria-labelledby="registrations-title">
+      <h2 id="registrations-title">Registrations</h2>
+      <p class="mt-3 max-w-measure">
+        Every dentist who treats patients here is registered with the {site.stateDentalCouncil}. Only recognised degrees are listed
+        after a name; memberships of professional bodies are shown separately on each profile.
+      </p>
+      <div class="mt-6 overflow-x-auto rounded-lg border border-line-strong">
+        <table class="w-full min-w-[36rem] border-collapse text-left">
+          <caption class="sr-only">Dentist registrations</caption>
+          <thead class="bg-mist text-ink">
+            <tr>
+              <th scope="col" class="p-3 font-semibold">Dentist</th>
+              <th scope="col" class="p-3 font-semibold">Degrees</th>
+              <th scope="col" class="p-3 font-semibold">Council</th>
+              <th scope="col" class="p-3 font-semibold">Registration no.</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              dentists.map((d) => (
+                <tr class="border-t border-line align-top">
+                  <th scope="row" class="p-3 font-semibold">
+                    <a href={`/dentists/${d.id}/`}>{d.data.name}</a>
+                  </th>
+                  <td class="p-3">{degreesLine(d)}</td>
+                  <td class="p-3">{d.data.council}</td>
+                  <td class="p-3 font-semibold text-ink tabular-nums">{d.data.registrationNumber}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <Note class="mt-6 max-w-measure">
+        <p>
+          You can check a registration with the {site.stateDentalCouncil} [CLIENT: link to the council's online register, if it has
+          one].
+          {site.establishmentRegistration && <> Clinic registration: {site.establishmentRegistration}.</>}
+        </p>
+      </Note>
+    </section>
+  </Container>
+
+  <CtaBand />
+</BaseLayout>

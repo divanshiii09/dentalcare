@@ -6,6 +6,7 @@
 import { defineCollection, reference } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { concernKeys } from '../lib/booking';
 
 const lang = z.enum(['en', 'hi']).default('en');
 
@@ -40,19 +41,8 @@ export const dentists = defineCollection({
     }),
 });
 
-/** Booking-form "What do you need help with?" values. Treatment pages preselect one via /book/?concern=<key>. */
-export const concernKeys = [
-  'tooth-pain',
-  'check-up',
-  'broken-tooth',
-  'missing-teeth',
-  'braces',
-  'gums',
-  'child',
-  'root-canal',
-  'other',
-  'not-sure',
-] as const;
+/** Booking-form concern values live in src/lib/booking.ts (shared with the Pages Function). */
+export { concernKeys };
 
 /** Simplified line diagrams drawn by src/components/treatment/ProcedureDiagram.astro (DCI 8.3.1 allows diagrams). */
 export const diagramKeys = [

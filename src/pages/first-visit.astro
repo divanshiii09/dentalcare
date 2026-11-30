@@ -1,0 +1,34 @@
+---
+/** First visit & FAQ: the 4-step journey, what to bring, and the fuller FAQ list. */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Container from '../components/ui/Container.astro';
+import CtaBand from '../components/ui/CtaBand.astro';
+import Faq from '../components/ui/Faq.astro';
+import PageHeader from '../components/ui/PageHeader.astro';
+import FirstVisit from '../components/home/FirstVisit.astro';
+import { site } from '../config/site';
+import { firstVisitFaqs } from '../data/faqs';
+import { inr } from '../lib/format';
+---
+
+<BaseLayout
+  title={`Your first visit and common questions · ${site.name}`}
+  description={`What happens at your first visit to ${site.name}: examination, X-ray if needed, a written estimate before treatment. Consultation ${inr(site.fees.consultation)}. What to bring, payment, insurance.`}
+>
+  <PageHeader
+    title="Your first visit"
+    intro={`What happens, how long it takes, what it costs (consultation ${inr(site.fees.consultation)}) and what to bring.`}
+    crumbs={[
+      { name: 'Home', href: '/' },
+      { name: 'First visit & FAQ', href: '/first-visit/' },
+    ]}
+  />
+  <FirstVisit lang="en" showLink={false} />
+  <section id="faq" class="scroll-mt-28 border-t border-line bg-mist py-12 md:py-20" aria-labelledby="faq-title">
+    <Container>
+      <h2 id="faq-title">Common questions</h2>
+      <Faq items={firstVisitFaqs} class="mt-6 bg-white px-4" />
+    </Container>
+  </section>
+  <CtaBand />
+</BaseLayout>

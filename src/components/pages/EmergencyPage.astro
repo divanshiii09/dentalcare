@@ -1,0 +1,241 @@
+---
+/**
+ * Emergency dental care, shared by /emergency/ and /hi/emergency/.
+ * Calling is the primary action (red, the only place red buttons are used). First-aid steps are
+ * standard patient guidance and MUST be signed off by the reviewing dentist before launch (CLIENT).
+ * HINDI REVIEW: Hindi copy to be checked by a fluent speaker.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../ui/Breadcrumbs.astro';
+import Button from '../ui/Button.astro';
+import Container from '../ui/Container.astro';
+import Icon from '../ui/Icon.astro';
+import ReviewStamp from '../treatment/ReviewStamp.astro';
+import { site } from '../../config/site';
+import { hoursSummary } from '../../lib/hours';
+import { waLink, waMessages } from '../../lib/whatsapp';
+import type { Lang } from '../../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const hi = lang === 'hi';
+
+/** CLIENT: date the reviewing dentist signed off the first-aid text. */
+const signedOff = new Date('2026-11-30');
+
+const c = hi
+  ? {
+      title: `दांत की इमरजेंसी: अभी क्या करें · ${site.name}`,
+      description: `दांत निकल जाना, टूटना, तेज़ दर्द, सूजन या ख़ून न रुकना: ${site.emergencyPhone.display} पर कॉल करें। तब तक के लिए प्राथमिक उपचार।`,
+      crumbs: [{ name: 'होम', href: '/hi/' }, { name: 'इमरजेंसी', href: '/hi/emergency/' }],
+      h1: 'दांत की इमरजेंसी',
+      intro: 'पहले कॉल करें। हम बताएँगे कि अभी आना है या कब आना है।',
+      call: `कॉल करें ${site.emergencyPhone.display}`,
+      wa: 'व्हाट्सऐप पर बताएँ',
+      waNote: 'कॉल सबसे तेज़ है। व्हाट्सऐप का जवाब आने में समय लग सकता है।',
+      hours: `क्लिनिक का समय: ${hoursSummary('hi')}।`,
+      outOfHours: '[क्लाइंट: क्लिनिक बंद होने के बाद इमरजेंसी नंबर पर कौन जवाब देता है, और न मिलने पर क्या करें।]',
+      hospitalH: 'इन हालात में सीधे अस्पताल की इमरजेंसी में जाएँ',
+      hospital: [
+        'सूजन से साँस लेने या निगलने में दिक़्क़त हो',
+        'सूजन आँख या गर्दन तक फैल रही हो',
+        'चेहरे पर सूजन के साथ तेज़ बुख़ार हो',
+        'सिर या जबड़े में चोट, बेहोशी या उल्टी के साथ',
+        '20 मिनट तक दबाने के बाद भी ख़ून बहता रहे',
+      ],
+      firstAidH: 'जब तक आप हमसे मिलें: प्राथमिक उपचार',
+      reviewNote: '[क्लाइंट: प्राथमिक उपचार का यह टेक्स्ट समीक्षा करने वाले डेंटिस्ट की मंज़ूरी के बाद ही लाइव होगा।]',
+    }
+  : {
+      title: `Dental emergency: what to do now · ${site.name}, ${site.locality}`,
+      description: `Knocked-out or broken tooth, severe toothache, swelling or bleeding that will not stop: call ${site.emergencyPhone.display}. First-aid steps until you reach us.`,
+      crumbs: [{ name: 'Home', href: '/' }, { name: 'Emergency', href: '/emergency/' }],
+      h1: 'Dental emergency',
+      intro: 'Call us first. We will tell you whether to come in now or when.',
+      call: `Call ${site.emergencyPhone.display}`,
+      wa: 'Describe it on WhatsApp',
+      waNote: 'Calling is fastest. A WhatsApp reply can take longer.',
+      hours: `Clinic hours: ${hoursSummary('en')}.`,
+      outOfHours: '[CLIENT: who answers the emergency number outside clinic hours, and what to do if no one does.]',
+      hospitalH: 'Go straight to a hospital emergency department if',
+      hospital: [
+        'swelling makes it hard to breathe or swallow',
+        'swelling is spreading towards the eye or down the neck',
+        'you have a high fever with a swollen face',
+        'a blow to the head or jaw was followed by fainting or vomiting',
+        'bleeding has not stopped after 20 minutes of firm pressure',
+      ],
+      firstAidH: 'Until you reach us: first aid',
+      reviewNote: '[CLIENT: the reviewing dentist must sign off this first-aid text before launch.]',
+    };
+
+const firstAid = hi
+  ? [
+      {
+        title: 'पक्का दांत निकल गया हो',
+        urgent: true,
+        steps: [
+          'दांत को ऊपर के सफ़ेद हिस्से (क्राउन) से पकड़ें, जड़ को न छुएँ।',
+          'गंदा हो तो दूध या साफ़ पानी में कुछ सेकंड धोएँ। रगड़ें नहीं।',
+          'हो सके तो उसे वापस उसकी जगह लगाएँ और साफ़ रुमाल पर हल्का काटकर रखें।',
+          'न लग सके तो दूध में या गाल के अंदर रखकर लाएँ। पानी में न रखें।',
+          'तुरंत कॉल करें: पहले 30–60 मिनट सबसे अहम हैं।',
+        ],
+      },
+      {
+        title: 'बच्चे का दूध का दांत निकल गया हो',
+        steps: ['दूध के दांत को वापस न लगाएँ; इससे नीचे आ रहे पक्के दांत को नुक़सान हो सकता है।', 'साफ़ कपड़े से हल्का दबाकर ख़ून रोकें।', 'उसी दिन जाँच के लिए कॉल करें।'],
+      },
+      {
+        title: 'दांत टूटा या कटा हो',
+        steps: ['गुनगुने पानी से कुल्ला करें।', 'टूटा टुकड़ा मिले तो दूध में रखकर लाएँ।', 'सूजन के लिए गाल पर बाहर से ठंडी सिकाई करें।', 'कॉल करें; तेज़ दर्द हो या नस दिखे तो उसी दिन आएँ।'],
+      },
+      {
+        title: 'तेज़ दांत दर्द',
+        steps: [
+          'गुनगुने पानी से कुल्ला करें और फ़्लॉस से फँसा खाना निकालें।',
+          'दर्द की दवा सिर्फ़ पैक पर लिखी मात्रा में लें, और अगर आप पहले से कोई दवा लेते हों तो फ़ार्मासिस्ट से पूछें।',
+          'गोली या लौंग का तेल मसूड़े पर न रखें; इससे मसूड़ा जल सकता है।',
+          'कॉल करें। साथ में सूजन या बुख़ार हो तो उसी दिन आएँ।',
+        ],
+      },
+      {
+        title: 'चेहरे या मसूड़े में सूजन',
+        urgent: true,
+        steps: ['गाल पर बाहर से ठंडी सिकाई करें; गर्म सिकाई न करें।', 'सूजन को दबाएँ या फोड़ें नहीं।', 'आज ही कॉल करें। साँस या निगलने में दिक़्क़त हो तो सीधे अस्पताल जाएँ।'],
+      },
+      {
+        title: 'दांत निकलवाने के बाद ख़ून',
+        steps: ['मुड़ी हुई साफ़ गॉज़ या रुमाल पर 30 मिनट तक कसकर काटें।', 'कुल्ला न करें, थूकें नहीं, स्ट्रॉ का इस्तेमाल न करें।', 'सिर थोड़ा ऊँचा रखकर आराम करें।', 'फिर भी ख़ून न रुके तो कॉल करें।'],
+      },
+      {
+        title: 'फ़िलिंग या कैप निकल गई हो',
+        steps: ['कैप संभालकर रखें और साथ लाएँ।', 'उसे घर के ग्लू से न चिपकाएँ।', 'उस तरफ़ से चबाने से बचें और जल्द अपॉइंटमेंट के लिए कॉल करें।'],
+      },
+      {
+        title: 'ब्रेसेस का तार चुभ रहा हो',
+        steps: ['तार के सिरे पर ऑर्थोडॉन्टिक वैक्स या रुई का छोटा टुकड़ा लगाएँ।', 'तार ख़ुद न काटें।', 'उसे ठीक करवाने के लिए कॉल करें।'],
+      },
+    ]
+  : [
+      {
+        title: 'Knocked-out adult tooth',
+        urgent: true,
+        steps: [
+          'Pick the tooth up by the white crown, not the root.',
+          'If it is dirty, rinse it for a few seconds in milk or clean water. Do not scrub it.',
+          'If you can, push it back into its socket and bite gently on a clean handkerchief.',
+          'If not, bring it in milk, or held inside your cheek. Do not keep it in water.',
+          'Call now: the first 30–60 minutes matter most.',
+        ],
+      },
+      {
+        title: "Knocked-out milk tooth (child's)",
+        steps: [
+          'Do not put a milk tooth back; it can damage the adult tooth growing underneath.',
+          'Press a clean cloth on the gum to stop the bleeding.',
+          'Call us for a check the same day.',
+        ],
+      },
+      {
+        title: 'Broken or chipped tooth',
+        steps: [
+          'Rinse your mouth with warm water.',
+          'If you find the broken piece, bring it in milk.',
+          'Hold a cold pack on the outside of the cheek for swelling.',
+          'Call us; come the same day if there is severe pain or you can see pink inside the tooth.',
+        ],
+      },
+      {
+        title: 'Severe toothache',
+        steps: [
+          'Rinse with warm water and floss gently to remove trapped food.',
+          'Take a pain reliever only as directed on the pack, and ask a pharmacist if you take other medicines.',
+          'Do not put a tablet or clove oil on the gum; it can burn the gum.',
+          'Call us. Come the same day if there is also swelling or fever.',
+        ],
+      },
+      {
+        title: 'Swelling of the face or gum',
+        urgent: true,
+        steps: [
+          'Hold a cold pack on the outside of the cheek; do not use heat.',
+          'Do not press or burst the swelling.',
+          'Call us today. If breathing or swallowing is affected, go straight to a hospital emergency department.',
+        ],
+      },
+      {
+        title: 'Bleeding after an extraction',
+        steps: [
+          'Bite firmly on folded clean gauze or a handkerchief for 30 minutes.',
+          'Do not rinse, spit or use a straw.',
+          'Rest with your head raised.',
+          'Call us if it has not stopped.',
+        ],
+      },
+      {
+        title: 'Lost filling or crown',
+        steps: ['Keep the crown and bring it with you.', 'Do not glue it back with household glue.', 'Avoid chewing on that side and call us for an early appointment.'],
+      },
+      {
+        title: 'Braces wire poking your cheek',
+        steps: ['Cover the end with orthodontic wax or a small piece of cotton.', 'Do not cut the wire yourself.', 'Call us to have it fixed.'],
+      },
+    ];
+---
+
+<BaseLayout title={c.title} description={c.description} whatsappMessage={waMessages[lang].emergency()}>
+  <div class="border-b-2 border-emergency bg-emergency-tint">
+    <Container class="py-8 md:py-12">
+      <Breadcrumbs items={c.crumbs} />
+      <h1 class="mt-4 flex items-center gap-3"><Icon name="alert" size={36} class="text-emergency" />{c.h1}</h1>
+      <p class="mt-3 max-w-measure text-ink">{c.intro}</p>
+      <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <Button href={`tel:${site.emergencyPhone.tel}`} variant="emergency" class="text-h3 sm:px-8">
+          <Icon name="phone" size={24} />{c.call}
+        </Button>
+        <Button href={waLink(waMessages[lang].emergency())} variant="outline">
+          <Icon name="message" size={20} class="text-whatsapp" />{c.wa}
+        </Button>
+      </div>
+      <p class="mt-3 text-sm text-ink">{c.waNote}</p>
+      <p class="mt-1 text-sm text-ink">{c.hours} {c.outOfHours}</p>
+    </Container>
+  </div>
+
+  <Container class="py-10 md:py-14">
+    <section class="rounded-lg border-2 border-emergency p-5" aria-labelledby="hospital-title">
+      <h2 id="hospital-title" class="text-h3 md:text-h3-lg">{c.hospitalH}</h2>
+      <ul class="mt-3 space-y-2">
+        {
+          c.hospital.map((h) => (
+            <li class="flex gap-3">
+              <Icon name="alert" size={22} class="mt-0.5 text-emergency" />
+              <span class="text-ink">{h}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="mt-12" aria-labelledby="first-aid-title">
+      <h2 id="first-aid-title">{c.firstAidH}</h2>
+      <ul class="mt-6 grid gap-4 md:grid-cols-2">
+        {
+          firstAid.map((f) => (
+            <li class:list={['rounded-lg border p-5', f.urgent ? 'border-emergency' : 'border-line-strong']}>
+              <h3 class="text-h3 md:text-h3">{f.title}</h3>
+              <ol class="mt-3 list-decimal space-y-2 pl-6 marker:font-semibold marker:text-brand">
+                {f.steps.map((s) => <li>{s}</li>)}
+              </ol>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="mt-6 text-sm text-muted">{c.reviewNote}</p>
+      <ReviewStamp reviewedBy={{ id: 'dr-lead-dentist' }} lastReviewed={signedOff} lang={lang} />
+    </section>
+  </Container>
+</BaseLayout>

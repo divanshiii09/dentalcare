@@ -1,0 +1,453 @@
+---
+/**
+ * Appointment request form (report §5, CLAUDE.md → Forms (DPDP)).
+ * - Name + mobile required; concern, day, time optional; dentist only when arriving from a profile.
+ * - Labelled "Required" / "Optional". Inline plain-language errors next to each field.
+ * - DPDP notice box above the button; one required, UNticked consent; separate optional, UNticked
+ *   reminders opt-in. No CAPTCHA, OTP, email, "how did you hear", or free-text medical history.
+ * - Anti-spam: hidden honeypot field + time-to-fill check + server-side rate limiting.
+ * - Works without JavaScript (plain POST → 303 to /book/received/). With JavaScript it validates
+ *   inline, builds the day chips in clinic time, prefills ?concern= / ?dentist=, and keeps the
+ *   on-screen summary in sessionStorage (never in the URL; name and phone are never stored).
+ */
+import { site } from '../../config/site';
+import { concernKeys, concernLabels, NAME_MAX } from '../../lib/booking';
+import { getDentists } from '../../lib/content';
+import { hoursSummary, timeBands } from '../../lib/hours';
+import { waLink, waMessages } from '../../lib/whatsapp';
+import { localizePath, type Lang } from '../../i18n/ui';
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  lang: Lang;
+  /** Prefix for element ids, so two forms can share a page. */
+  idPrefix?: string;
+  /** Heading level text for the form, if the page needs one inside the form card. */
+  heading?: string;
+}
+
+const { lang, idPrefix = 'book', heading } = Astro.props;
+const hi = lang === 'hi';
+const id = (s: string) => `${idPrefix}-${s}`;
+const dentists = await getDentists();
+const bands = timeBands(lang);
+const received = localizePath('/book/received/', lang);
+
+const t = hi
+  ? {
+      required: 'ज़रूरी',
+      optional: 'वैकल्पिक',
+      name: 'आपका नाम',
+      phone: 'मोबाइल नंबर',
+      phoneHelp: 'सिर्फ़ इस अपॉइंटमेंट को पक्का करने और याद दिलाने के लिए।',
+      concern: 'किस बारे में मदद चाहिए?',
+      choose: 'चुनें',
+      day: 'पसंदीदा दिन',
+      earliest: 'जल्द से जल्द',
+      time: 'पसंदीदा समय',
+      anyTime: 'कोई भी समय',
+      bands: { morning: 'सुबह', afternoon: 'दोपहर', evening: 'शाम' },
+      dentist: 'डेंटिस्ट',
+      noPref: 'कोई पसंद नहीं',
+      noticeH: 'आपकी जानकारी का इस्तेमाल',
+      notice: [
+        'हम क्या लेते हैं: नाम, मोबाइल नंबर, और अगर आप चुनें तो परेशानी, पसंदीदा दिन/समय और डेंटिस्ट।',
+        `क्यों: इस अपॉइंटमेंट को तय करने, पक्का करने और याद दिलाने के लिए। जाँच की याद सिर्फ़ तभी, जब आप नीचे दूसरा बॉक्स चुनें।`,
+        'कितने समय तक: जो अनुरोध विज़िट में नहीं बदलते, वे 90 दिन में मिटा दिए जाते हैं। मरीज़ का रिकॉर्ड कम से कम 3 साल रखा जाता है, जैसा नियम कहते हैं।',
+        `सहमति वापस लेने के लिए: व्हाट्सऐप पर STOP लिखें या ${site.phone.display} पर कॉल करें।`,
+        `शिकायत अधिकारी: ${site.grievanceOfficer.name}, ${site.grievanceOfficer.email}।`,
+      ],
+      noticeLink: 'पूरा प्राइवेसी नोटिस',
+      consent: `मैं सहमत हूँ कि ${site.name} इन जानकारियों का इस्तेमाल मेरी अपॉइंटमेंट तय करने के लिए करे।`,
+      reminders: 'मुझे व्हाट्सऐप/SMS पर जाँच की याद भी भेजें।',
+      submit: 'अपॉइंटमेंट का अनुरोध भेजें',
+      sending: 'भेजा जा रहा है…',
+      talk: 'बात करना चाहते हैं?',
+      call: 'कॉल करें',
+      wa: 'व्हाट्सऐप करें',
+      fixH: 'कृपया ये ठीक करें:',
+      errors: {
+        name: 'अपना नाम लिखें।',
+        nameLong: `नाम ${NAME_MAX} अक्षरों से छोटा रखें।`,
+        phone: 'अपना मोबाइल नंबर लिखें।',
+        phoneBad: '10 अंकों का भारतीय मोबाइल नंबर लिखें, जैसे 98765 43210।',
+        consent: 'अनुरोध भेजने के लिए सहमति वाला बॉक्स चुनें।',
+        send: `अनुरोध नहीं भेजा जा सका। कृपया ${site.phone.display} पर कॉल करें या व्हाट्सऐप करें।`,
+      },
+      today: 'आज',
+      tomorrow: 'कल',
+      closed: 'बंद',
+      noscript: 'दिन के और विकल्प देखने के लिए JavaScript चालू करें, या नीचे कॉल/व्हाट्सऐप करें।',
+      hours: `क्लिनिक का समय: ${hoursSummary('hi')}।`,
+    }
+  : {
+      required: 'Required',
+      optional: 'Optional',
+      name: 'Your name',
+      phone: 'Mobile number',
+      phoneHelp: 'Used only to confirm and remind you about this appointment.',
+      concern: 'What do you need help with?',
+      choose: 'Choose',
+      day: 'Preferred day',
+      earliest: 'Earliest available',
+      time: 'Preferred time',
+      anyTime: 'Any time',
+      bands: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
+      dentist: 'Dentist',
+      noPref: 'No preference',
+      noticeH: 'How we use your details',
+      notice: [
+        'What we collect: your name, mobile number and, if you choose them, your concern, preferred day and time, and dentist.',
+        'Why: to arrange, confirm and remind you about this appointment. Check-up reminders only if you tick the second box below.',
+        'How long: requests that do not become a visit are deleted after 90 days. Patient records are kept for at least 3 years, as the rules require.',
+        `To withdraw: message STOP on WhatsApp or call ${site.phone.display}.`,
+        `Grievance officer: ${site.grievanceOfficer.name}, ${site.grievanceOfficer.email}.`,
+      ],
+      noticeLink: 'Full privacy notice',
+      consent: `I agree to ${site.name} using these details to arrange my appointment.`,
+      reminders: 'Also send me check-up reminders on WhatsApp/SMS.',
+      submit: 'Request appointment',
+      sending: 'Sending…',
+      talk: 'Prefer to talk?',
+      call: 'Call',
+      wa: 'WhatsApp us',
+      fixH: 'Please fix the following:',
+      errors: {
+        name: 'Enter your name.',
+        nameLong: `Keep your name under ${NAME_MAX} characters.`,
+        phone: 'Enter your mobile number.',
+        phoneBad: 'Enter a 10-digit Indian mobile number, for example 98765 43210.',
+        consent: 'Tick the consent box to send your request.',
+        send: `We could not send your request. Please call ${site.phone.display} or WhatsApp us.`,
+      },
+      today: 'Today',
+      tomorrow: 'Tomorrow',
+      closed: 'Closed',
+      noscript: 'Turn on JavaScript to pick a specific day, or call or WhatsApp us below.',
+      hours: `Clinic hours: ${hoursSummary('en')}.`,
+    };
+
+const tag = (req: boolean) => (
+  `<span class="ml-2 text-sm font-normal ${req ? 'text-ink' : 'text-muted'}">(${req ? t.required : t.optional})</span>`
+);
+const label = 'block font-semibold text-ink';
+const control =
+  'block min-h-12 w-full border border-line-strong bg-white px-4 text-base text-ink placeholder:text-muted aria-[invalid=true]:border-2 aria-[invalid=true]:border-emergency';
+const input = `${control} mt-2 rounded-lg`;
+const err = 'mt-2 flex items-start gap-1.5 text-sm font-semibold text-emergency';
+---
+
+<form
+  action="/api/book"
+  method="post"
+  novalidate
+  class="space-y-7"
+  data-booking-form
+  data-received={received}
+  data-lang={lang}
+  data-msgs={JSON.stringify({ ...t.errors, today: t.today, tomorrow: t.tomorrow, closed: t.closed, sending: t.sending, submit: t.submit })}
+  aria-describedby={id('hours')}
+>
+  {heading && <h2 class="text-h3 md:text-h3-lg">{heading}</h2>}
+
+  <div class="rounded-lg border-2 border-emergency bg-emergency-tint p-4" data-error-summary tabindex="-1" hidden>
+    <p class="font-semibold text-ink">{t.fixH}</p>
+    <ul class="mt-2 list-disc space-y-1 pl-6 text-ink" data-error-list></ul>
+  </div>
+
+  {/* Honeypot: hidden from people and assistive tech; bots fill it. */}
+  <div class="hidden" aria-hidden="true">
+    <label>Leave this empty <input type="text" name="company" tabindex="-1" autocomplete="off" /></label>
+  </div>
+  <input type="hidden" name="lang" value={lang} />
+  <input type="hidden" name="elapsed" value="" data-elapsed />
+
+  <div>
+    <label for={id('name')} class={label}>{t.name}<Fragment set:html={tag(true)} /></label>
+    <input
+      id={id('name')}
+      name="name"
+      type="text"
+      autocomplete="name"
+      required
+      maxlength={NAME_MAX + 20}
+      aria-describedby={id('name-error')}
+      class={input}
+    />
+    <p id={id('name-error')} class={err} data-error-for="name" hidden></p>
+  </div>
+
+  <div>
+    <label for={id('phone')} class={label}>{t.phone}<Fragment set:html={tag(true)} /></label>
+    <p id={id('phone-help')} class="mt-1 text-sm">{t.phoneHelp}</p>
+    <div class="mt-2 flex">
+      <span class="inline-flex min-h-12 items-center rounded-l-lg border border-r-0 border-line-strong bg-mist px-3 font-semibold text-ink" aria-hidden="true">+91</span>
+      <input
+        id={id('phone')}
+        name="phone"
+        type="tel"
+        inputmode="tel"
+        autocomplete="tel-national"
+        required
+        maxlength="20"
+        placeholder="98765 43210"
+        aria-describedby={`${id('phone-help')} ${id('phone-error')}`}
+        class={`${control} rounded-r-lg`}
+      />
+    </div>
+    <p id={id('phone-error')} class={err} data-error-for="phone" hidden></p>
+  </div>
+
+  <div>
+    <label for={id('concern')} class={label}>{t.concern}<Fragment set:html={tag(false)} /></label>
+    <select id={id('concern')} name="concern" class={`${input} cursor-pointer`} data-concern>
+      <option value="">{t.choose}</option>
+      {concernKeys.map((k) => <option value={k}>{concernLabels[lang][k]}</option>)}
+    </select>
+  </div>
+
+  <fieldset>
+    <legend class={label}>{t.day}<Fragment set:html={tag(false)} /></legend>
+    <div class="mt-3 flex flex-wrap gap-2" data-day-chips>
+      <label class="chip relative">
+        <input type="radio" name="day" value="earliest" checked />
+        <span>{t.earliest}</span>
+      </label>
+    </div>
+    <noscript><p class="mt-2 text-sm">{t.noscript}</p></noscript>
+  </fieldset>
+
+  <fieldset>
+    <legend class={label}>{t.time}<Fragment set:html={tag(false)} /></legend>
+    <div class="mt-3 flex flex-wrap gap-2">
+      <label class="chip relative">
+        <input type="radio" name="time" value="any" checked />
+        <span>{t.anyTime}</span>
+      </label>
+      {
+        bands.map((b) => (
+          <label class="chip relative">
+            <input type="radio" name="time" value={b.band} />
+            <span class="flex-col">
+              {t.bands[b.band]}
+              <small>{b.label}</small>
+            </span>
+          </label>
+        ))
+      }
+    </div>
+    <p id={id('hours')} class="mt-2 text-sm text-muted">{t.hours}</p>
+  </fieldset>
+
+  <div data-dentist-field hidden>
+    <label for={id('dentist')} class={label}>{t.dentist}<Fragment set:html={tag(false)} /></label>
+    <select id={id('dentist')} name="dentist" class={`${input} cursor-pointer`} data-dentist>
+      <option value="any">{t.noPref}</option>
+      {dentists.map((d) => <option value={d.id}>{d.data.name}</option>)}
+    </select>
+  </div>
+
+  {site.cancellationPolicy && <p class="text-sm">{site.cancellationPolicy[lang]}</p>}
+
+  <section class="rounded-lg border border-line-strong bg-mist p-4 text-sm text-ink" aria-labelledby={id('notice-title')}>
+    <h3 id={id('notice-title')} class="flex items-center gap-2 text-base font-semibold md:text-base">
+      <Icon name="lock" size={18} class="text-brand" />{t.noticeH}
+    </h3>
+    <ul class="mt-2 list-disc space-y-1 pl-5">
+      {t.notice.map((n) => <li>{n}</li>)}
+    </ul>
+    <p class="mt-2"><a href={localizePath('/privacy/', lang)} class="font-semibold">{t.noticeLink}</a></p>
+  </section>
+
+  <div class="space-y-3">
+    <div>
+      <label class="flex cursor-pointer items-start gap-3 text-ink">
+        <input
+          type="checkbox"
+          name="consent"
+          value="yes"
+          required
+          class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand"
+          aria-describedby={id('consent-error')}
+          data-consent
+        />
+        <span>{t.consent}<Fragment set:html={tag(true)} /></span>
+      </label>
+      <p id={id('consent-error')} class={err} data-error-for="consent" hidden></p>
+    </div>
+    <label class="flex cursor-pointer items-start gap-3 text-ink">
+      <input type="checkbox" name="reminders" value="yes" class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand" />
+      <span>{t.reminders}<Fragment set:html={tag(false)} /></span>
+    </label>
+  </div>
+
+  <div>
+    <button
+      type="submit"
+      class="inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-cta-border bg-cta px-5 text-btn font-semibold text-ink transition-colors duration-150 ease-out hover:bg-cta-hover disabled:cursor-wait disabled:opacity-80"
+      data-submit
+    >
+      <Icon name="calendar" size={20} /><span data-submit-label>{t.submit}</span>
+    </button>
+    <p class="mt-2 text-sm font-semibold text-emergency" role="alert" data-send-error hidden></p>
+    <p class="mt-4 text-center">
+      {t.talk}
+      <a href={`tel:${site.phone.tel}`} class="font-semibold whitespace-nowrap">{t.call} {site.phone.display}</a>
+      ·
+      <a href={waLink(waMessages[lang].general())} class="font-semibold whitespace-nowrap">{t.wa}</a>
+    </p>
+  </div>
+</form>
+
+<script>
+  import { concernKeys, concernLabels, normalizeIndianMobile, NAME_MAX, cleanName } from '../../lib/booking';
+  import { upcomingDays, dayNames } from '../../lib/hours';
+
+  type Msgs = Record<'name' | 'nameLong' | 'phone' | 'phoneBad' | 'consent' | 'send' | 'today' | 'tomorrow' | 'closed' | 'sending' | 'submit', string>;
+  const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('[data-booking-form]')) {
+    const lang = (form.dataset.lang === 'hi' ? 'hi' : 'en') as 'en' | 'hi';
+    const msgs = JSON.parse(form.dataset.msgs ?? '{}') as Msgs;
+    const loadedAt = Date.now();
+    const params = new URLSearchParams(location.search);
+
+    // Prefill from the page the patient came from (WCAG 3.3.7: nothing entered twice).
+    const concern = params.get('concern');
+    const concernSel = form.querySelector<HTMLSelectElement>('[data-concern]');
+    if (concern && concernSel && (concernKeys as readonly string[]).includes(concern)) concernSel.value = concern;
+    const dentist = params.get('dentist');
+    const dentistSel = form.querySelector<HTMLSelectElement>('[data-dentist]');
+    if (dentist && dentistSel && [...dentistSel.options].some((o) => o.value === dentist)) {
+      dentistSel.value = dentist;
+      form.querySelector<HTMLElement>('[data-dentist-field]')!.hidden = false;
+    }
+
+    // Day chips: today, tomorrow and the next 5 days, in clinic time; closed days disabled.
+    const chips = form.querySelector('[data-day-chips]');
+    if (chips) {
+      for (const d of upcomingDays(7)) {
+        const label = document.createElement('label');
+        label.className = 'chip relative';
+        const inputEl = document.createElement('input');
+        inputEl.type = 'radio';
+        inputEl.name = 'day';
+        inputEl.value = d.iso;
+        inputEl.disabled = !d.open;
+        const span = document.createElement('span');
+        span.className = 'flex-col';
+        const top = d.offset === 0 ? msgs.today : d.offset === 1 ? msgs.tomorrow : dayNames[lang].short[d.weekday];
+        const date = lang === 'hi' ? `${d.dayOfMonth}/${d.month + 1}` : `${d.dayOfMonth} ${monthsEn[d.month]}`;
+        span.append(top);
+        const small = document.createElement('small');
+        small.textContent = d.open ? date : `${date} · ${msgs.closed}`;
+        span.append(small);
+        label.append(inputEl, span);
+        chips.append(label);
+      }
+    }
+
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | null;
+    const showError = (name: string, message: string | null) => {
+      const el = form.querySelector<HTMLElement>(`[data-error-for="${name}"]`);
+      const control = name === 'consent' ? form.querySelector<HTMLInputElement>('[data-consent]') : field(name);
+      if (el) {
+        el.hidden = !message;
+        el.textContent = message ?? '';
+      }
+      control?.setAttribute('aria-invalid', message ? 'true' : 'false');
+    };
+
+    const validate = () => {
+      const errs: { name: string; message: string }[] = [];
+      const name = cleanName(field('name')?.value ?? '');
+      if (name.length < 2) errs.push({ name: 'name', message: msgs.name });
+      else if (name.length > NAME_MAX) errs.push({ name: 'name', message: msgs.nameLong });
+      const phone = (field('phone')?.value ?? '').trim();
+      if (!phone) errs.push({ name: 'phone', message: msgs.phone });
+      else if (!normalizeIndianMobile(phone)) errs.push({ name: 'phone', message: msgs.phoneBad });
+      if (!form.querySelector<HTMLInputElement>('[data-consent]')?.checked) errs.push({ name: 'consent', message: msgs.consent });
+      for (const n of ['name', 'phone', 'consent']) showError(n, errs.find((e) => e.name === n)?.message ?? null);
+      return errs;
+    };
+
+    // Re-check a field once the person leaves it (only after a first submit attempt).
+    let tried = false;
+    form.addEventListener('focusout', () => tried && validate());
+    form.addEventListener('change', () => tried && validate());
+
+    const summary = form.querySelector<HTMLElement>('[data-error-summary]')!;
+    const list = form.querySelector<HTMLElement>('[data-error-list]')!;
+    const sendError = form.querySelector<HTMLElement>('[data-send-error]')!;
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      tried = true;
+      sendError.hidden = true;
+      const errs = validate();
+      if (errs.length) {
+        list.replaceChildren(
+          ...errs.map((er) => {
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            const target = er.name === 'consent' ? form.querySelector<HTMLInputElement>('[data-consent]') : field(er.name);
+            a.href = `#${target?.id ?? ''}`;
+            a.textContent = er.message;
+            a.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              target?.focus();
+            });
+            li.append(a);
+            return li;
+          }),
+        );
+        summary.hidden = false;
+        summary.focus();
+        return;
+      }
+      summary.hidden = true;
+
+      const elapsed = form.querySelector<HTMLInputElement>('[data-elapsed]');
+      if (elapsed) elapsed.value = String(Date.now() - loadedAt);
+      const data = new FormData(form);
+      submit.disabled = true;
+      submitLabel.textContent = msgs.sending;
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          body: new URLSearchParams(data as unknown as Record<string, string>),
+          headers: { Accept: 'application/json' },
+        });
+        const json = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+        if (!res.ok || !json?.ok) throw new Error(String(res.status));
+
+        // On-screen summary only: no name, no phone. Cleared when the tab closes.
+        const dayInput = form.querySelector<HTMLInputElement>('input[name="day"]:checked');
+        const timeInput = form.querySelector<HTMLInputElement>('input[name="time"]:checked');
+        const c = data.get('concern') as keyof (typeof concernLabels)['en'] | '';
+        // "Tomorrow" + "1 Dec" → "Tomorrow, 1 Dec"
+        const chipText = (el: Element | null | undefined) =>
+          [...(el?.childNodes ?? [])].map((n) => n.textContent?.replace(/\s+/g, ' ').trim()).filter(Boolean).join(', ');
+        const summaryData = {
+          concern: c ? concernLabels[lang][c] : '',
+          day: chipText(dayInput?.nextElementSibling),
+          time: chipText(timeInput?.nextElementSibling),
+          dentist: dentistSel && dentistSel.value !== 'any' && !form.querySelector<HTMLElement>('[data-dentist-field]')!.hidden ? dentistSel.selectedOptions[0]?.text : '',
+        };
+        try {
+          sessionStorage.setItem('booking-summary', JSON.stringify(summaryData));
+        } catch {
+          /* storage unavailable: the received page simply shows no summary */
+        }
+        location.assign(form.dataset.received ?? '/book/received/');
+      } catch {
+        sendError.textContent = msgs.send;
+        sendError.hidden = false;
+        submit.disabled = false;
+        submitLabel.textContent = msgs.submit;
+      }
+    });
+  }
+</script>

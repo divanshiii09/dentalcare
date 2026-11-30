@@ -1,0 +1,176 @@
+---
+/**
+ * Contact & directions (report §4), shared by /contact/ and /hi/contact/: phones, WhatsApp,
+ * email, address with landmarks, map on tap, hours, access, languages, payment, what to bring,
+ * captioned photo tour (#tour), the short request form, official-numbers note, grievance officer.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Container from '../ui/Container.astro';
+import Icon from '../ui/Icon.astro';
+import JsonLd from '../ui/JsonLd.astro';
+import Note from '../ui/Note.astro';
+import PageHeader from '../ui/PageHeader.astro';
+import PhotoPlaceholder from '../ui/PhotoPlaceholder.astro';
+import BookingForm from '../booking/BookingForm.astro';
+import VisitUs from '../home/VisitUs.astro';
+import { site } from '../../config/site';
+import { tour, tourExtra, whatToBring } from '../../data/visit';
+import { getDentists } from '../../lib/content';
+import { clinicSchema } from '../../lib/schema';
+import { waLink, waMessages } from '../../lib/whatsapp';
+import { localizePath, type Lang } from '../../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const hi = lang === 'hi';
+const dentists = await getDentists();
+
+const c = hi
+  ? {
+      title: `संपर्क और रास्ता · ${site.name}`,
+      description: `${site.name} का पता, नज़दीकी जगहें, नक़्शा, समय, फ़ोन, व्हाट्सऐप और पार्किंग की जानकारी। ${site.locality}, ${site.city} ${site.address.pin}।`,
+      h1: 'संपर्क और रास्ता',
+      intro: 'फ़ोन, व्हाट्सऐप, पता, समय, और क्लिनिक तक कैसे पहुँचें।',
+      crumbs: [{ name: 'होम', href: '/hi/' }, { name: 'संपर्क', href: '/hi/contact/' }],
+      appt: 'अपॉइंटमेंट',
+      emergency: 'इमरजेंसी',
+      wa: 'व्हाट्सऐप',
+      waNote: 'व्हाट्सऐप खुलेगा',
+      email: 'ईमेल',
+      emailNote: 'मेडिकल रिपोर्ट ईमेल से तभी भेजें जब हम कहें।',
+      langs: 'रिसेप्शन पर भाषाएँ',
+      directionsH: 'पता और रास्ता',
+      near: 'आस-पास के इलाक़ों से आसान:',
+      tourH: 'आने से पहले एक नज़र',
+      tourIntro: 'मुख्य सड़क से ट्रीटमेंट रूम तक, फ़ोटो में।',
+      payH: 'भुगतान',
+      payText: 'हर विज़िट के बाद क्लिनिक में।',
+      bringH: 'साथ क्या लाएँ',
+      formH: 'अपॉइंटमेंट का अनुरोध भेजें',
+      officialH: 'हमारे आधिकारिक नंबर',
+      official: `हमारे आधिकारिक नंबर सिर्फ़ यही हैं: ${site.phone.display} (अपॉइंटमेंट), ${site.emergencyPhone.display} (इमरजेंसी) और व्हाट्सऐप ${site.whatsappDisplay}। लिस्टिंग वेबसाइटों पर दिखने वाले दूसरे नंबर किसी कॉल सेंटर के हो सकते हैं; हम उनकी जानकारी के लिए ज़िम्मेदार नहीं हैं।`,
+      grievance: 'शिकायत अधिकारी',
+    }
+  : {
+      title: `Contact and directions · ${site.name}, ${site.locality}`,
+      description: `Address, landmarks, map, hours, phone, WhatsApp and parking for ${site.name}, ${site.locality}, ${site.city} ${site.address.pin}.`,
+      h1: 'Contact and directions',
+      intro: 'Phone, WhatsApp, address, hours, and how to find us.',
+      crumbs: [{ name: 'Home', href: '/' }, { name: 'Contact', href: '/contact/' }],
+      appt: 'Appointments',
+      emergency: 'Emergency',
+      wa: 'WhatsApp',
+      waNote: 'Opens WhatsApp',
+      email: 'Email',
+      emailNote: 'Please do not email medical records unless we ask for them.',
+      langs: 'Languages at the front desk',
+      directionsH: 'Address and directions',
+      near: 'Convenient for',
+      tourH: 'A look around before you arrive',
+      tourIntro: 'From the main road to the treatment room, in photos.',
+      payH: 'Payment',
+      payText: 'At the clinic, after each visit.',
+      bringH: 'What to bring',
+      formH: 'Request an appointment',
+      officialH: 'Our official numbers',
+      official: `Our only official numbers are ${site.phone.display} (appointments), ${site.emergencyPhone.display} (emergencies) and WhatsApp ${site.whatsappDisplay}. Listing websites sometimes show other numbers that go to call centres; we are not responsible for information given on them.`,
+      grievance: 'Grievance officer',
+    };
+
+const card = 'flex h-full flex-col gap-1 rounded-lg border p-5 no-underline transition-colors duration-150 ease-out';
+---
+
+<BaseLayout title={c.title} description={c.description} whatsappMessage={waMessages[lang].general()}>
+  <JsonLd slot="head" data={clinicSchema(dentists.map((d) => d.id))} />
+  <PageHeader title={c.h1} intro={c.intro} crumbs={c.crumbs} />
+
+  <Container class="py-10 md:py-14">
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <li>
+        <a href={`tel:${site.phone.tel}`} class:list={[card, 'border-line-strong text-ink hover:border-brand hover:bg-mist hover:text-ink']}>
+          <span class="flex items-center gap-2 text-sm text-muted"><Icon name="phone" size={18} class="text-brand" />{c.appt}</span>
+          <span class="text-h3 font-semibold whitespace-nowrap">{site.phone.display}</span>
+        </a>
+      </li>
+      <li>
+        <a href={`tel:${site.emergencyPhone.tel}`} class:list={[card, 'border-emergency text-emergency hover:bg-emergency-tint hover:text-emergency']}>
+          <span class="flex items-center gap-2 text-sm"><Icon name="alert" size={18} />{c.emergency}</span>
+          <span class="text-h3 font-semibold whitespace-nowrap">{site.emergencyPhone.display}</span>
+        </a>
+      </li>
+      <li>
+        <a href={waLink(waMessages[lang].general())} class:list={[card, 'border-line-strong text-ink hover:border-brand hover:bg-mist hover:text-ink']}>
+          <span class="flex items-center gap-2 text-sm text-muted"><Icon name="message" size={18} class="text-whatsapp" />{c.wa}</span>
+          <span class="text-h3 font-semibold whitespace-nowrap">{site.whatsappDisplay}</span>
+          <span class="text-sm text-muted">{c.waNote}</span>
+        </a>
+      </li>
+      <li>
+        <a href={`mailto:${site.email}`} class:list={[card, 'border-line-strong text-ink hover:border-brand hover:bg-mist hover:text-ink']}>
+          <span class="flex items-center gap-2 text-sm text-muted"><Icon name="mail" size={18} class="text-brand" />{c.email}</span>
+          <span class="text-h3 font-semibold break-all">{site.email}</span>
+          <span class="text-sm text-muted">{c.emailNote}</span>
+        </a>
+      </li>
+    </ul>
+    <p class="mt-4 flex items-center gap-2"><Icon name="languages" size={20} class="text-brand" /><span class="font-semibold text-ink">{c.langs}:</span> {site.languagesSpoken.join(', ')}</p>
+  </Container>
+
+  <div class="border-t border-line">
+    <VisitUs lang={lang} heading={c.directionsH} id="directions" showContactLink={false} />
+  </div>
+  <Container class="-mt-6 pb-10 md:-mt-10">
+    <p class="max-w-measure">{c.near} {site.nearbyAreas.join(', ')}.</p>
+  </Container>
+
+  <section id="tour" class="scroll-mt-28 border-y border-line bg-mist py-12 md:py-20" aria-labelledby="tour-title">
+    <Container>
+      <h2 id="tour-title">{c.tourH}</h2>
+      <p class="mt-3 max-w-measure">{c.tourIntro}</p>
+      <ol class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {
+          [tourExtra[lang][0], tourExtra[lang][1], ...tour[lang].slice(0, 2), tourExtra[lang][2], ...tour[lang].slice(2), tourExtra[lang][3]].map((caption) => (
+            <li>
+              <PhotoPlaceholder caption={caption} label={hi ? 'फ़ोटो (क्लिनिक का शूट)' : 'Photo (client shoot)'} />
+            </li>
+          ))
+        }
+      </ol>
+    </Container>
+  </section>
+
+  <Container class="grid gap-10 py-12 md:py-20 lg:grid-cols-[minmax(0,40rem)_1fr] lg:gap-16">
+    <section aria-labelledby="contact-form-title">
+      <h2 id="contact-form-title">{c.formH}</h2>
+      <div class="mt-6">
+        <BookingForm lang={lang} idPrefix="contact" />
+      </div>
+    </section>
+    <aside class="space-y-6">
+      <section class="rounded-lg border border-line p-5" aria-labelledby="pay-title">
+        <h2 id="pay-title" class="flex items-center gap-2 text-h3 md:text-h3"><Icon name="creditCard" size={24} class="text-brand" />{c.payH}</h2>
+        <p class="mt-2">{c.payText}</p>
+        <ul class="mt-3 flex flex-wrap gap-2">
+          {site.paymentModes.map((m) => <li class="rounded-lg border border-line bg-mist px-3 py-1 text-sm text-ink">{m}</li>)}
+        </ul>
+      </section>
+      <section class="rounded-lg border border-line p-5" aria-labelledby="bring-title">
+        <h2 id="bring-title" class="flex items-center gap-2 text-h3 md:text-h3"><Icon name="clipboardCheck" size={24} class="text-brand" />{c.bringH}</h2>
+        <ul class="prose mt-3 text-base">
+          {whatToBring[lang].map((w) => <li>{w}</li>)}
+        </ul>
+      </section>
+      <Note>
+        <h2 class="text-base font-semibold md:text-base">{c.officialH}</h2>
+        <p class="mt-1 text-sm">{c.official}</p>
+      </Note>
+      <p class="text-sm">
+        <span class="font-semibold text-ink">{c.grievance}:</span>
+        {site.grievanceOfficer.name}, <a href={`mailto:${site.grievanceOfficer.email}`}>{site.grievanceOfficer.email}</a> ·
+        <a href={localizePath('/grievance/', lang)}>{hi ? 'जानकारी' : 'Details'}</a>
+      </p>
+    </aside>
+  </Container>
+</BaseLayout>

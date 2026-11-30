@@ -53,6 +53,7 @@ export const site = {
   emergencyPhone: { display: '+91 00000 00001', tel: '+910000000001' }, // CLIENT
   /** Digits only, with country code, no "+" — used to build wa.me links. */
   whatsapp: '910000000000', // CLIENT: official WhatsApp Business number
+  whatsappDisplay: '+91 00000 00000', // CLIENT: same number, formatted for reading
   email: 'hello@example.com', // CLIENT
 
   hours,

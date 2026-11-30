@@ -1,0 +1,98 @@
+---
+/** /book/ and /hi/book/: the request form, what happens next, and the human alternatives. */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Container from '../ui/Container.astro';
+import Icon from '../ui/Icon.astro';
+import Note from '../ui/Note.astro';
+import PageHeader from '../ui/PageHeader.astro';
+import BookingForm from '../booking/BookingForm.astro';
+import { site } from '../../config/site';
+import { inr } from '../../lib/format';
+import { waMessages } from '../../lib/whatsapp';
+import type { Lang } from '../../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const hi = lang === 'hi';
+const c = hi
+  ? {
+      title: `अपॉइंटमेंट बुक करें · ${site.name}`,
+      description: `${site.name}, ${site.locality} में अपॉइंटमेंट का अनुरोध भेजें। रिसेप्शन व्हाट्सऐप या फ़ोन पर समय पक्का करता है। कोई एडवांस भुगतान नहीं।`,
+      h1: 'अपॉइंटमेंट बुक करें',
+      intro: `अपना नाम और मोबाइल नंबर भेजें। रिसेप्शन ${site.confirmWithin.hi} व्हाट्सऐप या फ़ोन पर आपका सही समय पक्का करेगा।`,
+      crumbs: [{ name: 'होम', href: '/hi/' }, { name: 'अपॉइंटमेंट', href: '/hi/book/' }],
+      nextH: 'आगे क्या होगा',
+      next: ['रिसेप्शन आपके अनुरोध को देखता है।', 'आपको व्हाट्सऐप या फ़ोन पर दिन और समय पक्का करने का संदेश मिलता है।', 'आप क्लिनिक आते हैं: जाँच, ज़रूरत हो तो एक्स-रे, और इलाज से पहले लिखित अनुमान।'],
+      feeH: 'फ़ीस',
+      fee: `कंसल्टेशन ${inr(site.fees.consultation)}, क्लिनिक में भुगतान। बुकिंग के लिए कोई एडवांस नहीं।`,
+      error: 'आपका अनुरोध नहीं भेजा जा सका। कृपया नाम, मोबाइल नंबर और सहमति वाला बॉक्स जाँचें, या कॉल करें।',
+      urgent: 'तेज़ दर्द, सूजन या चोट?',
+      urgentLink: 'इमरजेंसी पेज',
+    }
+  : {
+      title: `Book an appointment · ${site.name}, ${site.locality}`,
+      description: `Request an appointment at ${site.name}, ${site.locality}. The front desk confirms your time by WhatsApp or phone. No advance payment.`,
+      h1: 'Book an appointment',
+      intro: `Send your name and mobile number. The front desk confirms your exact time on WhatsApp or by phone, ${site.confirmWithin.en}.`,
+      crumbs: [{ name: 'Home', href: '/' }, { name: 'Book an appointment', href: '/book/' }],
+      nextH: 'What happens next',
+      next: [
+        'The front desk sees your request.',
+        'You get a WhatsApp message or a call confirming the day and time.',
+        'You visit: examination, X-ray if needed, and a written estimate before any treatment.',
+      ],
+      feeH: 'Fees',
+      fee: `Consultation ${inr(site.fees.consultation)}, paid at the clinic. No advance payment to book.`,
+      error: 'Your request could not be sent. Please check your name, mobile number and the consent box, or call us.',
+      urgent: 'Severe pain, swelling or an injury?',
+      urgentLink: 'Go to the emergency page',
+    };
+---
+
+<BaseLayout title={c.title} description={c.description} isBookPage whatsappMessage={waMessages[lang].general()}>
+  <PageHeader title={c.h1} intro={c.intro} crumbs={c.crumbs} />
+  <Container class="grid gap-10 py-10 md:py-14 lg:grid-cols-[minmax(0,40rem)_1fr] lg:gap-16">
+    <div id="form" class="scroll-mt-28">
+      <div data-server-error hidden class="mb-6">
+        <Note tone="emergency"><p>{c.error}</p></Note>
+      </div>
+      <BookingForm lang={lang} />
+    </div>
+    <aside class="space-y-6 lg:pt-1">
+      <section class="rounded-lg border border-line p-5" aria-labelledby="next-title">
+        <h2 id="next-title" class="text-h3 md:text-h3">{c.nextH}</h2>
+        <ol class="mt-3 space-y-3">
+          {
+            c.next.map((n, i) => (
+              <li class="flex gap-3">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <span>{n}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+      <section class="rounded-lg border border-line p-5" aria-labelledby="fee-title">
+        <h2 id="fee-title" class="flex items-center gap-2 text-h3 md:text-h3"><Icon name="creditCard" size={24} class="text-brand" />{c.feeH}</h2>
+        <p class="mt-2">{c.fee}</p>
+        <p class="mt-2 text-sm">{site.fees.estimateLine[lang]}</p>
+      </section>
+      <p class="rounded-lg border border-emergency p-4 text-ink">
+        {c.urgent}
+        <a href={hi ? '/hi/emergency/' : '/emergency/'} class="font-semibold text-emergency hover:text-emergency">{c.urgentLink}</a>
+      </p>
+    </aside>
+  </Container>
+</BaseLayout>
+
+<script>
+  // Shown only when the no-JavaScript fallback came back with a validation error (?error=1).
+  if (new URLSearchParams(location.search).has('error')) {
+    const el = document.querySelector<HTMLElement>('[data-server-error]');
+    if (el) el.hidden = false;
+  }
+</script>
