@@ -21,7 +21,7 @@ const KNOWN: { rule: string; pages: RegExp; request: string; selector?: string }
   { rule: 'link-in-text-block', pages: /^\//, request: 'V3-10 (underline links in global.css)' },
   { rule: 'definition-list', pages: /^\/(hi\/)?(dentists\/)?$/, request: 'V3-16 (DentistCard <dl>)' },
   { rule: 'dlitem', pages: /^\/(hi\/)?(dentists\/)?$/, request: 'V3-16 (DentistCard <dl>)' },
-  { rule: 'scrollable-region-focusable', pages: /^\/treatments\/[^/]+\/$/, request: 'V3-17 (treatment tables)' },
+  { rule: 'scrollable-region-focusable', pages: /^\/(hi\/)?treatments\/[^/]+\/$/, request: 'V3-17 (treatment tables, EN + HI template)' },
 ];
 const strict = !!process.env.A11Y_STRICT;
 

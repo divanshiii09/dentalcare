@@ -196,7 +196,7 @@ axe `definition-list` + `dlitem` on `/`, `/hi/` and `/dentists/`: inside the car
 
 ## V3-17 · Scrollable tables need keyboard access — treatment template tables (V1)
 
-axe `scrollable-region-focusable` on 8 treatment pages: the `overflow-x-auto` wrapper around the comparison/fee table can't be reached by keyboard. Add `tabindex="0" role="region" aria-labelledby="<the table's heading id>"` to the wrapper (as `/international/` does).
+axe `scrollable-region-focusable` on 8 treatment pages, and on the same 8 Hindi treatment pages once V2's `/hi/treatments/` land (shared template): the `overflow-x-auto` wrapper around the comparison/fee table can't be reached by keyboard. Add `tabindex="0" role="region" aria-labelledby="<the table's heading id>"` to the wrapper (as `/international/` does).
 
 ## For the coordinating session (CLAUDE.md ownership table)
 
