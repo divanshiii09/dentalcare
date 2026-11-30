@@ -27,7 +27,7 @@ const c = {
             <li>
               <a
                 href={localizePath(problemHref(k), lang)}
-                hreflang={lang === 'hi' && !urgent ? 'en' : undefined}
+                hreflang={lang === 'hi' ? 'en' : undefined}
                 class:list={[
                   'flex h-full min-h-14 items-center justify-between gap-2 rounded-lg border bg-white px-4 py-3 font-semibold [line-height:1.35] no-underline transition-colors duration-150 ease-out md:min-h-16',
                   urgent

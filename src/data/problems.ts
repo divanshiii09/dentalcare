@@ -2,9 +2,8 @@
  * The 8 "What brings you in today?" problems (homepage router + Treatments menu column).
  * Keys are fixed (CLAUDE.md → Fixed ids) so V2's /problems/<key>/ pages line up.
  *
- * Until V2 lands, tiles point at the matching group on the treatments hub
- * (/treatments/#<key>); `urgent` always goes to /emergency/.
- * V2 INTEGRATION: change only `problemHref` below to return `/problems/${key}/`.
+ * Tiles, the Treatments mega-menu and the mobile menu link to V2's problem pages
+ * (/problems/<key>/). `urgent` → /problems/urgent/ (call-first page, red outline on the tile).
  */
 import type { Lang } from '../i18n/ui';
 
@@ -57,5 +56,8 @@ export const problemIntros: Record<Exclude<ProblemKey, 'urgent'>, string> = {
 };
 
 export function problemHref(key: ProblemKey): string {
-  return key === 'urgent' ? '/emergency/' : `/treatments/#${key}`;
+  return `/problems/${key}/`;
 }
+
+/** The problems hub ("All concerns"). */
+export const problemsHub = '/problems/';

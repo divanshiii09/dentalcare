@@ -9,7 +9,7 @@
  * Fees & Payment, Patient Safety, Contact, Emergency, First visit & FAQ, language.
  */
 import { site } from '../../config/site';
-import { problemHref, problemKeys, problemLabels } from '../../data/problems';
+import { problemHref, problemKeys, problemLabels, problemsHub } from '../../data/problems';
 import { treatmentsHi } from '../../data/treatments-hi';
 import { alphabetical, getTreatments } from '../../lib/content';
 import { languages, localizePath, useTranslations, type Lang } from '../../i18n/ui';
@@ -101,6 +101,12 @@ const menuLink = 'flex min-h-12 items-center rounded-lg px-3 font-semibold text-
                       ))
                     }
                   </ul>
+                  <p class="mt-4 border-t border-line pt-4">
+                    <a href={localizePath(problemsHub, lang)} class="inline-flex min-h-11 items-center gap-2 font-semibold">
+                      {t('nav.allConcerns')}
+                      <Icon name="arrowRight" size={18} />
+                    </a>
+                  </p>
                 </div>
                 <div>
                   <p id="mega-az" class="text-h3 font-semibold text-ink">{t('nav.az')}</p>
@@ -196,6 +202,12 @@ const menuLink = 'flex min-h-12 items-center rounded-lg px-3 font-semibold text-
                     </li>
                   ))
                 }
+                <li>
+                  <a href={localizePath(problemsHub, lang)} class="flex min-h-12 items-center gap-2 rounded-lg px-3 font-semibold text-brand no-underline hover:bg-mist">
+                    {t('nav.allConcerns')}
+                    <Icon name="arrowRight" size={18} />
+                  </a>
+                </li>
               </ul>
             </details>
           </li>

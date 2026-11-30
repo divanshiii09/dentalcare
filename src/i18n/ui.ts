@@ -25,6 +25,7 @@ export const ui = {
     'nav.contact': 'Contact',
     'nav.menu': 'Menu',
     'nav.problems': "What's bothering you?",
+    'nav.allConcerns': 'All concerns',
     'nav.az': 'Treatments A–Z',
     'nav.allTreatments': 'All treatments',
     'nav.emergency': 'Emergency',
@@ -52,6 +53,9 @@ export const ui = {
     'footer.accessibility': 'Accessibility',
     'footer.editorial': 'Editorial policy',
     'footer.registrations': 'Dentist registrations',
+    'footer.learn': 'Learn',
+    'footer.aftercare': 'Aftercare guides',
+    'footer.reading': 'Patient information',
     'footer.updated': 'Page last updated',
   },
   hi: {
@@ -64,6 +68,7 @@ export const ui = {
     'nav.contact': 'संपर्क',
     'nav.menu': 'मेन्यू',
     'nav.problems': 'आपको क्या परेशानी है?',
+    'nav.allConcerns': 'सभी परेशानियाँ', // HINDI REVIEW
     'nav.az': 'सभी इलाज (A–Z)',
     'nav.allTreatments': 'सभी इलाज',
     'nav.emergency': 'इमरजेंसी',
@@ -91,6 +96,10 @@ export const ui = {
     'footer.accessibility': 'सुलभता',
     'footer.editorial': 'संपादकीय नीति',
     'footer.registrations': 'डेंटिस्ट रजिस्ट्रेशन',
+    // HINDI REVIEW: the three keys below are for a fluent speaker to check.
+    'footer.learn': 'जानकारी',
+    'footer.aftercare': 'इलाज के बाद देखभाल',
+    'footer.reading': 'मरीज़ों के लिए जानकारी',
     'footer.updated': 'पेज आख़िरी बार अपडेट हुआ',
   },
 } as const satisfies Record<Lang, Record<string, string>>;
