@@ -1,0 +1,15 @@
+---
+/**
+ * /admin/ — Decap CMS for clinic staff (flag `cms`). Only generated when the flag is on.
+ * The page itself is src/components/features/cms/admin.html (pinned Decap version + integrity hash);
+ * its config is served at /admin/config.yml by ./[file].ts. Setup: docs/v3/cms.md.
+ */
+import { features } from '../../config/features';
+import adminHtml from '../../components/features/cms/admin.html?raw';
+
+export function getStaticPaths() {
+  return features.cms ? [{ params: { slug: undefined } }] : [];
+}
+---
+
+<Fragment set:html={adminHtml} />

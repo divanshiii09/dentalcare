@@ -1,0 +1,962 @@
+# Decap CMS configuration: lets clinic staff edit content without touching code.
+# Setup, go-live checklist and the review rules: docs/v3/cms.md
+# Checked by: node scripts/check-cms-config.mjs (run it after every change to this file).
+#
+# Field lists mirror the Zod schemas exactly (V1 as on branch claude/v1-launch-01ef9c):
+#   src/collections/core.ts     (dentists, treatments)        owner V1
+#   src/collections/library.ts  (problems, aftercare, learn)  owner V2
+#   src/config/site.ts          (Clinic settings)             owner V1
+# Select options copy fixed lists: treatments `concern` = concernKeys (src/lib/booking.ts),
+# steps `diagram` = diagramKeys (src/collections/core.ts). The check script compares them.
+# If a schema changes, change the matching fields here in the same commit.
+# Shared fields are written once with a YAML anchor (&name) and reused with an alias (*name).
+
+# ---------------------------------------------------------------------------
+# Backend: GitHub, logged in through an OAuth proxy
+# ---------------------------------------------------------------------------
+backend:
+  name: github
+  repo: CLIENT-OWNER/CLIENT-REPO # CLIENT: "owner/repo" of the site's GitHub repository (owned by the clinic or the developer)
+  branch: main # TODO before go-live: confirm the branch that Cloudflare Pages deploys
+  base_url: https://cms-auth.example.com # TODO before go-live: URL of the Cloudflare Worker OAuth proxy (it does not exist yet)
+  auth_endpoint: auth # TODO before go-live: path on the Worker that starts the GitHub login
+
+# Draft → In review → Ready → Publish. Every change becomes a pull request on GitHub,
+# so a clinical page can be checked by the reviewing dentist before it goes live.
+publish_mode: editorial_workflow
+
+# Local editing without GitHub: run `npx decap-server` in the project root (it serves the files on
+# disk at http://localhost:8081), then `V3_FEATURES=cms npm run dev` and open http://localhost:<port>/admin/.
+# The default (fs) mode saves straight to disk; `MODE=git npx decap-server` also shows the
+# editorial workflow and makes commits in the local repository. Ignored on the live site.
+local_backend: true
+
+site_url: https://example.com # CLIENT: the clinic's real domain (keep in sync with astro.config.mjs `site`)
+display_url: https://example.com # CLIENT: same domain
+
+locale: en
+
+# File names for new entries: plain ASCII, accents removed (e.g. "root-canal-treatment.md").
+slug:
+  encoding: ascii
+  clean_accents: true
+  sanitize_replacement: '-'
+
+# Global default for uploads (used only where a collection does not set its own folder).
+# Files here are copied to the site as they are (no resizing), so collections below store
+# images under src/assets/ with paths relative to the .md file. Astro's image() and Markdown
+# image handling resolve relative paths and serve resized AVIF/WebP versions.
+media_folder: public/uploads
+public_folder: /uploads
+
+collections:
+  # =========================================================================
+  # Clinic settings (single JSON file)
+  # =========================================================================
+  # Covers every key of `site` in src/config/site.ts (V1 branch), in the same order.
+  # NOTE: src/data/clinic.json does not exist yet. It is proposed in an integration request
+  # (progress.md) so that src/config/site.ts (owner V1) reads the clinic facts from this JSON
+  # instead of hard-coding them. Until that is merged, edits here do not change the website.
+  # Shape differences site.ts must handle when it reads the JSON:
+  #   - hours: each day is a list of {open, close} objects (site.ts uses [open, close] pairs);
+  #   - a number that staff clear is saved as "" and a cleared select as null (site.ts: null = not set);
+  #   - emiLender / establishmentRegistration: "" means none (site.ts uses null);
+  #   - cancellationPolicy: empty en and hi mean none (site.ts uses null);
+  #   - access.lift / stepFree / accessibleToilet: "yes" | "no" | "not-confirmed"
+  #     (site.ts uses true | false | null); Decap select values cannot be booleans or null.
+  #   - url and timeZone are `hidden` fields: not shown and not editable here (Decap has no
+  #     read-only option), but the value in the JSON is kept on save. url must match
+  #     astro.config.mjs `site` (developer change); India has one time zone.
+  - name: settings
+    label: Clinic settings
+    description: Name, address, phone numbers, opening hours, fees and other facts used on every page. Change them here only, so pages never contradict each other.
+    editor:
+      preview: false
+    format: json
+    files:
+      - name: clinic
+        label: Clinic details, phones, hours and fees
+        file: src/data/clinic.json
+        fields:
+          - label: Clinic name
+            name: name
+            widget: string
+            hint: Exactly as on the clinic's Google Business Profile. Plain words. Never superlatives or promises.
+            pattern: &no_claims
+              - '^(?![\s\S]*(?:\b(?:[Bb][Ee][Ss][Tt]|[Nn][Oo]\.?\s?1|[Tt][Oo][Pp][\s-]?[Rr][Aa][Tt][Ee][Dd]|[Ll][Ee][Aa][Dd][Ii][Nn][Gg]|[Pp][Aa][Ii][Nn][Ll][Ee][Ss][Ss]|[Pp][Aa][Ii][Nn][\s-]?[Ff][Rr][Ee][Ee]|[Gg][Uu][Aa][Rr][Aa][Nn][Tt][Ee][Ee](?:[Dd]|[Ss])?|[Ww][Oo][Rr][Ll][Dd][\s-]?[Cc][Ll][Aa][Ss][Ss]|[Ss][Tt][Aa][Tt][Ee][\s-]?[Oo][Ff][\s-]?[Tt][Hh][Ee][\s-]?[Aa][Rr][Tt]|[Gg][Oo][Ll][Dd][\s-]?[Ss][Tt][Aa][Nn][Dd][Aa][Rr][Dd]|[Mm][Aa][Kk][Ee][Oo][Vv][Ee][Rr]|[Ff][Rr][Ee][Ee]\s+(?:[Cc][Oo][Nn][Ss][Uu][Ll][Tt][Aa][Tt][Ii][Oo][Nn]|[Cc][Hh][Ee][Cc][Kk][\s-]?[Uu][Pp][Ss]?)|[Dd][Ii][Ss][Cc][Oo][Uu][Nn][Tt](?:[Ss]|[Ee][Dd])?|[Oo][Ff][Ff][Ee][Rr][Ss]?|[Uu][Nn][Mm][Aa][Tt][Cc][Hh][Ee][Dd]|[Mm][Oo][Ss][Tt]\s+[Tt][Rr][Uu][Ss][Tt][Ee][Dd]|[Ss][Uu][Cc][Cc][Ee][Ss][Ss]\s+[Rr][Aa][Tt][Ee][Ss]?|[Aa][Ss][Ss][Uu][Rr][Ee][Dd]\s+[Rr][Ee][Ss][Uu][Ll][Tt][Ss]?|[Ss][Mm][Ii][Ll][Ee]\s+[Tt][Rr][Aa][Nn][Ss][Ff][Oo][Rr][Mm][Aa][Tt][Ii][Oo][Nn]|[Cc][Ee][Ll][Ee][Bb][Rr][Ii][Tt][Yy]\s+[Dd][Ee][Nn][Tt][Ii][Ss][Tt])\b|\b100\s?%|%\s?[Oo][Ff][Ff]\b))[\s\S]*$' # banned-words-ignore
+              - 'Please remove claim words such as best, No. 1, leading, painless, pain-free, guaranteed, 100%, world-class, makeover, offer or discount. Dental advertising rules allow plain facts only.' # banned-words-ignore
+          - label: Legal name
+            name: legalName
+            widget: string
+            hint: Name of the legal entity (for the privacy notice and terms).
+          - label: Type of practice
+            name: kind
+            widget: select
+            options: ['Dental clinic', 'Dental hospital']
+            default: Dental clinic
+            hint: Keep "Dental clinic" unless the clinic meets the DCI 8.10 criteria for a dental hospital.
+          - label: Type of practice (Hindi)
+            name: kindHi
+            widget: string
+            hint: The Hindi words for the choice above, e.g. डेंटल क्लिनिक. Checked by a fluent speaker.
+          - { label: Website address, name: url, widget: hidden, default: 'https://example.com' } # CLIENT: no domain yet; developer-owned (astro.config.mjs `site`)
+          - { label: Time zone, name: timeZone, widget: hidden, default: Asia/Kolkata }
+          - { label: Locality, name: locality, widget: string, hint: 'Neighbourhood, as written in the address.' }
+          - { label: City, name: city, widget: string }
+          - { label: Locality (Hindi), name: localityHi, widget: string, hint: 'Hindi spelling, checked by a fluent speaker.' }
+          - { label: City (Hindi), name: cityHi, widget: string, hint: 'Hindi spelling, checked by a fluent speaker.' }
+          - { label: State, name: state, widget: string }
+          - label: State Dental Council
+            name: stateDentalCouncil
+            widget: string
+            hint: Full name of the council the clinic's dentists are registered with.
+          - label: Address
+            name: address
+            widget: object
+            hint: Must match the clinic's Google Business Profile exactly.
+            fields:
+              - { label: 'Building, floor, street', name: line1, widget: string }
+              - { label: Locality, name: locality, widget: string }
+              - { label: City, name: city, widget: string }
+              - { label: State, name: state, widget: string }
+              - label: PIN code
+                name: pin
+                widget: string
+                pattern: ['^\d{6}$', 'Enter the 6-digit PIN code.']
+              - { label: Country, name: country, widget: hidden, default: IN }
+          - label: Map location
+            name: geo
+            widget: object
+            hint: Copy from the clinic's Google Maps pin (5 decimal places).
+            fields:
+              - { label: Latitude, name: lat, widget: number, value_type: float, step: 0.00001, min: -90, max: 90 }
+              - { label: Longitude, name: lng, widget: number, value_type: float, step: 0.00001, min: -180, max: 180 }
+          - label: Directions link
+            name: directionsUrl
+            widget: string
+            hint: The Google Maps link used by the "Get directions" button.
+            pattern: &https_url ['^https://\S+$', 'Enter a full link starting with https://']
+          - label: Appointment phone
+            name: phone
+            widget: object
+            fields: &phone_fields
+              - label: As shown on the site
+                name: display
+                widget: string
+                hint: 'Written the way people read it, e.g. +91 00000 00000'
+              - label: For the call button
+                name: tel
+                widget: string
+                hint: '+91 followed by the 10-digit number, no spaces.'
+                pattern: ['^\+91\d{10}$', 'Use +91 followed by 10 digits, with no spaces.']
+          - label: Emergency phone
+            name: emergencyPhone
+            widget: object
+            hint: Shown on the Emergency page and the emergency tile.
+            fields: *phone_fields
+          - label: WhatsApp number
+            name: whatsapp
+            widget: string
+            hint: Digits only, starting with 91, no "+" or spaces. Must be the clinic's official WhatsApp Business number.
+            pattern: ['^91\d{10}$', 'Use 91 followed by 10 digits, with no "+" or spaces.']
+          - label: WhatsApp number as shown on the site
+            name: whatsappDisplay
+            widget: string
+            hint: 'Written the way people read it, e.g. +91 00000 00000'
+          - label: Email
+            name: email
+            widget: string
+            pattern: &email ['^[^@\s]+@[^@\s]+\.[^@\s]+$', 'Enter a valid email address.']
+          - label: Opening hours
+            name: hours
+            widget: object
+            hint: Clinic time (IST), 24-hour "HH:MM". Add one time slot per opening (e.g. morning and evening). Leave a day empty if the clinic is closed all day.
+            fields:
+              - &day
+                label: Sunday
+                name: '0'
+                widget: list
+                required: false
+                label_singular: time slot
+                summary: '{{fields.open}} to {{fields.close}}'
+                fields:
+                  - label: Opens
+                    name: open
+                    widget: string
+                    hint: 24-hour time, e.g. 10:00
+                    pattern: &hhmm ['^([01]\d|2[0-3]):[0-5]\d$', 'Use 24-hour time like 09:30 or 17:00.']
+                  - { label: Closes, name: close, widget: string, hint: '24-hour time, e.g. 14:00', pattern: *hhmm }
+              - { <<: *day, label: Monday, name: '1' }
+              - { <<: *day, label: Tuesday, name: '2' }
+              - { <<: *day, label: Wednesday, name: '3' }
+              - { <<: *day, label: Thursday, name: '4' }
+              - { <<: *day, label: Friday, name: '5' }
+              - { <<: *day, label: Saturday, name: '6' }
+          - label: Holidays and exceptions
+            name: holidayNote
+            widget: object
+            hint: Shown under every opening-hours table, e.g. which public holidays the clinic is closed.
+            fields:
+              - { label: English, name: en, widget: text, pattern: *no_claims }
+              - { label: Hindi, name: hi, widget: text }
+          - label: Booking reply time
+            name: confirmWithin
+            widget: object
+            hint: Shown after someone sends a booking request. Keep it realistic for the front desk.
+            fields:
+              - { label: English, name: en, widget: string, hint: 'e.g. within 1 hour during clinic hours' }
+              - { label: Hindi, name: hi, widget: string }
+          - label: Google rating
+            name: googleReviews
+            widget: object
+            hint: Shown as the rating and review count with a "Read reviews on Google" link. Never quote reviews; never add aggregateRating markup.
+            fields:
+              - { label: Rating, name: rating, widget: number, value_type: float, step: 0.1, min: 1, max: 5, required: false, hint: 'One decimal, e.g. 4.6' }
+              - { label: Number of reviews, name: count, widget: number, value_type: int, min: 0, required: false }
+              - { label: Google reviews link, name: url, widget: string, required: false, pattern: *https_url }
+          - label: Languages spoken
+            name: languagesSpoken
+            widget: list
+            required: false
+            field: { label: Language, name: language, widget: string }
+          - label: Payment modes
+            name: paymentModes
+            widget: list
+            required: false
+            hint: e.g. UPI, Debit/credit cards, Cash
+            field: { label: Payment mode, name: mode, widget: string }
+          - label: Consultation and X-ray fees
+            name: fees
+            widget: object
+            hint: Fees in ₹, numbers only. Treatment fee ranges are on each treatment page.
+            fields:
+              - { label: Consultation (₹), name: consultation, widget: number, value_type: int, min: 0 }
+              - { label: Digital X-ray (RVG) (₹), name: xray, widget: number, value_type: int, min: 0, hint: 'Per X-ray, when one is needed beyond the consultation.' }
+              - label: Estimate line
+                name: estimateLine
+                widget: object
+                hint: Shown next to every fee (DCI 5.7.1). Change it only with the reviewing dentist's agreement.
+                fields:
+                  - { label: English, name: en, widget: text, pattern: *no_claims }
+                  - { label: Hindi, name: hi, widget: text }
+              - label: Fees last updated
+                name: lastUpdated
+                widget: datetime
+                date_format: YYYY-MM-DD
+                time_format: false
+                format: YYYY-MM-DD
+                picker_utc: true
+                hint: Change this date whenever any fee changes, here or on a treatment page.
+          - label: EMI lender
+            name: emiLender
+            widget: string
+            required: false
+            hint: Name of the lender only. The site shows "EMI available through [lender]; lender's terms apply." Leave empty if the clinic has no EMI. Never write "no-cost EMI".
+            pattern:
+              - '^(?![\s\S]*(?:\b(?:[Nn][Oo]|[Zz][Ee][Rr][Oo])[\s-]?[Cc][Oo][Ss][Tt]\b|\b[Ii][Nn][Tt][Ee][Rr][Ee][Ss][Tt][\s-]?[Ff][Rr][Ee][Ee]\b|\b[Ff][Rr][Ee][Ee]\b|\b0\s?%))[\s\S]*$'
+              - 'Enter only the lender''s name. Do not write no-cost, zero-cost, interest-free or 0%.'
+          - label: Cancellation policy
+            name: cancellationPolicy
+            widget: object
+            required: false
+            hint: Shown before the booking request. Leave both empty if the clinic has none.
+            fields:
+              - { label: English, name: en, widget: text, required: false, pattern: *no_claims }
+              - { label: Hindi, name: hi, widget: text, required: false }
+          - label: Clinic registration
+            name: establishmentRegistration
+            widget: string
+            required: false
+            hint: Clinical-establishment registration shown in the footer, only if the state requires one. Confirm it is current. Leave empty if none.
+          - label: Landmarks
+            name: landmarks
+            widget: object
+            hint: 'Directions by landmark for the Contact page, e.g. "[Bus stop name] · 200 m". One per line.'
+            fields:
+              - label: English
+                name: en
+                widget: list
+                required: false
+                field: { label: Landmark, name: landmark, widget: string, pattern: *no_claims }
+              - label: Hindi
+                name: hi
+                widget: list
+                required: false
+                field: { label: Landmark, name: landmark, widget: string }
+          - label: Nearby areas
+            name: nearbyAreas
+            widget: list
+            required: false
+            hint: Nearby localities, mentioned in the text only. Never create a separate page for each area.
+            field: { label: Area, name: area, widget: string }
+          - label: Getting in
+            name: access
+            widget: object
+            hint: '"Not confirmed" is shown to patients as "Ask us".'
+            fields:
+              - label: Floor
+                name: floor
+                widget: object
+                fields:
+                  - { label: English, name: en, widget: string, hint: 'e.g. Ground floor' }
+                  - { label: Hindi, name: hi, widget: string }
+              - label: Parking
+                name: parking
+                widget: object
+                fields:
+                  - { label: English, name: en, widget: string }
+                  - { label: Hindi, name: hi, widget: string }
+              - &yes_no
+                label: Lift
+                name: lift
+                widget: select
+                default: not-confirmed
+                options:
+                  - { label: 'Yes', value: 'yes' }
+                  - { label: 'No', value: 'no' }
+                  - { label: Not confirmed, value: not-confirmed }
+              - { <<: *yes_no, label: Step-free entrance, name: stepFree }
+              - { <<: *yes_no, label: Accessible toilet, name: accessibleToilet }
+          - label: Official profiles
+            name: sameAs
+            widget: list
+            required: false
+            hint: Links to the clinic's official listings (Google Business Profile, Practo, Justdial). Used by search engines only.
+            field: { label: Link, name: link, widget: string, pattern: *https_url }
+          - label: Grievance officer
+            name: grievanceOfficer
+            widget: object
+            hint: Required by the DPDP Act. Shown on the privacy notice and next to every form.
+            fields:
+              - { label: Name, name: name, widget: string }
+              - { label: Email, name: email, widget: string, pattern: *email }
+          - label: Facts last updated
+            name: lastUpdated
+            widget: datetime
+            date_format: YYYY-MM-DD
+            time_format: false
+            format: YYYY-MM-DD
+            picker_utc: true
+            hint: Change this date whenever you update any fact above. Shown in the footer.
+
+  # =========================================================================
+  # Dentists (English only)
+  # =========================================================================
+  - name: dentists
+    label: Dentists
+    label_singular: Dentist
+    description: One entry per dentist. The registration number is shown on every dentist card, profile and review stamp.
+    folder: src/content/dentists
+    create: true
+    slug: '{{slug}}'
+    extension: md
+    format: frontmatter
+    identifier_field: name
+    summary: '{{name}} · {{council}} Reg. No. {{registrationNumber}}'
+    sortable_fields:
+      - { field: order, default_sort: asc }
+      - name
+    # Photos are saved in src/assets/dentists/ and written as a path relative to the .md file,
+    # so Astro's image() can resize them.
+    media_folder: ../../assets/dentists
+    public_folder: ../../assets/dentists
+    fields:
+      - label: Name
+        name: name
+        widget: string
+        hint: As registered with the State Dental Council, starting with "Dr". Degrees go in Qualifications, never after the name.
+      - label: Role
+        name: role
+        widget: string
+        hint: e.g. "Dental surgeon". Use "specialist" or "consultant" only with a matching MDS. Plain words. Never superlatives or promises.
+        pattern: *no_claims
+      - label: Qualifications
+        name: qualifications
+        widget: list
+        min: 1
+        label_singular: qualification
+        summary: '{{fields.degree}} {{fields.branch}} · {{fields.university}}, {{fields.year}}'
+        hint: Recognised degrees only, with university and year; memberships go in Memberships.
+        fields:
+          - { label: Degree, name: degree, widget: string, hint: 'e.g. BDS or MDS' }
+          - { label: Branch, name: branch, widget: string, required: false, hint: 'MDS branch, e.g. Orthodontics. Leave empty for BDS.' }
+          - { label: University, name: university, widget: string }
+          - { label: Year, name: year, widget: number, value_type: int, min: 1950, max: 2100, required: false, hint: 'Year the degree was awarded.' }
+      - label: Memberships
+        name: memberships
+        widget: list
+        required: false
+        hint: Professional bodies. Listed separately on the profile, never after the name.
+        field: { label: Membership, name: membership, widget: string }
+      - label: State Dental Council
+        name: council
+        widget: string
+        hint: Full name, e.g. "[State] State Dental Council".
+      - label: Registration number
+        name: registrationNumber
+        widget: string
+        hint: Shown on every dentist card and review stamp (DCI 3.4.1). Copy it exactly from the council certificate.
+        pattern: ['\S', 'Enter the State Dental Council registration number.']
+      - label: Treatments this dentist provides
+        name: areas
+        widget: relation
+        collection: treatments
+        value_field: '{{slug}}'
+        search_fields: [title]
+        display_fields: [title]
+        multiple: true
+        required: false
+      - label: Languages
+        name: languages
+        widget: list
+        required: false
+        field: { label: Language, name: language, widget: string }
+      - label: Consulting days and times
+        name: consulting
+        widget: string
+        hint: 'e.g. Mon, Wed, Fri · 10:00 am – 2:00 pm'
+      - label: Years in practice
+        name: yearsInPractice
+        widget: number
+        value_type: int
+        min: 0
+        max: 70
+        required: false
+      - label: Photo
+        name: photo
+        widget: image
+        required: false
+        choose_url: false
+        hint: Uniform, modest portrait from the clinic photo shoot, only with the dentist's written consent. Never a stock photo.
+      - &lang_en { label: Language of this page, name: lang, widget: hidden, default: en }
+      - &order
+        label: Order
+        name: order
+        widget: number
+        value_type: int
+        default: 100
+        required: false
+        hint: Lower numbers are listed first.
+      - label: Biography
+        name: body
+        widget: markdown
+        required: false
+        hint: Facts only (education, areas of work, languages). No awards lists, achievements or patient testimonials.
+        pattern: *no_claims
+
+  # =========================================================================
+  # Treatments
+  # =========================================================================
+  - name: treatments
+    label: Treatments
+    label_singular: Treatment
+    description: Clinical pages. The reviewing dentist must approve every change before it is published. Keep the existing file names; other pages link to them.
+    folder: src/content/treatments
+    create: true
+    slug: '{{slug}}'
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    summary: '{{title}} · reviewed {{lastReviewed}}'
+    preview_path: 'treatments/{{slug}}/'
+    sortable_fields: &sort_by_order
+      - { field: order, default_sort: asc }
+      - title
+      - lastReviewed
+    media_folder: ../../assets/treatments
+    public_folder: ../../assets/treatments
+    fields:
+      - &tr_title
+        label: Title
+        name: title
+        widget: string
+        hint: Plain name first, e.g. "Root canal treatment (RCT)". Plain words. Never superlatives or promises.
+        pattern: *no_claims
+      - &tr_shortName
+        label: Short name
+        name: shortName
+        widget: string
+        hint: Lower-case name used inside sentences and WhatsApp messages, e.g. "root canal treatment".
+        pattern: *no_claims
+      - &tr_summary
+        label: Summary
+        name: summary
+        widget: text
+        hint: One sentence on what the treatment is. Plain words. Never superlatives or promises.
+        pattern: *no_claims
+      - &tr_concern
+        label: Booking form choice
+        name: concern
+        widget: select
+        default: not-sure
+        hint: Preselected in the booking form when someone books from this page.
+        options:
+          - { label: Tooth pain, value: tooth-pain }
+          - { label: Check-up & cleaning, value: check-up }
+          - { label: Broken tooth, value: broken-tooth }
+          - { label: Missing teeth, value: missing-teeth }
+          - { label: Braces or aligners, value: braces }
+          - { label: Gums, value: gums }
+          - { label: Child's teeth, value: child }
+          - { label: Root canal, value: root-canal }
+          - { label: Other, value: other }
+          - { label: Not sure, value: not-sure }
+      - *lang_en
+      - *order
+      - &tr_problems
+        label: Home page tiles
+        name: problems
+        widget: select
+        multiple: true
+        required: false
+        hint: Which "What brings you in today?" tiles on the home page lead to this treatment.
+        options:
+          - { label: Tooth pain or sensitivity, value: tooth-pain }
+          - { label: Broken or chipped tooth, value: broken-tooth }
+          - { label: Missing teeth, value: missing-teeth }
+          - { label: Gum problems, value: gums }
+          - { label: Crooked teeth or bite, value: alignment }
+          - { label: Child's teeth, value: child }
+          - { label: Routine check-up, value: check-up }
+          - { label: 'Urgent (severe pain, swelling or injury)', value: urgent }
+      - &tr_keyFacts
+        label: Key facts
+        name: keyFacts
+        widget: object
+        fields:
+          - label: Treated by
+            name: treatedBy
+            widget: relation
+            collection: dentists
+            value_field: '{{slug}}'
+            search_fields: [name]
+            display_fields: [name]
+            required: false
+          - { label: Number of visits, name: visits, widget: string, hint: 'e.g. 1–3 visits' }
+          - { label: Time per visit, name: timePerVisit, widget: string, hint: 'e.g. 45–90 minutes' }
+          - { label: Anaesthesia, name: anaesthesia, widget: string, hint: 'e.g. Local anaesthesia' }
+          - { label: Recovery, name: recovery, widget: string, hint: 'e.g. Back to normal the same day' }
+      - &tr_fee
+        label: Fee
+        name: fee
+        widget: object
+        hint: Range in ₹; final cost after examination. The page always adds "Final cost after examination; you get a written estimate before treatment starts."
+        fields:
+          - { label: From (₹), name: from, widget: number, value_type: int, min: 0, hint: 'Numbers only, e.g. 3000' }
+          - { label: To (₹), name: to, widget: number, value_type: int, min: 0, required: false, hint: 'Upper end of the range. Leave empty for a single starting fee.' }
+          - { label: Per, name: per, widget: string, required: false, hint: 'e.g. per tooth, per arch' }
+          - label: What the fee includes
+            name: includes
+            widget: string
+            required: false
+            hint: e.g. X-ray and one follow-up visit.
+            pattern: *no_claims
+      # Page sections, in the order of the treatment template. One item per line, plain words.
+      - &tr_signs
+        label: Signs you may need it
+        name: signs
+        widget: list
+        required: false
+        field: &line_item { label: Line, name: line, widget: string, pattern: *no_claims }
+      - &tr_options
+        label: Types of this treatment
+        name: options
+        widget: list
+        required: false
+        label_singular: type
+        summary: '{{fields.name}}'
+        fields:
+          - { label: Name, name: name, widget: string, pattern: *no_claims }
+          - { label: Description, name: text, widget: text, pattern: *no_claims }
+      - &tr_alternatives
+        label: Alternatives compared
+        name: alternatives
+        widget: list
+        required: false
+        label_singular: alternative
+        summary: '{{fields.option}}'
+        hint: e.g. filling vs root canal treatment vs extraction. Facts only; no option is called better.
+        fields:
+          - { label: Option, name: option, widget: string, pattern: *no_claims }
+          - { label: What it involves, name: what, widget: text, pattern: *no_claims }
+          - { label: When it is suitable, name: suitable, widget: text, pattern: *no_claims }
+      - &tr_steps
+        label: Steps
+        name: steps
+        widget: list
+        required: false
+        label_singular: step
+        summary: '{{fields.title}}'
+        fields:
+          - { label: Step title, name: title, widget: string, pattern: *no_claims }
+          - { label: What happens, name: text, widget: text, pattern: *no_claims }
+          - label: Diagram
+            name: diagram
+            widget: select
+            required: false
+            hint: Optional simple line drawing shown next to this step.
+            options:
+              - { label: Healthy tooth, value: healthy }
+              - { label: Decay, value: decay }
+              - { label: Filling, value: filling }
+              - { label: Canals being cleaned, value: canals-cleaned }
+              - { label: Root canal filled, value: root-canal }
+              - { label: Crown, value: crown }
+              - { label: Implant post, value: implant-post }
+              - { label: Implant with crown, value: implant }
+              - { label: Extraction, value: extraction }
+              - { label: Tartar, value: tartar }
+              - { label: Bridge, value: bridge }
+              - { label: Braces, value: braces }
+      - &tr_comfort
+        label: Comfort and anaesthesia
+        name: comfort
+        widget: list
+        required: false
+        hint: Describe what is done (e.g. local anaesthesia, breaks). Never promise that it will not hurt.
+        field: *line_item
+      - &tr_aftercare
+        label: Aftercare
+        name: aftercare
+        widget: list
+        required: false
+        field: *line_item
+      - &tr_costFactors
+        label: What changes the fee
+        name: costFactors
+        widget: list
+        required: false
+        field: *line_item
+      - &tr_risks
+        label: Risks
+        name: risks
+        widget: list
+        required: false
+        field: *line_item
+      - &tr_callUsIf
+        label: Call us if…
+        name: callUsIf
+        widget: list
+        required: false
+        hint: Warning signs after treatment.
+        field: *line_item
+      - &tr_faqs
+        label: Questions and answers
+        name: faqs
+        widget: list
+        required: false
+        label_singular: question
+        summary: '{{fields.q}}'
+        fields:
+          - { label: Question, name: q, widget: string, pattern: *no_claims }
+          - { label: Answer, name: a, widget: text, pattern: *no_claims }
+      - &tr_related
+        label: Related treatments
+        name: related
+        widget: relation
+        collection: treatments
+        value_field: '{{slug}}'
+        search_fields: [title]
+        display_fields: [title]
+        multiple: true
+        required: false
+      - &reviewedBy
+        label: Medically reviewed by
+        name: reviewedBy
+        widget: relation
+        collection: dentists
+        value_field: '{{slug}}'
+        search_fields: [name]
+        display_fields: [name]
+        hint: The dentist who checked this page. Shown as "Medically reviewed by …" with their council registration number.
+      - &lastReviewed
+        label: Last reviewed
+        name: lastReviewed
+        widget: datetime
+        date_format: YYYY-MM-DD
+        time_format: false
+        format: YYYY-MM-DD
+        picker_utc: true
+        hint: Change this to today's date each time the reviewing dentist approves a change.
+      - &draft
+        label: Hide from the website
+        name: draft
+        widget: boolean
+        default: false
+        required: false
+        hint: Turn on to keep this page off the website. This is separate from the Draft / In review / Ready workflow.
+      - &clinical_body
+        label: Page text
+        name: body
+        widget: markdown
+        hint: Plain words. Never superlatives or promises. No patient stories, quoted reviews or before/after photos.
+        pattern: *no_claims
+
+  # =========================================================================
+  # Problem pages ("What brings you in today?")
+  # =========================================================================
+  - name: problems
+    label: Problem pages
+    label_singular: Problem page
+    description: Pages behind the 8 home page tiles. The set is fixed, so you can edit these pages but not add new ones. The reviewing dentist must approve every change before it is published.
+    # `create: false`: the file names are the fixed tile keys (tooth-pain, broken-tooth, missing-teeth,
+    # gums, alignment, child, check-up, urgent), which a title-based file name cannot produce.
+    folder: src/content/problems
+    create: false
+    slug: '{{slug}}'
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    summary: '{{title}} · reviewed {{lastReviewed}}'
+    preview_path: 'problems/{{slug}}/'
+    sortable_fields: *sort_by_order
+    media_folder: ../../assets/problems
+    public_folder: ../../assets/problems
+    fields:
+      - &pr_title { <<: *tr_title, hint: 'e.g. "Tooth pain or sensitivity". Plain words. Never superlatives or promises.' }
+      - &pr_summary { <<: *tr_summary, hint: 'One or two sentences. Plain words. Never superlatives or promises.' }
+      - *lang_en
+      - *order
+      - &pr_urgent
+        label: Urgent
+        name: urgent
+        widget: boolean
+        default: false
+        required: false
+        hint: Turn on for severe pain, swelling or injury. The page then points to the Emergency page and uses the emergency colour.
+      - &pr_treatments
+        label: Related treatments
+        name: treatments
+        widget: relation
+        collection: treatments
+        value_field: '{{slug}}'
+        search_fields: [title]
+        display_fields: [title]
+        multiple: true
+        required: false
+      - *reviewedBy
+      - *lastReviewed
+      - *draft
+      - *clinical_body
+
+  # =========================================================================
+  # Aftercare guides
+  # =========================================================================
+  - name: aftercare
+    label: Aftercare guides
+    label_singular: Aftercare guide
+    description: What to do after a procedure. The reviewing dentist must approve every change before it is published.
+    folder: src/content/aftercare
+    create: true
+    slug: '{{slug}}'
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    summary: '{{title}} · reviewed {{lastReviewed}}'
+    preview_path: 'aftercare/{{slug}}/'
+    sortable_fields: &sort_by_title
+      - { field: title, default_sort: asc }
+      - lastReviewed
+    media_folder: ../../assets/aftercare
+    public_folder: ../../assets/aftercare
+    fields:
+      - &ac_title { <<: *tr_title, hint: 'e.g. "After a tooth extraction". Plain words. Never superlatives or promises.' }
+      - &ac_summary { <<: *tr_summary, hint: 'One or two sentences. Plain words. Never superlatives or promises.' }
+      - *lang_en
+      - &ac_treatment
+        label: Treatment
+        name: treatment
+        widget: relation
+        collection: treatments
+        value_field: '{{slug}}'
+        search_fields: [title]
+        display_fields: [title]
+        hint: The treatment this guide belongs to.
+      - *reviewedBy
+      - *lastReviewed
+      - *draft
+      - *clinical_body
+
+  # =========================================================================
+  # Learn articles
+  # =========================================================================
+  - name: learn
+    label: Learn articles
+    label_singular: Learn article
+    description: Short articles for patients and families. The reviewing dentist must approve every change before it is published.
+    folder: src/content/learn
+    create: true
+    slug: '{{slug}}'
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    summary: '{{title}} · {{audience}} · reviewed {{lastReviewed}}'
+    preview_path: 'learn/{{slug}}/'
+    sortable_fields: &sort_by_published
+      - { field: published, default_sort: desc }
+      - title
+      - lastReviewed
+    media_folder: ../../assets/learn
+    public_folder: ../../assets/learn
+    fields:
+      - &ln_title { <<: *tr_title, hint: 'A plain question or topic. Plain words. Never superlatives or promises.' }
+      - &ln_description
+        label: Description
+        name: description
+        widget: text
+        hint: One or two sentences, also used by search engines. Plain words. Never superlatives or promises.
+        pattern: *no_claims
+      - *lang_en
+      - &ln_author
+        label: Author
+        name: author
+        widget: relation
+        collection: dentists
+        value_field: '{{slug}}'
+        search_fields: [name]
+        display_fields: [name]
+      - &ln_published { <<: *lastReviewed, label: First published, name: published, hint: 'The date the article first went live.' }
+      - &ln_tags
+        label: Tags
+        name: tags
+        widget: list
+        required: false
+        field: { label: Tag, name: tag, widget: string }
+      - &ln_audience
+        label: Written for
+        name: audience
+        widget: select
+        default: patient
+        options:
+          - { label: Patients, value: patient }
+          - { label: Caregivers (e.g. for a parent), value: caregiver }
+          - { label: Parents (children's teeth), value: parent }
+      - *reviewedBy
+      - *lastReviewed
+      - *draft
+      - *clinical_body
+
+  # =========================================================================
+  # Hindi versions (files in the hi/ subfolder, same file name as the English page)
+  # =========================================================================
+  # `create: false`: Decap cannot let staff choose a file name, and a Hindi page must use the
+  # same file name as its English page (e.g. hi/root-canal-treatment.md). The developer adds new
+  # Hindi files after a fluent speaker has checked the text; staff can then edit them here.
+  # Hindi folders that do not exist yet simply show an empty list.
+  - name: treatments_hi
+    label: Treatments (Hindi)
+    label_singular: Treatment (Hindi)
+    description: Hindi versions of the treatment pages. Changes need the same dentist review as the English page, and a check by a fluent Hindi speaker.
+    folder: src/content/treatments/hi
+    create: false
+    slug: '{{slug}}'
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    summary: '{{title}} · reviewed {{lastReviewed}}'
+    preview_path: 'hi/treatments/{{slug}}/'
+    sortable_fields: *sort_by_order
+    media_folder: ../../../assets/treatments
+    public_folder: ../../../assets/treatments
+    fields:
+      - *tr_title
+      - *tr_shortName
+      - *tr_summary
+      - *tr_concern
+      - &lang_hi { label: Language of this page, name: lang, widget: hidden, default: hi }
+      - *order
+      - *tr_problems
+      - *tr_keyFacts
+      - *tr_fee
+      - *tr_signs
+      - *tr_options
+      - *tr_alternatives
+      - *tr_steps
+      - *tr_comfort
+      - *tr_aftercare
+      - *tr_costFactors
+      - *tr_risks
+      - *tr_callUsIf
+      - *tr_faqs
+      - *tr_related
+      - *reviewedBy
+      - *lastReviewed
+      - *draft
+      - *clinical_body
+
+  - name: problems_hi
+    label: Problem pages (Hindi)
+    label_singular: Problem page (Hindi)
+    description: Hindi versions of the problem pages. Changes need dentist review and a check by a fluent Hindi speaker.
+    folder: src/content/problems/hi
+    create: false
+    slug: '{{slug}}'
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    summary: '{{title}} · reviewed {{lastReviewed}}'
+    sortable_fields: *sort_by_order
+    media_folder: ../../../assets/problems
+    public_folder: ../../../assets/problems
+    fields:
+      - *pr_title
+      - *pr_summary
+      - *lang_hi
+      - *order
+      - *pr_urgent
+      - *pr_treatments
+      - *reviewedBy
+      - *lastReviewed
+      - *draft
+      - *clinical_body
+
+  - name: aftercare_hi
+    label: Aftercare guides (Hindi)
+    label_singular: Aftercare guide (Hindi)
+    description: Hindi versions of the aftercare guides. Changes need dentist review and a check by a fluent Hindi speaker.
+    folder: src/content/aftercare/hi
+    create: false
+    slug: '{{slug}}'
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    summary: '{{title}} · reviewed {{lastReviewed}}'
+    sortable_fields: *sort_by_title
+    media_folder: ../../../assets/aftercare
+    public_folder: ../../../assets/aftercare
+    fields:
+      - *ac_title
+      - *ac_summary
+      - *lang_hi
+      - *ac_treatment
+      - *reviewedBy
+      - *lastReviewed
+      - *draft
+      - *clinical_body
+
+  - name: learn_hi
+    label: Learn articles (Hindi)
+    label_singular: Learn article (Hindi)
+    description: Hindi versions of the Learn articles. Changes need dentist review and a check by a fluent Hindi speaker.
+    folder: src/content/learn/hi
+    create: false
+    slug: '{{slug}}'
+    extension: md
+    format: frontmatter
+    identifier_field: title
+    summary: '{{title}} · {{audience}} · reviewed {{lastReviewed}}'
+    sortable_fields: *sort_by_published
+    media_folder: ../../../assets/learn
+    public_folder: ../../../assets/learn
+    fields:
+      - *ln_title
+      - *ln_description
+      - *lang_hi
+      - *ln_author
+      - *ln_published
+      - *ln_tags
+      - *ln_audience
+      - *reviewedBy
+      - *lastReviewed
+      - *draft
+      - *clinical_body
