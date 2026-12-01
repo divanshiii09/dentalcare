@@ -1,0 +1,327 @@
+---
+/**
+ * /international/ — page for patients who live abroad and plan treatment during a visit (flag `internationalPage`).
+ * Only generated when the flag is on. Factual: how planning works, hours in your time zone, typical
+ * visit counts. No price comparisons with other countries, no travel packages, no "medical tourism" pitch.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import Button from '../../components/ui/Button.astro';
+import Icon from '../../components/ui/Icon.astro';
+import Breadcrumbs from '../../components/features/Breadcrumbs.astro';
+import Field from '../../components/features/forms/Field.astro';
+import ChipGroup from '../../components/features/forms/ChipGroup.astro';
+import TimeZoneSelect from '../../components/features/forms/TimeZoneSelect.astro';
+import PrivacyNotice from '../../components/features/forms/PrivacyNotice.astro';
+import ConsentFields from '../../components/features/forms/ConsentFields.astro';
+import * as c from '../../components/features/forms/styles';
+import { getVisitFacts } from '../../components/features/international/visits';
+import { features, featureSettings } from '../../config/features';
+import { site } from '../../config/site';
+import { dayNames, formatInterval } from '../../lib/hours';
+import { waLink } from '../../lib/whatsapp';
+
+export function getStaticPaths() {
+  return features.internationalPage ? [{ params: { slug: undefined } }] : [];
+}
+
+const waMessage = `Hello ${site.name}, I live outside India and would like to plan a visit. Preferred day/time: `;
+const { visits, sample } = await getVisitFacts();
+const order = [1, 2, 3, 4, 5, 6, 0] as const;
+const hoursRows = order.map((d) => ({
+  day: d,
+  name: dayNames.en.long[d],
+  ist: site.hours[d].length ? site.hours[d].map((i) => formatInterval(i, 'en')).join(', ') : 'Closed',
+  intervals: site.hours[d],
+}));
+
+const steps = [
+  {
+    title: 'Tell us your dates',
+    text: `Send the form below with the dates you’ll be in ${site.city} and your time zone. We reply on WhatsApp at a time that suits you.`,
+  },
+  ...(features.videoConsult
+    ? [{ title: 'Optional: a video call before you travel', text: 'A dentist can go through X-ray reports you already have and tell you what to expect.', href: '/video-consult/' }]
+    : []),
+  {
+    title: 'Examination on your first visit',
+    text: 'The dentist examines you, takes X-rays if needed and explains the options. You get a written estimate before any treatment starts.',
+  },
+  {
+    title: 'A plan that fits your stay',
+    text: 'Where it is clinically safe, we fit the visits into your dates. Some treatments can’t be finished in one trip, for example implants (the bone needs months to heal) and braces (monthly check-ups). We tell you this before you start.',
+  },
+];
+
+const concerns = [
+  { value: '', label: 'Choose one' },
+  { value: 'check-up', label: 'Check-up and cleaning' },
+  { value: 'tooth-pain', label: 'Tooth pain' },
+  { value: 'broken-tooth', label: 'Broken or chipped tooth' },
+  { value: 'missing-teeth', label: 'Missing teeth (implants, bridges, dentures)' },
+  { value: 'braces', label: 'Braces or aligners' },
+  { value: 'gums', label: 'Gums' },
+  { value: 'child', label: 'Child’s teeth' },
+  { value: 'not-sure', label: 'Not sure' },
+];
+---
+
+<BaseLayout
+  title={`Dental treatment during your visit to ${site.city} · ${site.name}`}
+  description={`Live outside India? Plan dental treatment around your visit to ${site.city}: clinic hours in your time zone, typical number of visits, fees in rupees and a written estimate.`}
+  whatsappMessage={waMessage}
+>
+  <section class="py-12 md:py-20" data-feature="internationalPage">
+    <Container>
+      <Breadcrumbs items={[{ label: 'Patients from abroad', href: '/international/' }]} />
+      <h1 class="mt-6 max-w-measure">Dental treatment during your visit to {site.city}</h1>
+      <p class="mt-4 max-w-measure">
+        If you live outside India and want to see us during a trip home, this page explains how to plan treatment
+        around your dates. Fees are the same for every patient and are charged in Indian rupees.
+        {/* CLIENT: confirm "same fees for every patient" and the payment modes that work for cards issued abroad. */}
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <Button href="#plan" variant="cta">Request appointment</Button>
+        <Button href={waLink(waMessage)} variant="outline">
+          <Icon name="message" size={20} class="text-whatsapp" />
+          WhatsApp us
+        </Button>
+      </div>
+    </Container>
+  </section>
+
+  <section class="bg-mist py-12 md:py-20" aria-labelledby="tz-heading">
+    <Container>
+      <h2 id="tz-heading">Our hours in your time zone</h2>
+      <p class="mt-2 max-w-measure">
+        Time at the clinic now: <strong class="text-ink" data-clinic-now>India time (IST)</strong>
+      </p>
+      <div class="mt-6 grid items-start gap-8 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <div class="rounded-lg border border-line bg-white p-4">
+          <TimeZoneSelect id="tz-view" label="Show times for" hint="Pick where you live. This only changes the table; nothing is sent." />
+        </div>
+        <div class="overflow-x-auto rounded-lg border border-line bg-white" tabindex="0" role="region" aria-labelledby="tz-heading">
+          <table class="w-full min-w-[30rem] text-left">
+            <caption class="sr-only">Clinic opening hours in India time and in your time zone</caption>
+            <thead class="border-b border-line bg-mist text-ink">
+              <tr>
+                <th scope="col" class="px-4 py-3 font-semibold">Clinic day</th>
+                <th scope="col" class="px-4 py-3 font-semibold">India time (IST)</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Your time</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+              {
+                hoursRows.map((r) => (
+                  <tr data-hours-row data-day={r.day} data-intervals={JSON.stringify(r.intervals)}>
+                    <th scope="row" class="px-4 py-3 font-semibold text-ink">{r.name}</th>
+                    <td class="px-4 py-3">{r.ist}</td>
+                    <td class="px-4 py-3" data-local>{r.intervals.length ? r.ist : 'Closed'}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="mt-3 text-sm text-copy">Times for the coming week. Public holidays may differ; we confirm every appointment on WhatsApp.</p>
+    </Container>
+  </section>
+
+  <section class="py-12 md:py-20">
+    <Container>
+      <h2>How planning works</h2>
+      <ol class="mt-8 grid gap-6 md:grid-cols-2">
+        {
+          steps.map((s, i) => (
+            <li class="flex gap-4 rounded-lg border border-line p-5">
+              <p class="flex size-10 shrink-0 items-center justify-center rounded-full border border-brand font-bold text-brand" aria-hidden="true">
+                {i + 1}
+              </p>
+              <div>
+                <h3>{s.title}</h3>
+                <p class="mt-2">{s.text}</p>
+                {'href' in s && s.href && (
+                  <p class="mt-2">
+                    <a href={s.href} class="underline">About video consultations</a>
+                  </p>
+                )}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+
+      <h2 class="mt-16" id="visits-heading">Typical number of visits</h2>
+      <p class="mt-2 max-w-measure">For a typical case. The dentist confirms the number after examining you.</p>
+      {sample && <p class="mt-3 max-w-measure rounded-lg border border-line-strong bg-mist px-3 py-2 text-sm text-ink">Sample figures for layout. The clinic’s own treatment pages replace these before launch.</p>}
+      <div class="mt-6 overflow-x-auto rounded-lg border border-line" tabindex="0" role="region" aria-labelledby="visits-heading">
+        <table class="w-full min-w-[30rem] text-left">
+          <thead class="border-b border-line bg-mist text-ink">
+            <tr>
+              <th scope="col" class="px-4 py-3 font-semibold">Treatment</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Visits</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Time per visit</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-line">
+            {
+              visits.map((v) => (
+                <tr>
+                  <th scope="row" class="px-4 py-3 font-semibold text-ink">
+                    <a href={`/treatments/${v.id}/`} class="underline">{v.title}</a>
+                  </th>
+                  <td class="px-4 py-3">{v.visits}</td>
+                  <td class="px-4 py-3">{v.timePerVisit}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mt-16 grid gap-10 md:grid-cols-2">
+        <div>
+          <h2>What to bring</h2>
+          <ul class="mt-6 space-y-3">
+            <li class="flex gap-3"><Icon name="check" size={22} class="mt-1 text-brand" /><span>Recent dental X-rays or scan reports, printed or on your phone</span></li>
+            <li class="flex gap-3"><Icon name="check" size={22} class="mt-1 text-brand" /><span>A list of the medicines you take</span></li>
+            <li class="flex gap-3"><Icon name="check" size={22} class="mt-1 text-brand" /><span>Notes from your dentist abroad, if you have them</span></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Paying</h2>
+          <ul class="mt-6 space-y-3">
+            <li class="flex gap-3"><Icon name="check" size={22} class="mt-1 text-brand" /><span>Fees are in Indian rupees (₹), the same for every patient.</span></li>
+            <li class="flex gap-3"><Icon name="check" size={22} class="mt-1 text-brand" /><span>You can pay by {site.paymentModes.join(', ')}.</span></li>
+            <li class="flex gap-3"><Icon name="check" size={22} class="mt-1 text-brand" /><span>Final cost after examination; you get a written estimate before treatment starts.</span></li>
+          </ul>
+          <p class="mt-4"><a href="/fees/" class="underline">See typical fees</a></p>
+        </div>
+      </div>
+    </Container>
+  </section>
+
+  <section id="plan" class="scroll-mt-24 bg-mist py-12 md:py-20">
+    <Container>
+      <h2>Plan a visit</h2>
+      <p class="mt-2 max-w-measure">
+        We reply on WhatsApp {site.confirmWithin.en}, India time. Don’t send X-rays or medical details through this form;
+        bring them to your visit.
+      </p>
+      <form
+        method="post"
+        action={featureSettings.requestEndpoint}
+        class="mt-8 max-w-2xl space-y-6 rounded-lg border border-line bg-white p-4 md:p-6"
+        data-v3-form
+        data-track-form="international"
+      >
+        <input type="hidden" name="type" value="international" />
+        {/* Same anti-spam fields as V1's booking form: honeypot + time-to-fill (functions/api/book.ts). */}
+        <div class="hidden" aria-hidden="true">
+          <label>Leave this empty <input type="text" name="company" tabindex="-1" autocomplete="off" /></label>
+        </div>
+        <input type="hidden" name="lang" value="en" />
+        <input type="hidden" name="elapsed" value="" />
+        <Field id="in-name" name="name" label="Your name" required autocomplete="name" error="Enter your name." />
+        <Field
+          id="in-phone"
+          name="phone"
+          type="tel"
+          label="WhatsApp number with country code"
+          required
+          rule="phone-intl"
+          autocomplete="tel"
+          inputmode="tel"
+          hint="For example +971 50 123 4567. Used only to plan and remind you about this visit."
+          error="Enter your WhatsApp number."
+        />
+        <TimeZoneSelect id="in-tz" required />
+        <fieldset class={c.fieldset}>
+          <legend class={c.legend}>When will you be in {site.city}? <span class={c.req}>(optional)</span></legend>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <Field id="in-arrive" name="arrive" type="date" label="From" />
+            <Field id="in-leave" name="leave" type="date" label="To" />
+          </div>
+        </fieldset>
+        <Field id="in-concern" name="concern" label="What do you need help with?" options={concerns} />
+        <ChipGroup
+          name="contact_time"
+          legend="When to reach you (your time)"
+          options={[
+            { value: 'any', label: 'Any time' },
+            { value: 'morning', label: 'Morning' },
+            { value: 'afternoon', label: 'Afternoon' },
+            { value: 'evening', label: 'Evening' },
+          ]}
+        />
+        <PrivacyNotice
+          collect="your name, WhatsApp number, time zone, travel dates, the concern you pick and when to contact you."
+          why="to plan your appointments and contact you about them."
+          extra={[{ term: 'Who sees it', text: 'our front desk and the dentist.' }]}
+          keep="requests that don't lead to an appointment are deleted after 90 days."
+        />
+        <ConsentFields idPrefix="in" consentText={`I agree to ${site.name} using these details to plan my appointments.`} />
+        <button
+          type="submit"
+          class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-cta-border bg-cta px-5 py-2 text-btn font-semibold text-ink hover:bg-cta-hover sm:w-auto"
+        >
+          <Icon name="calendar" size={20} />
+          Request appointment
+        </button>
+        <p class="text-sm text-copy">
+          Prefer to talk? Call <a href={`tel:${site.phone.tel}`} class="whitespace-nowrap underline">{site.phone.display}</a> ·
+          <a href={waLink(waMessage)} class="underline">WhatsApp us</a>
+        </p>
+      </form>
+    </Container>
+  </section>
+</BaseLayout>
+
+<script>
+  import { initValidation } from '../../components/features/forms/validate';
+  import { addDays, clinicInstant, clinicToday, weekday } from '../../lib/scheduling';
+
+  document.querySelectorAll<HTMLFormElement>('form[data-v3-form]').forEach((f) => initValidation(f));
+
+  // Clinic time now, kept fresh.
+  const nowEl = document.querySelector<HTMLElement>('[data-clinic-now]');
+  const clinicFmt = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', hour: 'numeric', minute: '2-digit' });
+  const tick = () => nowEl && (nowEl.textContent = `${clinicFmt.format(new Date())} (IST)`);
+  tick();
+  setInterval(tick, 30_000);
+
+  // Hours table in the chosen time zone, using the real dates of the coming week (handles daylight saving).
+  const viewField = document.getElementById('tz-view')?.closest('[data-tz-field]');
+  const rows = [...document.querySelectorAll<HTMLTableRowElement>('[data-hours-row]')];
+  function render(tz: string) {
+    const today = clinicToday();
+    const dayFmt = new Intl.DateTimeFormat('en-IN', { timeZone: tz, weekday: 'short' });
+    const timeFmt = new Intl.DateTimeFormat('en-IN', { timeZone: tz, hour: 'numeric', minute: '2-digit' });
+    for (const row of rows) {
+      const cell = row.querySelector<HTMLElement>('[data-local]')!;
+      const intervals = JSON.parse(row.dataset.intervals ?? '[]') as [string, string][];
+      if (!intervals.length) {
+        cell.textContent = 'Closed';
+        continue;
+      }
+      // Next date (from today, clinic time) that falls on this weekday.
+      let date = today;
+      for (let i = 0; i < 7 && weekday(date) !== Number(row.dataset.day); i++) date = addDays(date, 1);
+      const clinicDay = dayFmt.format(clinicInstant(date, '12:00'));
+      cell.textContent = intervals
+        .map(([o, c]) => {
+          const start = clinicInstant(date, o);
+          const end = clinicInstant(date, c);
+          const [sDay, eDay] = [dayFmt.format(start), dayFmt.format(end)];
+          // Name the day whenever it differs from the clinic day, and on both ends when the interval crosses midnight.
+          if (sDay !== eDay) return `${sDay} ${timeFmt.format(start)} – ${eDay} ${timeFmt.format(end)}`;
+          return `${sDay === clinicDay ? '' : `${sDay} `}${timeFmt.format(start)} – ${timeFmt.format(end)}`;
+        })
+        .join(', ');
+    }
+  }
+  viewField?.addEventListener('tz-change', (e) => render((e as CustomEvent<string>).detail));
+  const initial = viewField?.querySelector<HTMLSelectElement>('select')?.value;
+  if (initial) render(initial);
+</script>

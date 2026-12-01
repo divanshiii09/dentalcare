@@ -1,0 +1,224 @@
+---
+/**
+ * Factual fee-range calculator (flag `costEstimator`). Rendered only through ../CostEstimator.astro.
+ *
+ * It adds up the published fee ranges for the treatments a patient ticks. Rules it follows:
+ * - Ranges only, from the same data as the Fees page; never a single "price", never per-month EMI figures.
+ * - The standing line "Final cost after examination; you get a written estimate before treatment starts."
+ * - No promotional framing (no savings, no "free", no urgency) and nothing is stored or sent:
+ *   the selection never leaves the browser, and the WhatsApp link carries no treatment names.
+ * - The consultation fee is not repeated here (single source: the top of the fee table).
+ */
+import Button from '../../ui/Button.astro';
+import Icon from '../../ui/Icon.astro';
+import { featureSettings } from '../../../config/features';
+import { localizePath, useTranslations, type Lang } from '../../../i18n/ui';
+import { waLink, waMessages } from '../../../lib/whatsapp';
+import { featureStrings, featureT } from '../i18n';
+import { formatInr, formatRange, getEstimatorItems } from './data';
+
+interface Props {
+  lang: Lang;
+  headingTag?: 'h2' | 'h3';
+}
+
+const { lang, headingTag: Heading = 'h2' } = Astro.props;
+const t = featureT(lang);
+const ui = useTranslations(lang);
+const { items, sample } = await getEstimatorItems(lang);
+const max = featureSettings.costEstimator.maxQuantity;
+const qtyLabel = {
+  teeth: t('est.qty.teeth'),
+  implants: t('est.qty.implants'),
+  arches: t('est.qty.arches'),
+  visits: t('est.qty.visits'),
+  units: t('est.qty.units'),
+} as const;
+const config = { lang, strings: featureStrings(lang, 'est.') };
+---
+
+<section
+  data-feature="costEstimator"
+  data-estimator
+  data-config={JSON.stringify(config)}
+  aria-labelledby="estimator-heading"
+  class="rounded-lg border border-line bg-white p-4 md:p-6"
+>
+  <Heading id="estimator-heading">{t('est.heading')}</Heading>
+  <p class="mt-2 max-w-measure">{t('est.intro')}</p>
+  {sample && <p class="mt-3 rounded-lg border border-line-strong bg-mist px-3 py-2 text-sm text-ink" data-sample-note>{t('est.sample')}</p>}
+  <noscript><p class="mt-3 text-sm text-copy">{t('est.noscript')}</p></noscript>
+
+  <form data-est-form class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]" novalidate>
+    <fieldset class="min-w-0">
+      <legend class="sr-only">{t('est.listLabel')}</legend>
+      <ul class="divide-y divide-line border-y border-line">
+        {
+          items.map((item) => {
+            const range = item.to === null ? t('est.from', { amount: formatInr(item.from, lang) }) : formatRange(item.from, item.to, lang);
+            const max2 = item.quantity === 'arches' ? 2 : max;
+            return (
+              <li class="py-2" data-row={item.id}>
+                <label class="flex min-h-12 cursor-pointer items-start gap-3 py-1">
+                  <input
+                    type="checkbox"
+                    name="treatment"
+                    value={item.id}
+                    data-from={item.from}
+                    data-to={item.to ?? ''}
+                    data-title={item.title}
+                    class="mt-1 size-6 shrink-0 cursor-pointer accent-brand"
+                  />
+                  <span class="min-w-0">
+                    <span class="block font-semibold text-ink">{item.title}</span>
+                    <span class="block text-sm text-copy tabular-nums">
+                      {range}
+                      {item.per && <> · {item.per}</>}
+                    </span>
+                    {item.includes && <span class="block text-sm text-copy">{item.includes}</span>}
+                  </span>
+                </label>
+                {item.quantity && (
+                  <div class="mt-1 mb-2 ml-9 flex flex-wrap items-center gap-x-4 gap-y-2" data-qty hidden>
+                    <label for={`qty-${item.id}`} class="text-sm font-semibold text-ink">
+                      {qtyLabel[item.quantity]}
+                    </label>
+                    <div class="flex items-stretch">
+                      <button
+                        type="button"
+                        data-step="-1"
+                        aria-label={t('est.less')}
+                        aria-controls={`qty-${item.id}`}
+                        class="flex size-12 items-center justify-center rounded-l-lg border border-line-strong bg-white text-h3 font-semibold text-ink hover:bg-mist"
+                      >
+                        −
+                      </button>
+                      <input
+                        id={`qty-${item.id}`}
+                        type="number"
+                        inputmode="numeric"
+                        min="1"
+                        max={max2}
+                        value="1"
+                        data-qty-input
+                        class="h-12 w-16 border-y border-line-strong bg-white text-center text-base font-semibold text-ink tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                      />
+                      <button
+                        type="button"
+                        data-step="1"
+                        aria-label={t('est.more')}
+                        aria-controls={`qty-${item.id}`}
+                        class="flex size-12 items-center justify-center rounded-r-lg border border-line-strong bg-white text-h3 font-semibold text-ink hover:bg-mist"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })
+        }
+      </ul>
+    </fieldset>
+
+    <div class="rounded-lg border border-line bg-mist p-4 lg:sticky lg:top-24">
+      <p class="font-semibold text-ink" id="estimator-result-label">{t('est.resultHeading')}</p>
+      <output
+        aria-labelledby="estimator-result-label"
+        aria-live="polite"
+        data-total
+        class="mt-1 block text-h3 font-bold text-ink tabular-nums md:text-h3-lg"
+      >
+        {t('est.nothing')}
+      </output>
+      <ul data-lines class="mt-3 space-y-1 text-sm text-copy tabular-nums" />
+      <p class="mt-4 text-sm text-copy">{t('est.consultation')}</p>
+      <p class="mt-3 flex gap-2 font-semibold text-ink">
+        <Icon name="check" size={20} class="mt-1 text-brand" />
+        <span>{t('est.finalCost')}</span>
+      </p>
+      <p class="mt-3 text-sm text-copy">{t('est.changes')}</p>
+      <div class="mt-4 flex flex-col gap-2">
+        <Button href={localizePath('/book/', lang)} variant="cta" block>{ui('cta.book')}</Button>
+        <Button href={waLink(waMessages[lang].fees())} variant="outline" block>
+          <Icon name="message" size={20} class="text-whatsapp" />
+          {t('est.ask')}
+        </Button>
+        <button
+          type="reset"
+          class="min-h-12 rounded-lg border border-line-strong bg-white px-4 text-btn font-semibold text-ink hover:border-brand"
+        >
+          {t('est.reset')}
+        </button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<script>
+  import type { Lang } from '../../../i18n/ui';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-estimator]')) {
+    const cfg = JSON.parse(root.dataset.config ?? '{}') as { lang: Lang; strings: Record<string, string> };
+    const t = (key: string, vars?: Record<string, string>) => {
+      let s = cfg.strings[`est.${key}`] ?? key;
+      if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, v);
+      return s;
+    };
+    const inr = new Intl.NumberFormat(cfg.lang === 'hi' ? 'hi-IN' : 'en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+    const range = (from: number, to: number | null) =>
+      to === null ? t('orMore', { amount: inr.format(from) }) : from === to ? inr.format(from) : `${inr.format(from)} – ${inr.format(to)}`;
+
+    const form = root.querySelector<HTMLFormElement>('[data-est-form]')!;
+    const total = root.querySelector<HTMLOutputElement>('[data-total]')!;
+    const lines = root.querySelector<HTMLUListElement>('[data-lines]')!;
+
+    const clamp = (input: HTMLInputElement) => {
+      const max = Number(input.max) || 8;
+      const n = Math.round(Number(input.value));
+      input.value = String(Number.isFinite(n) ? Math.min(Math.max(n, 1), max) : 1);
+      return Number(input.value);
+    };
+
+    function update() {
+      let from = 0;
+      let to: number | null = 0;
+      const picked: string[] = [];
+      lines.replaceChildren();
+      for (const box of form.querySelectorAll<HTMLInputElement>('input[name="treatment"]')) {
+        const row = box.closest('li')!;
+        const qtyWrap = row.querySelector<HTMLElement>('[data-qty]');
+        if (qtyWrap) qtyWrap.hidden = !box.checked;
+        if (!box.checked) continue;
+        const qtyInput = row.querySelector<HTMLInputElement>('[data-qty-input]');
+        const qty = qtyInput ? clamp(qtyInput) : 1;
+        const f = Number(box.dataset.from) * qty;
+        const tRaw = box.dataset.to ? Number(box.dataset.to) * qty : null;
+        from += f;
+        to = to === null || tRaw === null ? null : to + tRaw;
+        picked.push(box.value);
+        const li = document.createElement('li');
+        li.textContent = `${box.dataset.title}${qty > 1 ? ` × ${qty}` : ''}: ${range(f, tRaw)}`;
+        lines.append(li);
+      }
+      total.textContent = picked.length ? range(from, to) : t('nothing');
+    }
+
+    form.addEventListener('change', update);
+    form.addEventListener('input', (e) => {
+      if ((e.target as HTMLElement).matches('[data-qty-input]')) update();
+    });
+    form.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-step]');
+      if (!btn) return;
+      const input = btn.parentElement!.querySelector<HTMLInputElement>('[data-qty-input]')!;
+      input.value = String(Number(input.value) + Number(btn.dataset.step));
+      clamp(input);
+      update();
+    });
+    form.addEventListener('reset', () => setTimeout(update));
+    form.addEventListener('submit', (e) => e.preventDefault());
+    update();
+  }
+</script>

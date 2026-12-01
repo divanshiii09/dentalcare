@@ -1,0 +1,17 @@
+---
+/**
+ * Flag gate for the real-time slot picker (flag `slotPicker`). Renders nothing — not even its
+ * script — when the flag is off, so V1 can place it unconditionally:
+ *
+ *   <SlotPicker lang={lang} />
+ *   <div data-slot-fallback class:list={[features.slotPicker && 'hidden']}>…preferred day / time chips…</div>
+ *
+ * Props and behaviour: see ./slot-picker/SlotPickerWidget.astro.
+ */
+import { features } from '../../config/features';
+import SlotPickerWidget from './slot-picker/SlotPickerWidget.astro';
+
+type Props = import('astro/types').ComponentProps<typeof SlotPickerWidget>;
+---
+
+{features.slotPicker && <SlotPickerWidget {...(Astro.props as Props)} />}

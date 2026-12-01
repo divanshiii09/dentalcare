@@ -1,0 +1,20 @@
+---
+/**
+ * Flag gate for analytics (flag `analytics`). Renders nothing — not even its script — when the flag
+ * is off or the page is in `featureSettings.analytics.excludePaths`. V1 places it once in
+ * BaseLayout, just before </body>:
+ *
+ *   <Analytics />
+ *
+ * What it does: src/lib/analytics/client.ts. What it may send: src/lib/analytics/events.ts.
+ */
+import { features, featureSettings } from '../../config/features';
+import { getLangFromUrl, stripLang } from '../../i18n/ui';
+import AnalyticsBeacon from './analytics/AnalyticsBeacon.astro';
+
+const path = stripLang(Astro.url.pathname);
+const excluded = (featureSettings.analytics.excludePaths as readonly string[]).some((p) => path.startsWith(p));
+const lang = getLangFromUrl(Astro.url);
+---
+
+{features.analytics && !excluded && <AnalyticsBeacon lang={lang} />}

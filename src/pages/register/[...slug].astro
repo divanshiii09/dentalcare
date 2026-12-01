@@ -1,0 +1,442 @@
+---
+/**
+ * /register/ — secure pre-visit registration form DESIGN (flag `preVisitForm`).
+ * Only generated when the flag is on; always noindex; analytics never loads here.
+ *
+ * DPDP-grade flow (full requirements in docs/v3/pre-visit-data-flow.md):
+ * notice before any question · minimal fields · structured health questions (no free text) ·
+ * one required unticked consent + separate optional reminders · parent/guardian consent for under-18s ·
+ * review step before sending · nothing stored in the browser · auto-clear after 15 idle minutes.
+ *
+ * While `featureSettings.preVisitForm.endpoint` is null the form NEVER sends: it validates and shows
+ * the review screen only, with a visible "preview" notice, and uses method="dialog" so that even
+ * without JavaScript the browser has nowhere to send the answers.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Container from '../../components/ui/Container.astro';
+import Icon from '../../components/ui/Icon.astro';
+import Field from '../../components/features/forms/Field.astro';
+import PrivacyNotice from '../../components/features/forms/PrivacyNotice.astro';
+import ConsentFields from '../../components/features/forms/ConsentFields.astro';
+import * as c from '../../components/features/forms/styles';
+import { features, featureSettings } from '../../config/features';
+import { site } from '../../config/site';
+
+export function getStaticPaths() {
+  return features.preVisitForm ? [{ params: { slug: undefined } }] : [];
+}
+
+const { endpoint, retention } = featureSettings.preVisitForm;
+const live = endpoint !== null;
+const yesNo = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'No' },
+  { value: 'not-sure', label: 'Not sure' },
+];
+const questions = [
+  { name: 'diabetes', text: 'Do you have diabetes?' },
+  { name: 'heart', text: 'Do you have a heart condition, high blood pressure or a pacemaker?' },
+  { name: 'blood_thinners', text: 'Do you take blood-thinning medicines, for example aspirin, clopidogrel or warfarin?' },
+  { name: 'bleeding', text: 'Do you bleed for a long time after a cut, or have a bleeding disorder?' },
+  { name: 'allergy', text: 'Are you allergic to any medicine, local anaesthetic or latex?', allergy: true },
+  { name: 'bone_medicine', text: 'Do you take, or have you taken, medicines for bone thinning (osteoporosis)?' },
+  { name: 'asthma', text: 'Do you have asthma or breathing problems?' },
+  { name: 'epilepsy', text: 'Do you have epilepsy or fits?' },
+  { name: 'pregnant', text: 'Are you pregnant, or could you be?', options: [...yesNo, { value: 'prefer-not', label: 'Prefer not to say' }] },
+  { name: 'tobacco', text: 'Do you smoke or use chewing tobacco (gutka, khaini)?', options: [...yesNo.slice(0, 2), { value: 'prefer-not', label: 'Prefer not to say' }] },
+];
+const allergies = [
+  { value: 'antibiotics', label: 'Penicillin or other antibiotics' },
+  { value: 'anaesthetic', label: 'Local anaesthetic' },
+  { value: 'painkillers', label: 'Painkillers, for example ibuprofen' },
+  { value: 'latex', label: 'Latex' },
+  { value: 'other', label: 'Something else (we’ll ask at your visit)' },
+];
+---
+
+<BaseLayout
+  title={`Registration form before your visit · ${site.name}`}
+  description={`Fill in your details and health questions before your appointment at ${site.name}.`}
+  noindex
+>
+  <Fragment slot="head">
+    <meta name="referrer" content="no-referrer" />
+  </Fragment>
+
+  <section class="py-12 md:py-20" data-feature="preVisitForm">
+    <Container class="max-w-3xl">
+      {
+        !live && (
+          <p class="mb-8 flex items-start gap-2 rounded-lg border border-line-strong bg-mist p-4 text-ink" role="note" data-preview-note>
+            <Icon name="alert" size={22} class="mt-0.5 text-brand" />
+            <span>
+              <strong>Design preview.</strong> This form is not switched on yet: nothing you type is sent or saved.
+            </span>
+          </p>
+        )
+      }
+      <h1>Registration form before your visit</h1>
+      <p class="mt-4">
+        Filling this in before your appointment saves time at the front desk and helps the dentist treat you safely. It
+        takes about 3 minutes. It’s optional: you can fill in the same form at the clinic.
+      </p>
+
+      <div class="mt-8">
+        <PrivacyNotice
+          heading="Before you start: how we use this form"
+          headingTag="h2"
+          collect="the patient's name, date of birth and mobile number, a parent's or guardian's name for children, an emergency contact if you give one, and your answers to the health questions."
+          why="so the dentist can treat you safely (for example, choose a suitable anaesthetic and check bleeding risks) and so we can contact you about your appointment. Never for marketing."
+          extra={[
+            { term: 'Who sees it', text: 'only the dentist treating you and our front desk.' },
+            { term: 'Where it is kept', text: 'in the clinic’s patient records system, in India. It is not shared with anyone else.' },
+            { term: 'Your rights', text: 'you can ask to see, correct or delete your information (where the law allows), and name someone to act for you.' },
+          ]}
+          keep={`as part of your dental record, for ${retention.replace(/[[\]]/g, '')}. If you don't send the form, nothing is kept.`}
+        />
+      </div>
+
+      <form
+        class="mt-10 space-y-12"
+        method={live ? 'post' : 'dialog'}
+        action={endpoint ?? undefined}
+        autocomplete="off"
+        data-register-form
+        data-live={live ? 'true' : 'false'}
+        data-track-form="register"
+      >
+        <div class="hidden" aria-hidden="true">
+          <label>Leave this empty <input type="text" name="company" tabindex="-1" autocomplete="off" /></label>
+        </div>
+
+        <section aria-labelledby="reg-about" class="space-y-6" data-step="form">
+          <h2 id="reg-about">1. About the patient</h2>
+          <Field id="reg-name" name="patient_name" label="Patient’s full name" required autocomplete="name" error="Enter the patient’s full name." />
+
+          <div data-field data-dob>
+            <fieldset class={c.fieldset} aria-describedby="reg-dob-hint reg-dob-error">
+              <legend class={c.legend}>Patient’s date of birth <span class={c.req}>(required)</span></legend>
+              <p id="reg-dob-hint" class={c.hint}>For example 27 3 1985</p>
+              <p id="reg-dob-error" class={c.error} data-error hidden></p>
+              <div class="flex flex-wrap gap-3">
+                <div>
+                  <label for="reg-dob-day" class="block text-sm font-semibold text-ink">Day</label>
+                  <input id="reg-dob-day" name="dob_day" inputmode="numeric" maxlength="2" autocomplete="bday-day" class={`${c.control} w-16`} data-dob-part />
+                </div>
+                <div>
+                  <label for="reg-dob-month" class="block text-sm font-semibold text-ink">Month</label>
+                  <input id="reg-dob-month" name="dob_month" inputmode="numeric" maxlength="2" autocomplete="bday-month" class={`${c.control} w-16`} data-dob-part />
+                </div>
+                <div>
+                  <label for="reg-dob-year" class="block text-sm font-semibold text-ink">Year</label>
+                  <input id="reg-dob-year" name="dob_year" inputmode="numeric" maxlength="4" autocomplete="bday-year" class={`${c.control} w-24`} data-dob-part />
+                </div>
+              </div>
+            </fieldset>
+          </div>
+
+          <Field
+            id="reg-phone"
+            name="phone"
+            type="tel"
+            label="Mobile number"
+            required
+            rule="phone-intl"
+            autocomplete="tel"
+            inputmode="tel"
+            hint="The number your appointment was booked with."
+            error="Enter the mobile number."
+          />
+
+          <div class="space-y-6 rounded-lg border border-line-strong p-4" data-guardian hidden>
+            <p class="font-semibold text-ink">The patient is under 18, so a parent or guardian needs to fill in and agree to this form.</p>
+            <Field id="reg-guardian" name="guardian_name" label="Parent’s or guardian’s full name" required autocomplete="off" error="Enter the parent’s or guardian’s name." />
+            <Field
+              id="reg-guardian-rel"
+              name="guardian_relationship"
+              label="Relationship to the patient"
+              required
+              error="Choose your relationship to the patient."
+              options={[
+                { value: '', label: 'Choose one' },
+                { value: 'mother', label: 'Mother' },
+                { value: 'father', label: 'Father' },
+                { value: 'guardian', label: 'Legal guardian' },
+              ]}
+            />
+            <div data-field>
+              <p id="reg-guardian-consent-error" class={c.error} data-error hidden></p>
+              <label class={c.checkRow}>
+                <input
+                  type="checkbox"
+                  name="guardian_consent"
+                  value="yes"
+                  class={c.checkbox}
+                  data-rule="checked"
+                  data-msg="Tick the box to confirm you are the parent or guardian."
+                  aria-describedby="reg-guardian-consent-error"
+                />
+                <span class="text-ink">
+                  I am this child’s parent or lawful guardian. I agree to this form being used for their treatment. I will
+                  show proof at the clinic if asked. <span class={c.req}>(required)</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <fieldset class="space-y-4">
+            <legend class={c.legend}>Emergency contact <span class={c.req}>(optional)</span></legend>
+            <p class={c.hint}>Someone we can call if you feel unwell during treatment.</p>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <Field id="reg-ec-name" name="emergency_name" label="Name" autocomplete="off" />
+              <Field id="reg-ec-phone" name="emergency_phone" type="tel" label="Phone" rule="phone-intl" inputmode="tel" autocomplete="off" />
+            </div>
+          </fieldset>
+        </section>
+
+        <section aria-labelledby="reg-health" class="space-y-6" data-step="form">
+          <div>
+            <h2 id="reg-health">2. Health questions</h2>
+            <p class="mt-2">
+              Answer what you know. “Not sure” is fine, and you can leave a question out: the dentist will go through these
+              with you at the visit. Please don’t add other medical details here.
+            </p>
+          </div>
+          {
+            questions.map((q) => (
+              <fieldset class="space-y-2 border-t border-line pt-5" data-question={q.name}>
+                <legend class="float-left w-full font-semibold text-ink">
+                  {q.text} <span class={c.req}>(optional)</span>
+                </legend>
+                <div class="clear-both flex flex-wrap gap-2 pt-2">
+                  {(q.options ?? yesNo).map((o) => (
+                    <label class={c.chip}>
+                      <input type="radio" class="peer sr-only" name={q.name} value={o.value} />
+                      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="hidden shrink-0 text-brand peer-checked:block">
+                        <path d="M20 6 9 17l-5-5" />
+                      </svg>
+                      {o.label}
+                    </label>
+                  ))}
+                </div>
+                {q.allergy && (
+                  <fieldset class="mt-3 rounded-lg bg-mist p-4" data-allergy-detail hidden>
+                    <legend class="float-left w-full text-sm font-semibold text-ink">Allergic to (tick all that apply)</legend>
+                    <div class="clear-both pt-1">
+                      {allergies.map((a) => (
+                        <label class={c.checkRow}>
+                          <input type="checkbox" name="allergy_to" value={a.value} class={c.checkbox} />
+                          <span class="text-ink">{a.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+              </fieldset>
+            ))
+          }
+        </section>
+
+        <section aria-labelledby="reg-consent" class="space-y-6" data-step="form">
+          <h2 id="reg-consent">3. Your consent</h2>
+          <ConsentFields
+            idPrefix="reg"
+            consentText={`I agree to ${site.name} using this information to prepare for and provide my dental treatment, as described in the notice above.`}
+          />
+          <div class="flex flex-col gap-3 sm:flex-row">
+            <button
+              type="submit"
+              class="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-brand bg-brand px-5 py-2 text-btn font-semibold text-white hover:bg-brand-hover"
+            >
+              Review my answers
+              <Icon name="chevronRight" size={20} />
+            </button>
+            <button
+              type="button"
+              data-clear-form
+              class="inline-flex min-h-12 items-center justify-center rounded-lg border border-line-strong bg-white px-5 py-2 text-btn font-semibold text-ink hover:border-brand"
+            >
+              Clear the form
+            </button>
+          </div>
+          <p class="text-sm text-copy" data-cleared-note role="status"></p>
+        </section>
+
+        <section aria-labelledby="reg-review" class="space-y-6" data-step="review" hidden>
+          <h2 id="reg-review" tabindex="-1">Check your answers</h2>
+          <dl class="divide-y divide-line rounded-lg border border-line" data-summary></dl>
+          <div class="flex flex-col gap-3 sm:flex-row">
+            <button
+              type="button"
+              data-send
+              disabled={!live}
+              class="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-brand bg-brand px-5 py-2 text-btn font-semibold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:border-line-strong disabled:bg-mist disabled:text-copy"
+            >
+              <Icon name="shield" size={20} />
+              Send securely
+            </button>
+            <button
+              type="button"
+              data-edit
+              class="inline-flex min-h-12 items-center justify-center rounded-lg border border-brand bg-white px-5 py-2 text-btn font-semibold text-brand hover:bg-brand-tint"
+            >
+              Change my answers
+            </button>
+          </div>
+          {!live && <p class="text-sm text-copy">Sending is switched off in this preview. Nothing has been sent or saved.</p>}
+        </section>
+      </form>
+    </Container>
+  </section>
+</BaseLayout>
+
+<script>
+  import { initValidation, showError } from '../../components/features/forms/validate';
+
+  const IDLE_MS = 15 * 60 * 1000;
+  const form = document.querySelector<HTMLFormElement>('[data-register-form]');
+
+  if (form) {
+    const live = form.dataset.live === 'true';
+    const guardian = form.querySelector<HTMLElement>('[data-guardian]')!;
+    const dobField = form.querySelector<HTMLElement>('[data-dob]')!;
+    const dobParts = [...form.querySelectorAll<HTMLInputElement>('[data-dob-part]')];
+    const allergyDetail = form.querySelector<HTMLElement>('[data-allergy-detail]');
+    const formSteps = [...form.querySelectorAll<HTMLElement>('[data-step="form"]')];
+    const review = form.querySelector<HTMLElement>('[data-step="review"]')!;
+    const summary = form.querySelector<HTMLElement>('[data-summary]')!;
+    const clearedNote = form.querySelector<HTMLElement>('[data-cleared-note]')!;
+    let confirmed = false;
+
+    /** Age in whole years on today's date in clinic time, or null if the date is not valid. */
+    function age(): number | null {
+      const [d, m, y] = dobParts.map((p) => Number(p.value.trim()));
+      if (!d || !m || !y || y < 1900) return null;
+      const dob = new Date(Date.UTC(y, m - 1, d));
+      if (dob.getUTCDate() !== d || dob.getUTCMonth() !== m - 1) return null;
+      const today = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()) + 'T00:00:00Z');
+      if (dob > today) return null;
+      let a = today.getUTCFullYear() - y;
+      if (today.getUTCMonth() < m - 1 || (today.getUTCMonth() === m - 1 && today.getUTCDate() < d)) a--;
+      return a;
+    }
+
+    function syncGuardian() {
+      const a = age();
+      const minor = a !== null && a < 18;
+      guardian.hidden = !minor;
+      guardian.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select').forEach((el) => (el.required = minor));
+    }
+
+    function checkDob(): HTMLInputElement | null {
+      const box = dobField.querySelector<HTMLElement>('[data-error]')!;
+      const empty = dobParts.every((p) => !p.value.trim());
+      const msg = empty ? 'Enter the patient’s date of birth.' : age() === null ? 'Enter a real date of birth, for example 27 3 1985.' : null;
+      dobParts.forEach((p) => p.setAttribute('aria-invalid', msg ? 'true' : 'false'));
+      box.hidden = !msg;
+      box.textContent = msg ?? '';
+      return msg ? dobParts.find((p) => !p.value.trim()) ?? dobParts[0] : null;
+    }
+
+    const labelOf = (name: string) => {
+      const el = form.querySelector(`[name="${name}"]`);
+      if (!el) return name;
+      const q = el.closest('fieldset[data-question]')?.querySelector('legend');
+      if (q) return q.firstChild?.textContent?.trim() ?? name;
+      const id = el.id && form.querySelector(`label[for="${el.id}"]`);
+      return id ? (id.firstChild?.textContent?.trim() ?? name) : name;
+    };
+    const textOf = (name: string) => {
+      const checked = [...form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`)];
+      if (checked.length) return checked.map((i) => i.closest('label')?.textContent?.trim() ?? i.value).join(', ');
+      const el = form.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`);
+      if (el instanceof HTMLSelectElement) return el.value ? el.selectedOptions[0].text : '';
+      return el && el.type !== 'radio' && el.type !== 'checkbox' ? el.value.trim() : '';
+    };
+
+    function buildSummary() {
+      const rows: [string, string][] = [
+        ['Patient’s full name', textOf('patient_name')],
+        ['Date of birth', dobParts.map((p) => p.value.trim()).join(' / ')],
+        ['Mobile number', textOf('phone')],
+      ];
+      if (!guardian.hidden) rows.push(['Parent or guardian', `${textOf('guardian_name')} (${textOf('guardian_relationship')})`]);
+      if (textOf('emergency_name') || textOf('emergency_phone')) rows.push(['Emergency contact', `${textOf('emergency_name')} ${textOf('emergency_phone')}`.trim()]);
+      form.querySelectorAll<HTMLFieldSetElement>('fieldset[data-question]').forEach((fs) => {
+        const name = fs.dataset.question!;
+        let answer = textOf(name) || 'Not answered: the dentist will ask at your visit';
+        if (name === 'allergy' && allergyDetail && !allergyDetail.hidden && textOf('allergy_to')) answer += ` (${textOf('allergy_to')})`;
+        rows.push([labelOf(name), answer]);
+      });
+      rows.push(['Check-up reminders', form.querySelector<HTMLInputElement>('input[name="reminders"]')?.checked ? 'Yes' : 'No']);
+      summary.replaceChildren(
+        ...rows.map(([k, v]) => {
+          const div = document.createElement('div');
+          div.className = 'grid gap-1 px-4 py-3 sm:grid-cols-[16rem_1fr]';
+          const dt = document.createElement('dt');
+          dt.className = 'font-semibold text-ink';
+          dt.textContent = k;
+          const dd = document.createElement('dd');
+          dd.textContent = v;
+          div.append(dt, dd);
+          return div;
+        }),
+      );
+    }
+
+    function showStep(step: 'form' | 'review') {
+      formSteps.forEach((s) => (s.hidden = step !== 'form'));
+      review.hidden = step !== 'review';
+      if (step === 'review') review.querySelector<HTMLElement>('h2')!.focus();
+    }
+
+    function clearAll(message: string) {
+      form!.reset();
+      confirmed = false;
+      summary.replaceChildren();
+      syncGuardian();
+      if (allergyDetail) allergyDetail.hidden = true;
+      form!.querySelectorAll<HTMLInputElement>('[aria-invalid="true"]').forEach((el) => showError(el, null));
+      dobField.querySelector<HTMLElement>('[data-error]')!.hidden = true;
+      showStep('form');
+      clearedNote.textContent = message;
+    }
+
+    initValidation(form, {
+      extra: checkDob,
+      onValid: () => {
+        if (confirmed && live) return false; // let the browser send it
+        buildSummary();
+        showStep('review');
+        return true;
+      },
+    });
+
+    dobParts.forEach((p) => p.addEventListener('input', syncGuardian));
+    form.addEventListener('change', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.name === 'allergy' && allergyDetail) allergyDetail.hidden = t.value !== 'yes';
+    });
+    form.querySelector('[data-edit]')!.addEventListener('click', () => {
+      showStep('form');
+      form.querySelector<HTMLInputElement>('#reg-name')?.focus();
+    });
+    form.querySelector('[data-send]')!.addEventListener('click', () => {
+      if (!live) return;
+      confirmed = true;
+      form.requestSubmit();
+    });
+    form.querySelector('[data-clear-form]')!.addEventListener('click', () => clearAll('The form has been cleared.'));
+
+    // Shared phones: clear everything after 15 minutes without any typing or tapping.
+    let idle = setTimeout(() => clearAll('We cleared the form because it wasn’t used for 15 minutes.'), IDLE_MS);
+    for (const type of ['input', 'change', 'pointerdown', 'keydown']) {
+      form.addEventListener(type, () => {
+        clearTimeout(idle);
+        idle = setTimeout(() => clearAll('We cleared the form because it wasn’t used for 15 minutes.'), IDLE_MS);
+      });
+    }
+    // Don't let the browser restore answers from its back/forward cache.
+    window.addEventListener('pagehide', () => form.reset());
+  }
+</script>

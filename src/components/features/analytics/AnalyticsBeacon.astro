@@ -1,0 +1,28 @@
+---
+/** Rendered only through ../Analytics.astro, which checks the flag and excluded pages. */
+import { featureSettings } from '../../../config/features';
+import { site } from '../../../config/site';
+import type { Lang } from '../../../i18n/ui';
+import type { AnalyticsConfig } from '../../../lib/analytics/client';
+
+interface Props {
+  lang: Lang;
+}
+
+const config: AnalyticsConfig = {
+  endpoint: featureSettings.analytics.eventEndpoint,
+  cfBeaconToken: featureSettings.analytics.cfBeaconToken,
+  emergencyTel: site.emergencyPhone.tel.replace(/\D/g, ''),
+  phoneTel: site.phone.tel.replace(/\D/g, ''),
+  lang: Astro.props.lang,
+};
+---
+
+<template data-feature="analytics" data-analytics-config={JSON.stringify(config)}></template>
+
+<script>
+  import { startAnalytics, type AnalyticsConfig } from '../../../lib/analytics/client';
+
+  const el = document.querySelector<HTMLElement>('[data-analytics-config]');
+  if (el) startAnalytics(JSON.parse(el.dataset.analyticsConfig ?? '{}') as AnalyticsConfig);
+</script>

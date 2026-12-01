@@ -1,0 +1,74 @@
+---
+/**
+ * Time-zone select. Works without JavaScript (curated list); with JavaScript it preselects the
+ * device's zone (nothing is sent until the form is submitted) and shows the local time next to it.
+ */
+import * as c from './styles';
+import { commonTimeZones } from './timezones';
+
+interface Props {
+  id: string;
+  label?: string;
+  hint?: string;
+  required?: boolean;
+}
+
+const {
+  id,
+  label = 'Your time zone',
+  hint = 'So we suggest times that suit you. We fill this in from your phone’s setting; change it if it’s wrong.',
+  required = false,
+} = Astro.props;
+---
+
+<div data-field data-tz-field>
+  <label for={id} class={c.label}>
+    {label} <span class={c.req}>{required ? '(required)' : '(optional)'}</span>
+  </label>
+  <p id={`${id}-hint`} class={c.hint}>{hint}</p>
+  <p id={`${id}-error`} class={c.error} data-error hidden></p>
+  <select
+    id={id}
+    name="timezone"
+    class={c.select}
+    aria-describedby={`${id}-hint ${id}-now ${id}-error`}
+    data-tz-select
+    data-rule={required ? 'required' : undefined}
+    data-msg="Choose your time zone."
+    required={required}
+  >
+    {commonTimeZones.map((z) => <option value={z.value}>{z.label}</option>)}
+  </select>
+  <p id={`${id}-now`} class="mt-1 text-sm text-copy" data-tz-now aria-live="polite"></p>
+</div>
+
+<script>
+  for (const field of document.querySelectorAll<HTMLElement>('[data-tz-field]')) {
+    const select = field.querySelector<HTMLSelectElement>('[data-tz-select]')!;
+    const now = field.querySelector<HTMLElement>('[data-tz-now]')!;
+    let device = '';
+    try {
+      device = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+      // Some browsers still report legacy names.
+      device = ({ 'Asia/Calcutta': 'Asia/Kolkata', 'Asia/Katmandu': 'Asia/Kathmandu', 'Asia/Saigon': 'Asia/Ho_Chi_Minh' } as Record<string, string>)[device] ?? device;
+    } catch {
+      /* keep IST */
+    }
+    if (device && ![...select.options].some((o) => o.value === device)) {
+      const opt = new Option(`${device.replace(/_/g, ' ')} (this device)`, device);
+      select.prepend(opt);
+    }
+    if (device) select.value = device;
+    const show = () => {
+      try {
+        const time = new Intl.DateTimeFormat('en-IN', { timeZone: select.value, hour: 'numeric', minute: '2-digit', weekday: 'short' }).format(new Date());
+        now.textContent = `Time there now: ${time}`;
+      } catch {
+        now.textContent = '';
+      }
+      field.dispatchEvent(new CustomEvent('tz-change', { bubbles: true, detail: select.value }));
+    };
+    select.addEventListener('change', show);
+    show();
+  }
+</script>
