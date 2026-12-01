@@ -4,6 +4,13 @@
 
 What it does, in order: same-origin check → 8 KB body limit → honeypot + time-to-fill bot check (bots get a normal "ok" and nothing is sent) → rate limit per IP (5 per 10 minutes) → validation with the same rules as the browser (`src/lib/booking.ts`) → email to the front desk → JSON (`{ ok: true }`) for the enhanced form or a `303` to `/book/received/` for the no-JavaScript form. It never logs names, phone numbers or concerns, and stores nothing.
 
+With V3's `videoConsult` / `internationalPage` / `slotPicker` flags on, it also reads their fixed-list fields (`type`, `slot`, `slot_label`, `timezone`, `topic`, `arrive`, `leave`, `contact_time`; `src/lib/scheduling/request.ts`) and accepts a non-Indian mobile, in E.164, only for `type=video` / `type=international`. With those flags off it ignores those fields, exactly as before.
+
+V3 also adds two endpoints, each answering `404` while its flag is off:
+
+- `functions/api/slots.ts`: `GET /api/slots`, free times for the slot picker (flag `slotPicker`, `docs/v3/scheduling.md`).
+- `functions/api/event.ts`: `POST /api/event`, first-party tap counts (flag `analytics`; needs the `CLINIC_EVENTS` Analytics Engine binding in `wrangler.toml` when it goes live).
+
 ## Before launch (needs the user's go-ahead — outward-facing)
 
 1. **Pick the email delivery** (it is a DPDP "processor", so it goes in the privacy notice):

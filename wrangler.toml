@@ -16,3 +16,9 @@ MAIL_TO = "frontdesk@example.com"   # CLIENT: front-desk inbox
 
 # Delivery option B — an HTTPS email API: set MAIL_API_URL as a var and MAIL_API_KEY as a secret
 # (`wrangler pages secret put MAIL_API_KEY`). Never commit keys.
+
+# V3 analytics (flag `analytics`): tap counts from POST /api/event go to Workers Analytics Engine.
+# Uncomment when analytics goes live (needs the user's OK; nothing is created until then).
+# [[analytics_engine_datasets]]
+# binding = "CLINIC_EVENTS"
+# dataset = "clinic_events"

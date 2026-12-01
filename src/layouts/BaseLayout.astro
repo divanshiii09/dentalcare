@@ -11,6 +11,9 @@ import UtilityBar from '../components/layout/UtilityBar.astro';
 import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
 import StickyActionBar from '../components/layout/StickyActionBar.astro';
+// V3 cookieless analytics (flag `analytics`): renders nothing while off, and never on /register/. Placed on the
+// sticky bar's line so the page gets no extra whitespace while the flag is off.
+import Analytics from '../components/features/Analytics.astro';
 import { getLangFromUrl, localizePath, stripLang, useTranslations } from '../i18n/ui';
 
 interface Props {
@@ -73,6 +76,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <slot />
     </main>
     <Footer lang={lang} />
-    <StickyActionBar lang={lang} whatsappMessage={whatsappMessage} hideBook={isBookPage} callEmergency={callEmergency} />
+    <StickyActionBar lang={lang} whatsappMessage={whatsappMessage} hideBook={isBookPage} callEmergency={callEmergency} /><Analytics />
   </body>
 </html>
