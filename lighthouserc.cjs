@@ -60,14 +60,12 @@ const budgets = {
 /**
  * Known issues in files V3 doesn't own (progress.md → Integration requests). Until they are applied
  * these assertions only WARN; `LH_STRICT=1 npm run lighthouse` enforces them. Remove entries once fixed.
+ * Shape: { pages: '<URL regex>' or '.*', audits: ['cumulative-layout-shift', …], request: 'V3-n' }.
+ * Empty since 1 Dec 2026: V3-15 and V3-16 were applied on the V3 branch.
  */
 const strict = !!process.env.LH_STRICT;
-const KNOWN = [
-  // V3-15: the utility bar grows when the live open/closed status replaces "Clinic hours" (every page).
-  { pages: '.*', audits: ['cumulative-layout-shift', 'categories:performance'], request: 'V3-15' },
-  // V3-16: DentistCard <dl> structure lowers the accessibility score where the card appears.
-  { pages: '^https?://[^/]+/(hi/|dentists/)?$', audits: ['categories:accessibility'], request: 'V3-16' },
-];
+/** @type {{ pages: string, audits: string[], request: string }[]} */
+const KNOWN = [];
 /** Downgrade the site-wide known audits ('.*' entries) to "warn". */
 function known(assertions) {
   if (strict) return assertions;

@@ -14,15 +14,10 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
  * Matching violations are reported as warnings (test annotations + console) instead of failing,
  * so the suite still catches anything NEW. V3's own pages are never covered by this list.
  * Remove an entry once its request is applied; `A11Y_STRICT=1 npm run test:a11y` ignores the list.
+ * Empty since 1 Dec 2026: V3-10, 11, 16 and 17 were applied on the V3 branch.
  */
 const V3_PAGES = /^\/(video-consult|international|register|v3-preview)\//;
-const KNOWN: { rule: string; pages: RegExp; request: string; selector?: string }[] = [
-  { rule: 'color-contrast', pages: /^\/styleguide\/$/, selector: '.bg-line-strong', request: 'V3-11 (style guide swatch label)' },
-  { rule: 'link-in-text-block', pages: /^\//, request: 'V3-10 (underline links in global.css)' },
-  { rule: 'definition-list', pages: /^\/(hi\/)?(dentists\/)?$/, request: 'V3-16 (DentistCard <dl>)' },
-  { rule: 'dlitem', pages: /^\/(hi\/)?(dentists\/)?$/, request: 'V3-16 (DentistCard <dl>)' },
-  { rule: 'scrollable-region-focusable', pages: /^\/(hi\/)?treatments\/[^/]+\/$/, request: 'V3-17 (treatment tables, EN + HI template)' },
-];
+const KNOWN: { rule: string; pages: RegExp; request: string; selector?: string }[] = [];
 const strict = !!process.env.A11Y_STRICT;
 
 async function audit(page: Page) {

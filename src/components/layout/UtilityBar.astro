@@ -16,7 +16,7 @@ const otherLang: Lang = lang === 'en' ? 'hi' : 'en';
 
 <div class="border-b border-line bg-mist text-sm text-ink">
   <Container class="flex flex-wrap items-center justify-between gap-x-4 py-0.5">
-    <p class="flex items-center gap-2" data-open-status data-lang={lang}>
+    <p class="flex basis-full items-center gap-2 sm:basis-auto" data-open-status data-lang={lang}>
       <span class="inline-block size-2.5 rounded-full bg-muted" data-dot aria-hidden="true"></span>
       <a href={`${localizePath('/contact/', lang)}#hours`} class="inline-flex min-h-11 items-center text-ink" data-label>{t('status.hours')}</a>
     </p>
