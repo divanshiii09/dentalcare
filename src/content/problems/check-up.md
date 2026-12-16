@@ -13,7 +13,7 @@ optionsTitle: "What a visit includes"
 options:
   - { icon: exam, name: "Check-up", fits: "Teeth, gums, cheeks and tongue checked", visits: "Often every 6–12 months", treatment: checkup-cleaning }
   - { icon: brush, name: "Scaling and polishing", fits: "Tartar, and stains from tea or tobacco", visits: "1 visit", treatment: checkup-cleaning }
-  - { icon: tooth, name: "Teeth whitening", fits: "A lighter natural colour; a separate treatment", visits: "1–2 visits", treatment: teeth-whitening }
+  - { icon: whitening, name: "Teeth whitening", fits: "A lighter natural colour; a separate treatment", visits: "1–2 visits", treatment: teeth-whitening }
 faqs:
   - q: "Does scaling weaken the teeth?"
     a: "No. Scaling removes deposits, not enamel. Teeth may feel sensitive for a few days, and small gaps can show where tartar used to be."

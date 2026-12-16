@@ -24,7 +24,7 @@
  *                      captions="/video/walkthrough.en.vtt" />
  */
 import Container from '../ui/Container.astro';
-import Icon from '../ui/Icon.astro';
+import MoreDetail from '../ui/MoreDetail.astro';
 
 interface Props {
   src?: string;
@@ -87,12 +87,8 @@ const {
         </div>
       </div>
       <div>
-        <details class="group rounded-lg border border-line-strong bg-white px-4">
-          <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 font-semibold text-ink [&::-webkit-details-marker]:hidden">
-            What you'll see
-            <Icon name="chevronDown" size={20} class="text-brand transition-transform duration-150 ease-out group-open:rotate-180" />
-          </summary>
-        <ol id="walkthrough-stops" class="mt-1 mb-4 space-y-3">
+        <MoreDetail summary="What you'll see" prose={false}>
+        <ol id="walkthrough-stops" class="space-y-3">
           {
             stops.map((stop, i) => (
               <li class="flex gap-3">
@@ -107,7 +103,7 @@ const {
             ))
           }
         </ol>
-        </details>
+        </MoreDetail>
         <p class="mt-4 text-sm text-muted">
           Need step-free access or help getting in? <a href="/contact/">How to reach us</a>
         </p>

@@ -1,29 +1,31 @@
 ---
 /**
- * Problem landing page template (/problems/<key>/), V2 — "scan first" (CLAUDE.md, 2026-12-16).
- * Order (the user's approved mockup): back link → H1 + one line → red "Call now if" →
- * "Do this now" icon tiles → what it might be → "How we fix it" option cards → from ₹ ·
- * written estimate → folded "More detail" and "Questions" → one-line stamp → Call/WhatsApp/Book.
- * `urgent: true` puts the emergency call first and folds each first-aid card's steps.
- *
- * PHASE 1 markup with the existing components; Phase 2 moves it onto V1's shared visual kit.
+ * Problem landing page template (/problems/<key>/), V2 — "scan first" (CLAUDE.md), on V1's
+ * shared visual kit (src/components/ui/). Order follows the user's approved mockup:
+ * back link → H1 + one line → CallNowBox → "Do this now" StepStrip → what it might be →
+ * "How we fix it" OptionCards → From ₹ · written estimate chips → MoreDetail "More detail" and
+ * "Questions" → one-line review stamp → Call / WhatsApp / Book.
+ * `urgent: true`: the emergency call box comes first, and each first-aid scenario folds its
+ * steps (word for word V1's /emergency/ text) under a MoreDetail.
  */
 import { getCollection, getEntry, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Button from '../../components/ui/Button.astro';
+import CallNowBox from '../../components/ui/CallNowBox.astro';
 import Container from '../../components/ui/Container.astro';
+import FactChips from '../../components/ui/FactChips.astro';
 import Faq from '../../components/ui/Faq.astro';
 import Icon from '../../components/ui/Icon.astro';
+import MoreDetail from '../../components/ui/MoreDetail.astro';
+import OptionCard from '../../components/ui/OptionCard.astro';
+import StepStrip from '../../components/ui/StepStrip.astro';
 import ContentJsonLd from '../../components/content/ContentJsonLd.astro';
 import CtaBand from '../../components/content/CtaBand.astro';
-import HelpBox from '../../components/content/HelpBox.astro';
-import Prose from '../../components/content/Prose.astro';
 import ReviewStamp from '../../components/content/ReviewStamp.astro';
 import { contentIconGlyph } from '../../components/content/icons';
 import { getTreatmentCards } from '../../components/content/treatments';
 import { site } from '../../config/site';
 import { inr } from '../../lib/format';
-import { waLink, waMessages } from '../../lib/whatsapp';
+import { waMessages } from '../../lib/whatsapp';
 
 export async function getStaticPaths() {
   const entries = await getCollection('problems', (e) => e.data.lang === 'en' && !e.data.draft);
@@ -46,14 +48,14 @@ const crumbs = [
   { label: "What's bothering you?", href: '/problems/' },
   { label: data.title },
 ];
-const wa = data.urgent ? waMessages.en.emergency() : waMessages.en.general();
+const note = 'Trouble breathing or swallowing? Nearest hospital emergency department, or 112.';
 const h2 = 'text-h3 md:text-h3-lg';
 ---
 
 <BaseLayout
   title={`${data.title} · ${site.name}, ${site.locality}, ${site.city}`}
   description={data.summary}
-  whatsappMessage={wa}
+  whatsappMessage={data.urgent ? waMessages.en.emergency() : waMessages.en.general()}
   callEmergency={data.urgent}
 >
   <ContentJsonLd slot="head" name={data.title} description={data.summary} breadcrumbs={crumbs} reviewer={reviewer} lastReviewed={data.lastReviewed} />
@@ -67,34 +69,8 @@ const h2 = 'text-h3 md:text-h3-lg';
     <p class="mt-2 max-w-measure text-ink">{data.summary}</p>
 
     {
-      data.urgent ? (
-        <section aria-labelledby="call-now" class="mt-6 max-w-measure rounded-lg border-2 border-emergency bg-emergency-tint p-4">
-          <h2 id="call-now" class:list={[h2, 'text-emergency']}>Call us now</h2>
-          <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Button href={`tel:${site.emergencyPhone.tel}`} variant="emergency">
-              <Icon name="phone" size={20} />
-              Call {site.emergencyPhone.display}
-            </Button>
-            <Button href={waLink(waMessages.en.emergency())} variant="outline">
-              <Icon name="message" size={20} class="text-whatsapp" />
-              WhatsApp us
-            </Button>
-          </div>
-          {data.getHelpToday.length > 0 && (
-            <ul class="mt-4 list-disc space-y-1 pl-6 text-ink marker:text-emergency">
-              {data.getHelpToday.map((item) => (
-                <li>{item}</li>
-              ))}
-            </ul>
-          )}
-          <p class="mt-3 text-sm text-ink">Breathing or swallowing trouble: nearest hospital emergency department, or 112.</p>
-        </section>
-      ) : (
-        data.getHelpToday.length > 0 && (
-          <div class="mt-6">
-            <HelpBox title="Call now if" items={data.getHelpToday} />
-          </div>
-        )
+      data.getHelpToday.length > 0 && (
+        <CallNowBox items={data.getHelpToday} title={data.urgent ? 'Call now for' : undefined} note={note} class="mt-6 max-w-measure" />
       )
     }
 
@@ -102,38 +78,31 @@ const h2 = 'text-h3 md:text-h3-lg';
       data.doNow.length > 0 && (
         <section aria-labelledby="do-now" class="mt-10">
           <h2 id="do-now" class={h2}>{data.doNowTitle ?? 'Do this now'}</h2>
-          <ul class:list={['mt-4 grid gap-3', data.urgent ? 'sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-3']}>
-            {data.doNow.map((tile) => (
-              <li class="rounded-lg border border-line-strong bg-white p-4">
-                {tile.steps.length > 0 ? (
-                  <details class="group">
-                    <summary class="flex min-h-12 cursor-pointer list-none items-center gap-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">
-                      <Icon name={contentIconGlyph[tile.icon]} size={24} class="text-brand" />
-                      <span class="flex-1">{tile.label}</span>
-                      <Icon name="chevronDown" size={20} class="text-brand transition-transform duration-150 ease-out group-open:rotate-180" />
-                    </summary>
-                    <ol class="mt-3 list-decimal space-y-2 pl-6 text-copy marker:font-semibold marker:text-brand">
-                      {tile.steps.map((s) => (
-                        <li>{s}</li>
-                      ))}
-                    </ol>
-                  </details>
-                ) : (
-                  <div class="flex gap-3">
-                    <Icon name={contentIconGlyph[tile.icon]} size={28} class="text-brand" />
-                    <div>
-                      <p class="font-semibold text-ink">{tile.label}</p>
-                      {tile.detail && <p class="text-sm text-copy">{tile.detail}</p>}
-                    </div>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-          {data.urgent && (
-            <p class="mt-3 text-sm text-muted">
-              All first-aid steps are on the <a href="/emergency/">emergency page</a>.
-            </p>
+          {data.doNow.some((t) => t.steps.length > 0) ? (
+            <>
+              <ul class="mt-4 grid gap-3 md:grid-cols-2">
+                {data.doNow.map((t) => (
+                  <li>
+                    <MoreDetail summary={t.label} prose={false}>
+                      <ol class="list-decimal space-y-2 pl-5 text-copy marker:font-semibold marker:text-brand">
+                        {t.steps.map((s) => (
+                          <li>{s}</li>
+                        ))}
+                      </ol>
+                    </MoreDetail>
+                  </li>
+                ))}
+              </ul>
+              <p class="mt-3 text-sm text-muted">
+                All first-aid steps: <a href="/emergency/">emergency page</a>
+              </p>
+            </>
+          ) : (
+            <StepStrip
+              class="mt-4"
+              labelledby="do-now"
+              steps={data.doNow.map((t) => ({ icon: contentIconGlyph[t.icon], title: t.label, text: t.detail }))}
+            />
           )}
         </section>
       )
@@ -156,50 +125,43 @@ const h2 = 'text-h3 md:text-h3-lg';
       data.options.length > 0 && (
         <section aria-labelledby="options" class="mt-10">
           <h2 id="options" class={h2}>{data.optionsTitle ?? 'How we fix it'}</h2>
-          <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul class="mt-4 grid gap-3 md:grid-cols-3">
             {data.options.map((o) => (
               <li>
-                <a
+                <OptionCard
+                  icon={contentIconGlyph[o.icon]}
+                  name={o.name}
+                  fit={o.fits}
+                  visits={o.visits}
                   href={`/treatments/${o.treatment}/`}
-                  class="flex h-full gap-3 rounded-lg border border-line-strong bg-white p-4 text-copy no-underline transition-colors duration-150 ease-out hover:border-brand hover:bg-brand-tint hover:text-copy"
-                >
-                  <Icon name={contentIconGlyph[o.icon]} size={28} class="text-brand" />
-                  <span class="flex-1">
-                    <span class="block font-semibold text-ink">{o.name}</span>
-                    <span class="block text-sm">{o.fits}</span>
-                    <span class="mt-1 block text-sm font-semibold text-ink">{o.visits}</span>
-                  </span>
-                </a>
+                  headingTag="h3"
+                  class="h-full"
+                />
               </li>
             ))}
           </ul>
-          {fromFee !== undefined && (
-            <p class="mt-3 text-ink">
-              From <strong class="font-semibold tabular-nums">{inr(fromFee)}</strong> · written estimate first ·{' '}
-              <a href="/fees/">All fees</a>
-            </p>
-          )}
+          <FactChips
+            class="mt-4"
+            label="Cost"
+            items={[
+              fromFee !== undefined && { icon: 'receipt', text: `From ${inr(fromFee)}` },
+              { icon: 'check', text: 'Written estimate first' },
+              { href: '/fees/', text: 'All fees' },
+            ]}
+          />
         </section>
       )
     }
 
-    <div class="mt-10 max-w-measure divide-y divide-line border-y border-line">
-      <details class="group">
-        <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">
-          More detail
-          <Icon name="chevronDown" size={20} class="text-brand transition-transform duration-150 ease-out group-open:rotate-180" />
-        </summary>
-        <Prose class="pb-6"><Content /></Prose>
-      </details>
+    <div class="mt-10 grid max-w-measure gap-3">
+      <MoreDetail>
+        <Content />
+      </MoreDetail>
       {
         data.faqs.length > 0 && (
-          <details class="group">
-            <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">
-              Questions
-              <Icon name="chevronDown" size={20} class="text-brand transition-transform duration-150 ease-out group-open:rotate-180" />
-            </summary>
-            <Faq items={data.faqs} class="mb-4" />
-          </details>
+          <MoreDetail summary="Questions" prose={false}>
+            <Faq items={data.faqs} />
+          </MoreDetail>
         )
       }
     </div>

@@ -6,10 +6,10 @@ summary: "Sensitivity is common and usually settles within a few days."
 treatment: teeth-whitening
 order: 11
 keyPoints:
-  - { icon: clock, text: "Light-coloured food and drinks for 48 hours" }
-  - { icon: no-hot, text: "Lukewarm food and drinks while teeth feel sensitive" }
-  - { icon: brush, text: "Sensitive-teeth toothpaste twice a day, if your dentist suggests it" }
-  - { icon: list, text: "Home trays: only the gel and time you were given" }
+  - { icon: clock, title: "Pale food and drinks", text: "For 48 hours after whitening" }
+  - { icon: no-hot, title: "Lukewarm food and drinks", text: "While teeth feel sensitive" }
+  - { icon: brush, title: "Sensitive-teeth toothpaste", text: "Twice a day, if your dentist suggests it" }
+  - { icon: list, title: "Home trays as directed", text: "Only the gel and time you were given" }
 avoid:
   - "Tea, coffee, cola"
   - "Haldi curries, tomato gravies"

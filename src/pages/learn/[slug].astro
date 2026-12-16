@@ -1,21 +1,20 @@
 ---
 /**
- * Learn article template (/learn/<slug>/), V2 — "scan first" (CLAUDE.md, 2026-12-16).
- * Order: back link → audience → H1 + one line → byline → "In short" icon bullets →
- * folded "Read the full article" → related treatments (names) → one-line stamp →
- * more to read → Call/WhatsApp/Book.
- *
- * PHASE 1 markup with the existing components; Phase 2 moves it onto V1's shared visual kit.
+ * Learn article template (/learn/<slug>/), V2 — "scan first" (CLAUDE.md), on V1's shared visual
+ * kit (src/components/ui/). Order: back link → audience → H1 + one line → byline → "In short"
+ * icon bullets → MoreDetail "Read the full article" → related treatments (FactChips links) →
+ * one-line review stamp → more to read → Call / WhatsApp / Book.
  */
 import { getCollection, getEntry, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Container from '../../components/ui/Container.astro';
+import FactChips from '../../components/ui/FactChips.astro';
 import Icon from '../../components/ui/Icon.astro';
+import MoreDetail from '../../components/ui/MoreDetail.astro';
 import ContentJsonLd from '../../components/content/ContentJsonLd.astro';
 import CtaBand from '../../components/content/CtaBand.astro';
-import Prose from '../../components/content/Prose.astro';
 import ReviewStamp from '../../components/content/ReviewStamp.astro';
-import { contentIconGlyph } from '../../components/content/icons';
+import { contentIconGlyph, treatmentGlyph } from '../../components/content/icons';
 import { audienceLabel } from '../../components/content/learn';
 import { formatDate, isoDate, readingMinutes } from '../../components/content/format';
 import { getTreatmentCards } from '../../components/content/treatments';
@@ -82,29 +81,15 @@ const h2 = 'text-h3 md:text-h3-lg';
         </ul>
       </section>
 
-      <div class="mt-8 max-w-measure border-y border-line">
-        <details class="group">
-          <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">
-            {`Read the full article · ${readingMinutes(entry.body)} min`}
-            <Icon name="chevronDown" size={20} class="text-brand transition-transform duration-150 ease-out group-open:rotate-180" />
-          </summary>
-          <Prose class="pb-6"><Content /></Prose>
-        </details>
-      </div>
+      <MoreDetail summary={`Read the full article · ${readingMinutes(entry.body)} min`} class="mt-8 max-w-measure">
+        <Content />
+      </MoreDetail>
 
       {
         related.length > 0 && (
           <section aria-labelledby="related" class="mt-8">
             <h2 id="related" class={h2}>Related treatments</h2>
-            <ul class="mt-3 flex flex-wrap gap-2">
-              {related.map((r) => (
-                <li>
-                  <a href={r.href} class="inline-flex min-h-12 items-center rounded-lg border border-line-strong bg-white px-4 font-semibold text-ink no-underline hover:border-brand hover:bg-brand-tint hover:text-ink">
-                    {r.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <FactChips class="mt-3" items={related.map((r) => ({ text: r.title, href: r.href, icon: treatmentGlyph[r.id] }))} />
           </section>
         )
       }

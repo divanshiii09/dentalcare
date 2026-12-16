@@ -6,11 +6,11 @@ summary: "Most teeth settle within a few days. Protect the tooth until its final
 treatment: root-canal-treatment
 order: 3
 keyPoints:
-  - { icon: clock, text: "No food or hot drinks until the numbness wears off" }
-  - { icon: chew-other-side, text: "Chew other side until the final filling or crown" }
-  - { icon: brush, text: "Brush and clean between teeth as usual, gently" }
-  - { icon: floss, text: "Slide floss out sideways next to a temporary filling" }
-  - { icon: medicine, text: "Take the full antibiotic course, if prescribed" }
+  - { icon: clock, title: "No food while numb", text: "Or hot drinks, until it wears off" }
+  - { icon: chew-other-side, title: "Chew on other side", text: "Until the final filling or crown" }
+  - { icon: brush, title: "Brush and clean gently", text: "Between teeth too, as usual" }
+  - { icon: floss, title: "Floss out sideways", text: "Next to a temporary filling" }
+  - { icon: medicine, title: "Antibiotics: full course", text: "Only if prescribed" }
 avoid:
   - "Toffee, chikki, chewing gum"
   - "Nuts, ice, bones, supari"

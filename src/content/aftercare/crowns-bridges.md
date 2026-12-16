@@ -6,10 +6,10 @@ summary: "Most people get used to a new crown or bridge within a few days."
 treatment: crowns-bridges
 order: 6
 keyPoints:
-  - { icon: clock, text: "No food or hot drinks until the numbness wears off" }
-  - { icon: chew-other-side, text: "Temporary crown: chew mostly on the other side" }
-  - { icon: floss, text: "Slide floss out sideways next to a temporary crown" }
-  - { icon: keep-piece, text: "Temporary crown off? Keep it; never use household glue" }
+  - { icon: clock, title: "No food while numb", text: "Or hot drinks, until it wears off" }
+  - { icon: chew-other-side, title: "Temporary crown: other side", text: "Chew mostly on the other side" }
+  - { icon: floss, title: "Floss out sideways", text: "Next to a temporary crown" }
+  - { icon: keep-piece, title: "Keep a loose crown", text: "Never fix it with household glue; call us" }
 avoid:
   - "Toffee, chikki, chewing gum"
   - "Nuts, ice, bones, supari"

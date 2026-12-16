@@ -6,11 +6,11 @@ summary: "Protect the blood clot in the socket, and most people heal without pro
 treatment: extraction-wisdom-teeth
 order: 4
 keyPoints:
-  - { icon: pressure, text: "Bite on the gauze for 30–45 minutes" }
-  - { icon: no-straw, text: "No rinsing, spitting or straws for 24 hours" }
-  - { icon: soft-food, text: "Soft, lukewarm food; chew on the other side" }
-  - { icon: cold-pack, text: "Cold pack on the cheek, 10–15 minutes at a time" }
-  - { icon: head-up, text: "Rest; sleep with your head on an extra pillow" }
+  - { icon: pressure, title: "Bite on the gauze", text: "For 30–45 minutes" }
+  - { icon: no-straw, title: "No rinsing or straws", text: "Or spitting, for 24 hours" }
+  - { icon: soft-food, title: "Soft, lukewarm food", text: "Chew on the other side" }
+  - { icon: cold-pack, title: "Cold pack", text: "On the cheek, 10–15 minutes at a time" }
+  - { icon: head-up, title: "Rest, head raised", text: "Sleep on an extra pillow" }
 avoid:
   - "Smoking, tobacco, gutka, supari"
   - "Alcohol for 24 hours"

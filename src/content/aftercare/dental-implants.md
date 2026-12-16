@@ -6,11 +6,11 @@ summary: "Most people heal without problems if they protect the implant area whi
 treatment: dental-implants
 order: 5
 keyPoints:
-  - { icon: pressure, text: "Firm pressure on the gauze for 30–45 minutes" }
-  - { icon: no-straw, text: "No rinsing, spitting or straws for 24 hours" }
-  - { icon: cold-pack, text: "Cold pack on the cheek, 10–15 minutes at a time" }
-  - { icon: soft-food, text: "Soft, lukewarm food; chew on the other side" }
-  - { icon: head-up, text: "Rest; sleep with your head on an extra pillow" }
+  - { icon: pressure, title: "Press on the gauze", text: "Firmly, for 30–45 minutes" }
+  - { icon: no-straw, title: "No rinsing or straws", text: "Or spitting, for 24 hours" }
+  - { icon: cold-pack, title: "Cold pack", text: "On the cheek, 10–15 minutes at a time" }
+  - { icon: soft-food, title: "Soft, lukewarm food", text: "Chew on the other side" }
+  - { icon: head-up, title: "Rest, head raised", text: "Sleep on an extra pillow" }
 avoid:
   - "Smoking, tobacco, gutka, supari"
   - "Pressing on the area"

@@ -6,11 +6,11 @@ summary: "Most children are back to normal the same day. Watch them closely whil
 treatment: childrens-dentistry
 order: 10
 keyPoints:
-  - { icon: child, text: "Watch your child closely until the numbness wears off" }
-  - { icon: water, text: "No food until feeling returns; sips of water are fine" }
-  - { icon: soft-food, text: "Then soft, lukewarm food such as khichdi or curd rice" }
-  - { icon: pressure, text: "Tooth removed: bite on the gauze for about 30 minutes" }
-  - { icon: medicine, text: "Medicine only as your dentist or child's doctor directs" }
+  - { icon: child, title: "Watch your child closely", text: "Until the numbness wears off" }
+  - { icon: water, title: "No food while numb", text: "Sips of water are fine" }
+  - { icon: soft-food, title: "Then soft food", text: "Lukewarm, such as khichdi or curd rice" }
+  - { icon: pressure, title: "Tooth removed: bite gauze", text: "For about 30 minutes" }
+  - { icon: medicine, title: "Medicine only as directed", text: "By your dentist or child's doctor" }
 avoid:
   - "Hot food and drinks"
   - "Toffee and chewing gum"

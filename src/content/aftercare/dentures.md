@@ -6,11 +6,11 @@ summary: "It usually takes a few weeks to feel settled with new dentures, and th
 treatment: dentures
 order: 7
 keyPoints:
-  - { icon: soft-food, text: "Soft food cut small; tear roti into bits" }
-  - { icon: denture, text: "Chew slowly with back teeth, both sides at once" }
-  - { icon: rinse, text: "Take dentures out and rinse them after meals" }
-  - { icon: call, text: "If it rubs, don't file or bend it; call us" }
-  - { icon: clock, text: "Fitted after extractions? Keep them in until your review" }
+  - { icon: soft-food, title: "Soft food, cut small", text: "Tear roti into small bits" }
+  - { icon: denture, title: "Chew slowly, both sides", text: "With your back teeth, at the same time" }
+  - { icon: rinse, title: "Rinse after meals", text: "Take the dentures out to rinse them" }
+  - { icon: call, title: "Rubbing? Call us", text: "Don't file or bend the denture yourself" }
+  - { icon: clock, title: "Fitted after extractions?", text: "Keep them in until your review visit" }
 avoid:
   - "Chikki, toffee, hard nuts"
   - "Biting with front teeth"

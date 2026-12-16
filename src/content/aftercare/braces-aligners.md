@@ -6,11 +6,11 @@ summary: "Some aching after fitting or an adjustment is normal and usually settl
 treatment: braces-aligners
 order: 8
 keyPoints:
-  - { icon: soft-food, text: "Soft food, cut into small pieces" }
-  - { icon: wax, text: "Press orthodontic wax over anything that rubs" }
-  - { icon: brush, text: "Brush around every bracket, ideally after meals" }
-  - { icon: aligner, text: "Aligners: wear them as many hours as advised" }
-  - { icon: water, text: "Aligners out for anything except plain water" }
+  - { icon: soft-food, title: "Soft food", text: "Cut into small pieces" }
+  - { icon: wax, title: "Wax where it rubs", text: "Press orthodontic wax over the bracket or wire" }
+  - { icon: brush, title: "Brush every bracket", text: "Ideally after each meal" }
+  - { icon: aligner, title: "Aligners: wear as advised", text: "As many hours a day as your dentist says" }
+  - { icon: water, title: "Aligners out to eat", text: "Wear them only with plain water" }
 avoid:
   - "Nuts, ice, chikki, bones"
   - "Toffee and chewing gum"

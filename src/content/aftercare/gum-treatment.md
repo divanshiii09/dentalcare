@@ -6,11 +6,11 @@ summary: "Soreness usually settles within a few days, and daily cleaning at home
 treatment: gum-treatment
 order: 9
 keyPoints:
-  - { icon: clock, text: "No food or hot drinks until the numbness wears off" }
-  - { icon: pressure, text: "Spot keeps bleeding? Press clean, damp gauze on it" }
-  - { icon: brush, text: "Brush gently with a soft brush, starting tonight" }
-  - { icon: soft-food, text: "Soft, lukewarm food for the first couple of days" }
-  - { icon: salt-rinse, text: "Warm salt-water rinse if your gums are sore" }
+  - { icon: clock, title: "No food while numb", text: "Or hot drinks, until it wears off" }
+  - { icon: pressure, title: "Bleeding spot? Press gauze", text: "Clean, damp gauze, with steady pressure" }
+  - { icon: brush, title: "Brush gently tonight", text: "With a soft brush" }
+  - { icon: soft-food, title: "Soft, lukewarm food", text: "For the first couple of days" }
+  - { icon: salt-rinse, title: "Salt-water rinse", text: "If your gums are sore" }
 avoid:
   - "Smoking and tobacco"
   - "Gutka, paan, supari"

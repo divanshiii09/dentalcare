@@ -21,7 +21,7 @@ causes:
 options:
   - { icon: filling, name: "Filling", fits: "Decay that hasn't reached the nerve", visits: "1 visit", treatment: fillings }
   - { icon: root-canal, name: "Root canal treatment", fits: "Inflamed or infected nerve, tooth worth saving", visits: "1–3 visits", treatment: root-canal-treatment }
-  - { icon: tooth-gap, name: "Extraction", fits: "Tooth too damaged to save", visits: "1 visit", treatment: extraction-wisdom-teeth }
+  - { icon: extraction, name: "Extraction", fits: "Tooth too damaged to save", visits: "1 visit", treatment: extraction-wisdom-teeth }
 faqs:
   - q: "Will I need a root canal?"
     a: "Not always. Many painful teeth are treated with a filling. Root canal treatment is suggested when the nerve is too inflamed or infected to recover; the dentist shows you the X-ray and explains why."

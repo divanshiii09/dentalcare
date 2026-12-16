@@ -6,11 +6,11 @@ summary: "Most people feel back to normal within a few days of a professional cl
 treatment: checkup-cleaning
 order: 1
 keyPoints:
-  - { icon: clock, text: "Fluoride applied? Wait as advised to eat, drink or brush" }
-  - { icon: brush, text: "Keep brushing twice a day, gently along the gum line" }
-  - { icon: floss, text: "Clean between your teeth once a day" }
-  - { icon: no-hot, text: "Lukewarm food and drinks if teeth feel sensitive" }
-  - { icon: salt-rinse, text: "Warm salt-water rinse if your gums feel sore" }
+  - { icon: clock, title: "Fluoride? Wait as advised", text: "Before eating, drinking or brushing" }
+  - { icon: brush, title: "Keep brushing", text: "Twice a day, gently along the gum line" }
+  - { icon: floss, title: "Clean between teeth", text: "Once a day" }
+  - { icon: no-hot, title: "Lukewarm food and drinks", text: "While teeth feel sensitive" }
+  - { icon: salt-rinse, title: "Salt-water rinse", text: "If your gums feel sore" }
 avoid:
   - "Tobacco, gutka, paan, supari"
   - "Lemon, tamarind, fizzy drinks"

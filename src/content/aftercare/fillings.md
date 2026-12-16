@@ -6,11 +6,11 @@ summary: "Most fillings settle without problems, and mild sensitivity usually fa
 treatment: fillings
 order: 2
 keyPoints:
-  - { icon: clock, text: "No food until the numbness has fully worn off" }
-  - { icon: alert, text: "Take care not to bite your numb lip or cheek" }
-  - { icon: child, text: "Watch children closely: they often chew a numb lip" }
-  - { icon: chew-other-side, text: "Silver filling: no hard food on that side, 24 hours" }
-  - { icon: no-hot, text: "Lukewarm food and drinks if the tooth is sensitive" }
+  - { icon: clock, title: "No food while numb", text: "Wait until the feeling fully returns" }
+  - { icon: alert, title: "Don't bite your lip", text: "Or cheek, while it's numb" }
+  - { icon: child, title: "Watch children closely", text: "They often chew a numb lip" }
+  - { icon: chew-other-side, title: "Silver filling: other side", text: "No hard food on that side for 24 hours" }
+  - { icon: no-hot, title: "Lukewarm food and drinks", text: "If the tooth feels sensitive" }
 avoid:
   - "Hot drinks while numb"
   - "Ice, bones, supari"

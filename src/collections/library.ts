@@ -32,7 +32,7 @@ const bullet = short(10);
 export const contentIcons = [
   // teeth and treatments
   'tooth', 'tooth-chipped', 'tooth-gap', 'filling', 'crown', 'root-canal', 'implant', 'bridge',
-  'denture', 'braces', 'aligner', 'gums', 'child', 'xray', 'exam',
+  'denture', 'braces', 'aligner', 'gums', 'child', 'xray', 'exam', 'extraction', 'whitening',
   // first aid and home care
   'rinse', 'salt-rinse', 'keep-piece', 'cold-pack', 'pressure', 'medicine', 'brush', 'floss',
   'soft-food', 'chew-other-side', 'no-straw', 'no-smoking', 'no-hot', 'head-up', 'wax', 'water',
@@ -102,8 +102,8 @@ export const aftercare = defineCollection({
     lang,
     order: z.number().default(100),
     treatment: z.string(), // treatment id this guide belongs to (file name = treatment id)
-    /** "First 24 hours" icon steps. */
-    keyPoints: z.array(z.object({ icon, text: bullet })).max(5).default([]),
+    /** "First 24 hours" icon steps: a title of at most 4 words, plus one optional short line. */
+    keyPoints: z.array(z.object({ icon, title: short(4), text: bullet.optional() })).max(5).default([]),
     /** "Avoid for now" chips, a few words each. */
     avoid: z.array(short(4)).max(5).default([]),
     /** "Call us if" box: at most 3 signs. */
