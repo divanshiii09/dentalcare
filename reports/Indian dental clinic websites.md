@@ -253,6 +253,8 @@ There will be **no city doorway pages**. Nearby localities are mentioned in Cont
 
 ### 3. Homepage: text-first hero, problem router, then proof
 
+*(Update 16 Dec 2026: after reviewing the built site, the team found it too wordy. The homepage is being cut to about 6 sections with icon tiles and short labels, and long text across the site is folded into "More detail" sections. The rules are in CLAUDE.md under "Scan first". The table below is the original plan.)*
+
 | # | Section | Contents |
 |---|---|---|
 | 1 | Utility bar | Live "Open today / Closed now · opens 10 am" status; emergency number; language link |

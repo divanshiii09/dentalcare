@@ -19,6 +19,16 @@ Freelance build of a website for a **single-location dental clinic in India**: *
 - Text-first hero, real clinic photos, line icons, borders instead of shadows, 8px corners, almost no motion.
 - **Never:** gradients, frosted glass, neon/purple, 3D blobs, emoji icons, dark mode, carousels/sliders, background video, typewriter text, count-up counters, parallax, app-style bottom tab bars, pop-ups (on load or scroll), countdowns, stock smiling models, AI-generated people, cartoon tooth mascots, serif-and-gold "luxury" styling, Hinglish slogan headlines.
 
+### Scan first, read only if you want to (the user's direction, 2026-12-16)
+Patients scan; they don't read. Every page must make sense from its headings, icons and buttons alone.
+- **First screen of every page:** one heading, one short line, the next action (Call · WhatsApp · Book, or the emergency number). No paragraph above the fold.
+- **Word budget, visible by default** (excluding header, footer and sticky bar; text inside a closed "More detail" disclosure doesn't count): homepage ≤ 300 words; problem, treatment and aftercare pages ≤ 250; other pages ≤ 300; legal pages are exempt.
+- **Pictures before paragraphs:** icon tiles for choices, numbered icon steps for "what to do" and "what happens", small option cards (name · when it fits · visits) instead of comparison prose, one-line fact chips (visits, numbing, cost from ₹…). Line icons only (Icon.astro style: 24px grid, 1.75 stroke); custom tooth icons are fine as plain line drawings, never mascots or cartoons.
+- **Short lines:** headings ≤ 6 words; bullets ≤ 10 words; at most 3 bullets in a red "call now" box; paragraphs ≤ 2 short sentences.
+- **Fold, don't delete, long explanations:** move them into a native `<details>`/`<summary>` "More detail" section (keyboard accessible, closed by default, content stays in the HTML for search engines). Delete text that repeats something already said on the page.
+- **Locality out of headings:** "Guru Nanak Nagar" appears in the address, contact page, `<title>`, meta description and JSON-LD only, never in a visible heading or hero line.
+- **Compliance stays, compressed to one line each:** the registration number, the "Reviewed by … · Reg. No. … · Last reviewed …" stamp, and the fee standing line. The booking form's DPDP notice stays visible above the submit button as short bullets plus a link to the privacy notice.
+
 ### Content & compliance
 Rules in force: DCI Revised Dentists (Code of Ethics) Regulations 2014 (still applies under the National Dental Commission), the NDC advisory of 14 Oct 2026, the NMC 6 Oct 2026 advertising guidelines (doctors only, used as our benchmark), and the DPDP Act + Rules. We build to the strictest. Details: §6.
 
@@ -121,7 +131,7 @@ npm run dev -- --port 4321 --ignore-lock
 | **V3 — Advanced & hardening** | `v3-advanced` | "Later" features behind flags + CMS, analytics, quality tooling |
 
 **V1 — Launch** (owns the core site; see §2–§5, §9):
-Treatments mega-menu; homepage (14 sections, §3) with the "What brings you in today?" router; treatments hub + treatment template + the 11 treatment entries; dentists directory + profile template (registration numbers); Fees & Payment page; Patient Safety page; Contact & directions (photo tour, landmarks, map on tap); Book + `/book/received/` with the request form, DPDP notice and a Cloudflare Pages Function handler; Emergency page; First visit & FAQ; About; Privacy / Terms / Grievance / Accessibility statement / Editorial policy; Hindi versions of Home, Fees, Book (+ received), Contact, Emergency, Privacy; JSON-LD, sitemap, robots, 404.
+Treatments mega-menu; homepage (originally 14 sections, §3; cut to about 6 under "Scan first" above) with the "What brings you in today?" router; treatments hub + treatment template + the 11 treatment entries; dentists directory + profile template (registration numbers); Fees & Payment page; Patient Safety page; Contact & directions (photo tour, landmarks, map on tap); Book + `/book/received/` with the request form, DPDP notice and a Cloudflare Pages Function handler; Emergency page; First visit & FAQ; About; Privacy / Terms / Grievance / Accessibility statement / Editorial policy; Hindi versions of Home, Fees, Book (+ received), Contact, Emergency, Privacy; JSON-LD, sitemap, robots, 404.
 *Done when:* every "Must" in §8 exists, the build passes, pages check out at 360px and desktop, and the banned-words grep is clean.
 
 **V2 — Content depth** (§8 "Should"):
