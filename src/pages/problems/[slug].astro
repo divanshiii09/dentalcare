@@ -5,8 +5,9 @@
  * back link → H1 + one line → CallNowBox → "Do this now" StepStrip → what it might be →
  * "How we fix it" OptionCards → From ₹ · written estimate chips → MoreDetail "More detail" and
  * "Questions" → one-line review stamp → Call / WhatsApp / Book.
- * `urgent: true`: the emergency call box comes first, and each first-aid scenario folds its
- * steps (word for word V1's /emergency/ text) under a MoreDetail.
+ * `urgent: true`: the emergency call box comes first, then the "Hospital or 112" box.
+ * FIRST AID has ONE source, V1's src/data/first-aid.ts (also rendered by /emergency/):
+ * `doNowFrom` fills "Do this now" with a case's steps; `firstAid` folds whole cases.
  */
 import { getCollection, getEntry, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -23,6 +24,7 @@ import CtaBand from '../../components/content/CtaBand.astro';
 import ReviewStamp from '../../components/content/ReviewStamp.astro';
 import { contentIconGlyph } from '../../components/content/icons';
 import { getTreatmentCards } from '../../components/content/treatments';
+import { firstAid, hospitalSigns } from '../../data/first-aid';
 import { site } from '../../config/site';
 import { inr } from '../../lib/format';
 import { waMessages } from '../../lib/whatsapp';
@@ -49,6 +51,16 @@ const crumbs = [
   { label: data.title },
 ];
 const note = 'Trouble breathing or swallowing? Nearest hospital emergency department, or 112.';
+const aidCase = (id: string) => {
+  const c = firstAid.en.find((f) => f.id === id);
+  if (!c) throw new Error(`problems/${entry.id}: unknown first-aid case "${id}" (src/data/first-aid.ts)`);
+  return c;
+};
+const doNowSteps = data.doNowFrom
+  ? aidCase(data.doNowFrom).steps
+  : data.doNow.map((t) => ({ icon: contentIconGlyph[t.icon], title: t.label, text: t.detail }));
+const aidCases = data.firstAid.map(aidCase);
+const hospital = hospitalSigns.en;
 const h2 = 'text-h3 md:text-h3-lg';
 ---
 
@@ -70,40 +82,61 @@ const h2 = 'text-h3 md:text-h3-lg';
 
     {
       data.getHelpToday.length > 0 && (
-        <CallNowBox items={data.getHelpToday} title={data.urgent ? 'Call now for' : undefined} note={note} class="mt-6 max-w-measure" />
+        <CallNowBox
+          items={data.getHelpToday}
+          title={data.urgent ? 'Call now for' : undefined}
+          note={data.urgent ? undefined : note}
+          class="mt-6 max-w-measure"
+        />
       )
     }
 
     {
-      data.doNow.length > 0 && (
+      data.urgent && (
+        <section class="mt-4 max-w-measure rounded-lg border-2 border-emergency bg-emergency-tint p-4 md:p-5" aria-labelledby="hospital-title" data-red-box>
+          <h2 id="hospital-title" class="flex items-center gap-2 text-h3 text-emergency md:text-h3">
+            <Icon name="hospital" size={24} />
+            {hospital.title}
+          </h2>
+          <ul class="mt-3 list-disc space-y-1.5 pl-7 text-ink marker:text-emergency">
+            {hospital.items.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      doNowSteps.length > 0 && (
         <section aria-labelledby="do-now" class="mt-10">
           <h2 id="do-now" class={h2}>{data.doNowTitle ?? 'Do this now'}</h2>
-          {data.doNow.some((t) => t.steps.length > 0) ? (
-            <>
-              <ul class="mt-4 grid gap-3 md:grid-cols-2">
-                {data.doNow.map((t) => (
-                  <li>
-                    <MoreDetail summary={t.label} prose={false}>
-                      <ol class="list-decimal space-y-2 pl-5 text-copy marker:font-semibold marker:text-brand">
-                        {t.steps.map((s) => (
-                          <li>{s}</li>
-                        ))}
-                      </ol>
-                    </MoreDetail>
-                  </li>
-                ))}
-              </ul>
-              <p class="mt-3 text-sm text-muted">
-                All first-aid steps: <a href="/emergency/">emergency page</a>
-              </p>
-            </>
-          ) : (
-            <StepStrip
-              class="mt-4"
-              labelledby="do-now"
-              steps={data.doNow.map((t) => ({ icon: contentIconGlyph[t.icon], title: t.label, text: t.detail }))}
-            />
+          <StepStrip class="mt-4" labelledby="do-now" steps={doNowSteps} />
+        </section>
+      )
+    }
+
+    {
+      aidCases.length > 0 && (
+        <section aria-labelledby={doNowSteps.length ? undefined : 'first-aid'} class:list={[doNowSteps.length ? 'mt-4' : 'mt-10']}>
+          {doNowSteps.length === 0 && (
+            <h2 id="first-aid" class={h2}>
+              {data.firstAidTitle ?? 'First aid'}
+            </h2>
           )}
+          <ul class:list={['grid gap-3 md:grid-cols-2', doNowSteps.length === 0 && 'mt-4']}>
+            {aidCases.map((c) => (
+              <li>
+                <MoreDetail summary={c.title} prose={false}>
+                  <StepStrip steps={c.steps} label={c.title} layout="column" />
+                  {c.note && <p class="mt-3 text-sm text-ink">{c.note}</p>}
+                </MoreDetail>
+              </li>
+            ))}
+          </ul>
+          <p class="mt-3 text-sm text-muted">
+            The same steps are on the <a href="/emergency/">emergency page</a>.
+          </p>
         </section>
       )
     }
