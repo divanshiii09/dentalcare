@@ -123,6 +123,7 @@ Merge order (the user merges): **V1 ✅ → V2 ✅ → V3 ✅** — all three ve
 - [x] Factual cost estimator from fee ranges — flag `costEstimator`
 - [x] Vercel Web Analytics + custom events (call / WhatsApp / form / directions taps) — flag `analytics` (moved from Cloudflare 2026-12-16; tap events need Vercel Pro)
 - [x] Quality tooling: Playwright smoke tests, axe checks, Lighthouse budgets, banned-words npm script (`npm run qa`, `npm run test:features`; see `docs/v3/README.md`)
+- [x] Word budget check for "Scan first" (`npm run check:budget`; strict in `qa`) — 2026-12-16
 
 ---
 
@@ -260,3 +261,4 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
     - Chips that show a price use the `receipt` icon, so "From ₹" isn't doubled.
   - **No page changed** except `/styleguide/` (and the shared CSS file).
   - **Checks:** build 76 pages; words, links and CMS checks clean; grep 0 hits; smoke 180 passed; a11y 150 passed; `/styleguide/` checked at 360 px and desktop.
+- **2026-12-16 (V3)** — `npm run check:budget` (`scripts/check-budget.mjs`, no dependencies) for CLAUDE.md → "Scan first" (branch merged with `main` 83c0496). It counts the words a 360 px phone shows inside `<main>`, so the utility bar, header, footer, sticky bar and anything shown only from a breakpoint up are left out. Also left out: `sr-only`/`hidden`, scripts, `<noscript>`, and closed `<details>` (the summary counts). On `/fees/` and `/hi/fees/` the fee table is left out: cells, its `md:hidden` phone card list, or `data-fee-table`. Budgets: home 300; `/treatments|problems|aftercare/<id>/` (+ Hindi) 250; legal exempt; the rest 300; internal pages skipped. Also lists headings over 6 words and red boxes with more than 3 bullets; a red box is `border-emergency` + `bg-emergency-tint` (V2's "Call us today/now" boxes, HelpBox, Note), or `data-red-box` for V1's new call-now box. Warns by default; `--strict` exits 1 and is part of `qa`, so `qa` fails until V1/V2 finish cutting. **Today on main:** 75 pages, 60 over budget, 6 legal exempt, 102 headings over 6 words, 5 red boxes over 3 bullets (problems: broken-tooth 5, tooth-pain 5, urgent 6, child 4, gums 4). Full table in the shared notes (`v3-word-budget-2026-12-16.md`). Checks: `check:words`, `check:links --strict` (5,692), `check:cms` green; on port 4381 `test:smoke` 185 (5 new unit tests for the counter), `test:a11y` 150, `test:features` 403 passed.
