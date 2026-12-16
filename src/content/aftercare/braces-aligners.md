@@ -2,90 +2,67 @@
 # CLIENT: clinical copy drafted by the web team. The clinic's dentist must review and sign off
 # before launch; then set signedOff: true and lastReviewed to the sign-off date.
 title: "After getting braces or aligners"
-summary: "How to manage the early days with new braces or clear aligners, what to eat, how to keep your teeth clean during treatment and how to wear your retainer afterwards. Some aching is normal and usually settles within a few days."
+summary: "Some aching after fitting or an adjustment is normal and usually settles within a few days."
 treatment: braces-aligners
 order: 8
 keyPoints:
-  - "Expect your teeth to ache for a few days after braces are fitted or adjusted."
-  - "Eat soft food and cut it into small pieces."
-  - "Press orthodontic wax over any bracket or wire that rubs your cheek."
-  - "Brush carefully around every bracket, ideally after each meal."
-  - "Wear aligners for as many hours a day as your dentist tells you."
+  - { icon: soft-food, title: "Soft food", text: "Cut into small pieces" }
+  - { icon: wax, title: "Wax where it rubs", text: "Press orthodontic wax over the bracket or wire" }
+  - { icon: brush, title: "Brush every bracket", text: "Ideally after each meal" }
+  - { icon: aligner, title: "Aligners: wear as advised", text: "As many hours a day as your dentist says" }
+  - { icon: water, title: "Aligners out to eat", text: "Wear them only with plain water" }
+avoid:
+  - "Nuts, ice, chikki, bones"
+  - "Toffee and chewing gum"
+  - "Hot water on aligners"
+  - "Cutting a wire yourself"
+  - "Sugary snacks, fizzy drinks"
 callUsIf:
-  - "A bracket, band or attachment comes loose or off"
-  - "A wire is poking your cheek or gum and wax doesn't help"
-  - "An aligner cracks, breaks, gets lost or no longer fits snugly"
-  - "Aching that is still strong after a week, or pain in one tooth that keeps getting worse"
-  - "A mouth ulcer that hasn't healed within two weeks"
-  - "Your retainer is lost, broken or no longer fits, or a fixed retainer wire comes loose"
+  - "A bracket, band or attachment comes loose"
+  - "A wire pokes and wax doesn't help"
+  - "An aligner or retainer breaks, is lost or doesn't fit"
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
 signedOff: false
 ---
 
-## Straight after your appointment
+## What is normal
 
-Braces (brackets and wires fixed to the teeth) and clear aligners (removable plastic trays) both move teeth slowly with gentle, steady pressure. Follow the instructions your dentist gives you — they take priority over this general guide.
+Braces (brackets and wires fixed to the teeth) and clear aligners (removable plastic trays) move teeth slowly with gentle, steady pressure.
 
-- Your teeth will probably ache for a few days, starting a few hours after fitting. This can happen again, usually more mildly, after each adjustment or new set of aligners.
-- With braces, small sores on the lips and cheeks are common in the first week or two.
-- If a bracket or wire rubs, roll a small piece of orthodontic wax into a ball and press it over the spot.
+- Small sores on the lips and cheeks in the first week or two with braces
+- A new aligner set that feels tight for a day or two
+- Teeth that feel slightly loose while they move
 
-## Eating and drinking
+## Eating with braces
 
-With braces:
-
-- For the first few days, choose soft food such as khichdi, dal-rice, curd, idli and bananas.
-- Avoid hard food (nuts, ice, hard sweets, chikki, bones, supari) and sticky food (toffee, chewing gum). They can break brackets or bend wires.
-- Cut apples, carrots and similar food into small pieces, and take corn off the cob.
-
-With aligners:
-
-- Take your aligners out to eat or drink anything except plain water.
-- Brush before putting them back, so food isn't trapped against your teeth.
-
-With either, cutting down on sugary snacks and fizzy drinks helps prevent decay and white marks on the teeth.
+Hard and sticky food can break brackets or bend wires. Cut apples and carrots small, and take corn off the cob. Less sugar helps prevent decay and white marks on the teeth.
 
 ## Wearing your aligners
 
-- Wear them for as many hours a day as your dentist tells you, usually day and night except when eating and cleaning. Fewer hours means the teeth may not move as planned.
+- Usually day and night, except when eating and cleaning. Fewer hours means teeth may not move as planned.
+- Brush before putting them back, so food isn't trapped against your teeth.
 - Change to each new set only when your dentist says.
-- A new set usually feels tight for a day or two.
-- When they are out, keep them in their case, not wrapped in a tissue.
-- Clean them with a soft brush and cool water. Hot water can warp them.
-- If one of the small tooth-coloured bumps on your teeth (attachments) comes off, tell us.
+- Keep them in their case, not a tissue. Clean them with a soft brush and cool water.
 
-## Cleaning your teeth
+## Cleaning and soreness
 
-- Brush twice a day, and ideally after meals, with fluoride toothpaste. Angle the brush above and below the brackets.
-- Use small interdental brushes between the brackets and under the wire, or floss with a floss threader.
-- If your dentist suggests a mouthwash, use it as directed.
+- Use fluoride toothpaste, angling the brush above and below the brackets. Clean between brackets and under the wire with small interdental brushes or a floss threader.
+- Warm salt-water rinses soothe sore cheeks and ulcers. Take any painkiller or mouthwash only as your dentist suggests.
 
-## Pain, swelling and sensitivity
+## Retainers after treatment
 
-- If your dentist has suggested a painkiller, take it as directed.
-- Warm salt water rinses soothe sore cheeks and ulcers.
-- Teeth may feel slightly loose while they move. This is normal.
-- If a wire end pokes, cover it with wax and call us. Don't cut the wire yourself.
+Teeth tend to drift back, so a retainer holds them in place. Wear a removable one exactly as instructed: often all day at first, then at night, for many people long term. Clean it like an aligner; keep it in its case.
 
-## After treatment: retainers
+A fixed retainer is a thin wire bonded behind the front teeth. Clean around it with a floss threader or interdental brush.
 
-Teeth tend to drift back towards where they were, so a retainer holds them in their new position.
+## Also call us if
 
-- Wear a removable retainer exactly as instructed. This is often all day at first, then at night. For many people, night-time wear continues long term.
-- Clean it like an aligner and keep it in its case.
-- A fixed retainer is a thin wire bonded behind the front teeth. Clean around it with a floss threader or interdental brush.
-
-## What is normal, and what is not
-
-Normal: aching for a few days after each adjustment or new aligner, small sores in the first weeks, and teeth that feel slightly loose.
-
-Not normal: any of the warning signs on this page.
+- Aching is still strong after a week
+- Pain in one tooth keeps getting worse
+- A mouth ulcer hasn't healed within two weeks
+- A fixed retainer wire comes loose
 
 ## Your follow-up visit
 
-With braces, you will usually have adjustment visits every few weeks; with aligners, regular progress checks. Tell us early if anything breaks rather than waiting for your next appointment, and keep having routine check-ups and cleans during treatment.
-
-## Questions after your treatment
-
-If something doesn't feel right, or you're not sure whether it's normal, call or WhatsApp us during clinic hours. Outside clinic hours, see the [emergency page](/emergency/). Read more about [braces and aligners](/treatments/braces-aligners/).
+Braces need adjustment visits every few weeks; aligners, regular progress checks. Tell us early if anything breaks, and keep having routine check-ups and cleans.

@@ -1,23 +1,31 @@
 ---
 /**
- * Problem landing page template (/problems/<key>/), V2.
- * Keys are fixed in CLAUDE.md and match the homepage router tiles.
- * `urgent: true` (the "urgent" key) switches to emergency styling with calling first.
+ * Problem landing page template (/problems/<key>/), V2 — "scan first" (CLAUDE.md), on V1's
+ * shared visual kit (src/components/ui/). Order follows the user's approved mockup:
+ * back link → H1 + one line → CallNowBox → "Do this now" StepStrip → what it might be →
+ * "How we fix it" OptionCards → From ₹ · written estimate chips → MoreDetail "More detail" and
+ * "Questions" → one-line review stamp → Call / WhatsApp / Book.
+ * `urgent: true`: the emergency call box comes first, and each first-aid scenario folds its
+ * steps (word for word V1's /emergency/ text) under a MoreDetail.
  */
 import { getCollection, getEntry, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Button from '../../components/ui/Button.astro';
+import CallNowBox from '../../components/ui/CallNowBox.astro';
 import Container from '../../components/ui/Container.astro';
+import FactChips from '../../components/ui/FactChips.astro';
+import Faq from '../../components/ui/Faq.astro';
 import Icon from '../../components/ui/Icon.astro';
-import Breadcrumbs from '../../components/content/Breadcrumbs.astro';
+import MoreDetail from '../../components/ui/MoreDetail.astro';
+import OptionCard from '../../components/ui/OptionCard.astro';
+import StepStrip from '../../components/ui/StepStrip.astro';
 import ContentJsonLd from '../../components/content/ContentJsonLd.astro';
 import CtaBand from '../../components/content/CtaBand.astro';
-import HelpBox from '../../components/content/HelpBox.astro';
-import Prose from '../../components/content/Prose.astro';
 import ReviewStamp from '../../components/content/ReviewStamp.astro';
-import TreatmentCards from '../../components/content/TreatmentCards.astro';
+import { contentIconGlyph } from '../../components/content/icons';
+import { getTreatmentCards } from '../../components/content/treatments';
 import { site } from '../../config/site';
-import { waLink, waMessages } from '../../lib/whatsapp';
+import { inr } from '../../lib/format';
+import { waMessages } from '../../lib/whatsapp';
 
 export async function getStaticPaths() {
   const entries = await getCollection('problems', (e) => e.data.lang === 'en' && !e.data.draft);
@@ -30,148 +38,136 @@ const { Content } = await render(entry);
 const reviewer = await getEntry(data.reviewedBy);
 if (!reviewer) throw new Error(`problems/${entry.id}: reviewer not found`);
 
-const others = (await getCollection('problems', (e) => e.data.lang === 'en' && !e.data.draft && e.id !== entry.id)).sort(
-  (a, b) => a.data.order - b.data.order,
-);
+// "From ₹…": the lowest starting fee among the option cards' treatments (V1's fee data).
+const cards = await getTreatmentCards([...new Set(data.options.map((o) => o.treatment))]);
+const fees = cards.flatMap((c) => (c.fee ? [c.fee.from] : []));
+const fromFee = fees.length ? Math.min(...fees) : undefined;
 
 const crumbs = [
   { label: 'Home', href: '/' },
   { label: "What's bothering you?", href: '/problems/' },
   { label: data.title },
 ];
-const wa = data.urgent ? waMessages.en.emergency() : waMessages.en.general();
+const note = 'Trouble breathing or swallowing? Nearest hospital emergency department, or 112.';
+const h2 = 'text-h3 md:text-h3-lg';
 ---
 
-<BaseLayout title={`${data.title} · ${site.name}, ${site.locality}, ${site.city}`} description={data.summary} whatsappMessage={wa} callEmergency={data.urgent}>
-  <ContentJsonLd
-    slot="head"
-    name={data.title}
-    description={data.summary}
-    breadcrumbs={crumbs}
-    reviewer={reviewer}
-    lastReviewed={data.lastReviewed}
-  />
+<BaseLayout
+  title={`${data.title} · ${site.name}, ${site.locality}, ${site.city}`}
+  description={data.summary}
+  whatsappMessage={data.urgent ? waMessages.en.emergency() : waMessages.en.general()}
+  callEmergency={data.urgent}
+>
+  <ContentJsonLd slot="head" name={data.title} description={data.summary} breadcrumbs={crumbs} reviewer={reviewer} lastReviewed={data.lastReviewed} />
 
-  <section class="border-b border-line py-8 md:py-12">
-    <Container>
-      <Breadcrumbs items={crumbs} />
-      <h1 class="mt-4 max-w-measure">{data.title}</h1>
-      <p class="mt-4 max-w-measure">{data.summary}</p>
+  <Container class="py-6 md:py-10">
+    <a href="/problems/" class="inline-flex min-h-12 items-center gap-1 text-sm font-semibold">
+      <Icon name="chevronRight" size={16} class="rotate-180" />
+      All concerns
+    </a>
+    <h1 class="mt-2 max-w-measure">{data.title}</h1>
+    <p class="mt-2 max-w-measure text-ink">{data.summary}</p>
 
-      {
-        data.urgent ? (
-          <div class="mt-6 max-w-measure rounded-lg border-2 border-emergency bg-emergency-tint p-4 md:p-6">
-            <h2 class="text-h3 text-emergency md:text-h3-lg">Call us now</h2>
-            <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Button href={`tel:${site.emergencyPhone.tel}`} variant="emergency">
-                <Icon name="phone" size={20} />
-                Call {site.emergencyPhone.display}
-              </Button>
-              <Button href={`tel:${site.phone.tel}`} variant="outline">
-                <Icon name="phone" size={20} />
-                Clinic {site.phone.display}
-              </Button>
-              <Button href={waLink(waMessages.en.emergency())} variant="outline">
-                <Icon name="message" size={20} class="text-whatsapp" />
-                WhatsApp us
-              </Button>
-            </div>
-            <p class="mt-4">Tell the team what happened. They will tell you what to do next and when to come in.</p>
-            {data.getHelpToday.length > 0 && (
-              <>
-                <h3 class="mt-4 text-btn font-semibold text-ink">Call straight away for:</h3>
-                <ul class="mt-2 list-disc space-y-2 pl-6 marker:text-emergency">
-                  {data.getHelpToday.map((item) => (
-                    <li>{item}</li>
-                  ))}
-                </ul>
-              </>
-            )}
-            <p class="mt-4 text-sm text-copy">
-              <strong class="font-semibold text-ink">
-                Trouble breathing or swallowing, swelling spreading to the eye or neck, heavy bleeding that will not stop, or
-                a head injury:
-              </strong>{' '}
-              go to the nearest hospital emergency department or call 112.
-            </p>
-          </div>
-        ) : (
-          <div class="mt-6 hidden flex-wrap gap-3 md:flex">
-            <Button href="/book/" variant="cta">
-              <Icon name="calendar" size={20} />
-              Book appointment
-            </Button>
-            <Button href={waLink(wa)} variant="outline">
-              <Icon name="message" size={20} class="text-whatsapp" />
-              WhatsApp us
-            </Button>
-          </div>
-        )
-      }
-    </Container>
-  </section>
+    {
+      data.getHelpToday.length > 0 && (
+        <CallNowBox items={data.getHelpToday} title={data.urgent ? 'Call now for' : undefined} note={note} class="mt-6 max-w-measure" />
+      )
+    }
 
-  <div class="py-12 md:py-16">
-    <Container>
-      {
-        !data.urgent && data.getHelpToday.length > 0 && (
-          <div class="mb-12">
-            <HelpBox title="Call us today if" items={data.getHelpToday} tone="emergency" />
-          </div>
-        )
-      }
+    {
+      data.doNow.length > 0 && (
+        <section aria-labelledby="do-now" class="mt-10">
+          <h2 id="do-now" class={h2}>{data.doNowTitle ?? 'Do this now'}</h2>
+          {data.doNow.some((t) => t.steps.length > 0) ? (
+            <>
+              <ul class="mt-4 grid gap-3 md:grid-cols-2">
+                {data.doNow.map((t) => (
+                  <li>
+                    <MoreDetail summary={t.label} prose={false}>
+                      <ol class="list-decimal space-y-2 pl-5 text-copy marker:font-semibold marker:text-brand">
+                        {t.steps.map((s) => (
+                          <li>{s}</li>
+                        ))}
+                      </ol>
+                    </MoreDetail>
+                  </li>
+                ))}
+              </ul>
+              <p class="mt-3 text-sm text-muted">
+                All first-aid steps: <a href="/emergency/">emergency page</a>
+              </p>
+            </>
+          ) : (
+            <StepStrip
+              class="mt-4"
+              labelledby="do-now"
+              steps={data.doNow.map((t) => ({ icon: contentIconGlyph[t.icon], title: t.label, text: t.detail }))}
+            />
+          )}
+        </section>
+      )
+    }
 
-      <Prose>
-        <Content />
-      </Prose>
+    {
+      data.causes.length > 0 && (
+        <section aria-labelledby="causes" class="mt-10">
+          <h2 id="causes" class={h2}>{data.causesTitle ?? 'What it might be'}</h2>
+          <ul class="mt-3 max-w-measure list-disc space-y-1 pl-6 marker:text-brand">
+            {data.causes.map((c) => (
+              <li>{c}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
-      <TreatmentCards
-        ids={data.treatments}
-        title={data.urgent ? 'Treatment that may follow' : 'Treatments that may help'}
-        intro={data.urgent
-          ? 'Once the emergency is under control, the dentist explains what the tooth needs and what it costs.'
-          : 'Your dentist will suggest one of these only after examining you, and will explain the options and fees first.'}
-      />
-
-      <ReviewStamp reviewedBy={data.reviewedBy} lastReviewed={data.lastReviewed} signedOff={data.signedOff} />
-
-      <nav aria-labelledby="other-problems" class="mt-12">
-        <h2 id="other-problems" class="text-h3 md:text-h3-lg">Something else?</h2>
-        <ul class="mt-4 flex flex-wrap gap-2">
-          {
-            others.map((p) => (
+    {
+      data.options.length > 0 && (
+        <section aria-labelledby="options" class="mt-10">
+          <h2 id="options" class={h2}>{data.optionsTitle ?? 'How we fix it'}</h2>
+          <ul class="mt-4 grid gap-3 md:grid-cols-3">
+            {data.options.map((o) => (
               <li>
-                <a
-                  href={`/problems/${p.id}/`}
-                  class:list={[
-                    'inline-flex min-h-12 items-center rounded-lg border bg-white px-4 font-semibold no-underline',
-                    p.data.urgent
-                      ? 'border-emergency text-emergency hover:bg-emergency-tint hover:text-emergency'
-                      : 'border-line-strong text-ink hover:border-brand hover:bg-brand-tint hover:text-ink',
-                  ]}
-                >
-                  {p.data.title}
-                </a>
+                <OptionCard
+                  icon={contentIconGlyph[o.icon]}
+                  name={o.name}
+                  fit={o.fits}
+                  visits={o.visits}
+                  href={`/treatments/${o.treatment}/`}
+                  headingTag="h3"
+                  class="h-full"
+                />
               </li>
-            ))
-          }
-        </ul>
-      </nav>
-    </Container>
-  </div>
+            ))}
+          </ul>
+          <FactChips
+            class="mt-4"
+            label="Cost"
+            items={[
+              fromFee !== undefined && { icon: 'receipt', text: `From ${inr(fromFee)}` },
+              { icon: 'check', text: 'Written estimate first' },
+              { href: '/fees/', text: 'All fees' },
+            ]}
+          />
+        </section>
+      )
+    }
 
-  {
-    data.urgent ? (
-      <CtaBand
-        urgent
-        title="Not sure if it's an emergency?"
-        text="Call and describe what is happening. If it can wait, the team will book you in for the next available time."
-      />
-    ) : (
-      <CtaBand
-        title="Book a visit"
-        text="Not sure which of these fits? Describe it on WhatsApp or call, and the front desk will help you book a visit."
-      />
-    )
-  }
+    <div class="mt-10 grid max-w-measure gap-3">
+      <MoreDetail>
+        <Content />
+      </MoreDetail>
+      {
+        data.faqs.length > 0 && (
+          <MoreDetail summary="Questions" prose={false}>
+            <Faq items={data.faqs} />
+          </MoreDetail>
+        )
+      }
+    </div>
+
+    <ReviewStamp reviewedBy={data.reviewedBy} lastReviewed={data.lastReviewed} signedOff={data.signedOff} />
+  </Container>
+
+  {data.urgent ? <CtaBand urgent title="Not sure it's urgent? Call us" /> : <CtaBand title="Book a visit" />}
 </BaseLayout>

@@ -2,84 +2,61 @@
 # CLIENT: clinical copy drafted by the web team. The clinic's dentist must review and sign off
 # before launch; then set signedOff: true and lastReviewed to the sign-off date.
 title: "After a crown or bridge"
-summary: "How to look after a temporary crown while your final crown or bridge is being made, and how to care for it once it is fitted. Most people get used to a new crown or bridge within a few days."
+summary: "Most people get used to a new crown or bridge within a few days."
 treatment: crowns-bridges
 order: 6
 keyPoints:
-  - "Wait until the numbness has worn off before eating or having hot drinks."
-  - "With a temporary crown, avoid sticky and hard food on that side."
-  - "Slide floss out sideways next to a temporary crown, rather than pulling it up."
-  - "Some sensitivity to hot and cold is common for a few days."
-  - "Call us if your bite feels high or a crown comes off."
+  - { icon: clock, title: "No food while numb", text: "Or hot drinks, until it wears off" }
+  - { icon: chew-other-side, title: "Temporary crown: other side", text: "Chew mostly on the other side" }
+  - { icon: floss, title: "Floss out sideways", text: "Next to a temporary crown" }
+  - { icon: keep-piece, title: "Keep a loose crown", text: "Never fix it with household glue; call us" }
+avoid:
+  - "Toffee, chikki, chewing gum"
+  - "Nuts, ice, bones, supari"
+  - "Opening packets with teeth"
 callUsIf:
-  - "Your bite feels high, or the crown touches before your other teeth when you close"
-  - "A temporary crown, final crown or bridge feels loose or comes off"
-  - "A crown or bridge chips, cracks or has a sharp edge"
-  - "Pain that throbs, comes on by itself or keeps you awake"
-  - "Sensitivity that is getting worse instead of better after two weeks"
-  - "Swelling or pus in the gum around the crown"
+  - "Your bite feels high once the numbness has gone"
+  - "A crown or bridge is loose, comes off or chips"
+  - "Throbbing pain, or pain that keeps you awake"
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
 signedOff: false
 ---
 
-## Straight after your appointment
+## What is normal
 
-A crown is a cap that covers a tooth. A bridge replaces a missing tooth by joining a false tooth (pontic) to crowns on the teeth either side. Most need two visits: the teeth are prepared and a temporary crown fitted, then the final crown or bridge is fitted at the next visit. Follow the instructions your dentist gives you — they take priority over this general guide.
+A crown is a cap over a tooth. A bridge joins a false tooth (pontic) to crowns on the teeth either side. Most need two visits: a temporary crown, then the final crown or bridge.
 
-- Don't eat or have hot chai until the numbness wears off.
-- The gum around the tooth may feel sore for a day or two.
+- A sore gum around the tooth for a day or two
+- Sensitivity to hot and cold for a few days, sometimes a few weeks; it should slowly get better
+- A new crown that feels slightly bulky to your tongue for a few days
 
-## If you have a temporary crown
+A toothpaste for sensitive teeth can help, and warm salt-water rinses soothe a sore gum. Take any painkiller as directed; never hold a tablet against the gum.
 
-A temporary crown protects the tooth until your final crown is ready. It is fixed with weaker cement so it can be removed easily, so treat it gently.
+## While you have a temporary crown
 
-- Avoid sticky food (toffee, chikki, chewing gum) and hard food (nuts, ice, bones, supari) on that side.
-- Chew mostly on the other side.
-- When flossing, slide the floss out sideways rather than pulling it back up, so the crown isn't loosened.
-- The tooth underneath may be sensitive to hot and cold.
-- If the temporary crown comes off, keep it safe and call us. **Don't use household glue.** Until you are seen, keep the tooth clean and avoid chewing on it.
+It is fixed with weaker cement so it can be removed easily. If it comes off, keep the tooth clean and avoid chewing on it until you are seen.
 
-## The first 24 hours
+## Once the final crown is fitted
 
-After your final crown or bridge is fitted:
+- Your dentist may ask you to avoid hard or sticky food on it for the first day while the cement sets.
+- After that you can usually eat normally. Crowns are strong, but porcelain can chip.
+- If you grind or clench at night, your dentist may suggest a night guard.
 
-- Your dentist may ask you to avoid chewing hard or sticky food on it for the first day while the cement fully sets.
-- The new crown may feel slightly bulky to your tongue at first. This usually passes within a few days.
-- If your bite feels high, call us. A high spot is quick to adjust, and leaving it can make the tooth sore.
+## Cleaning around it
 
-## Eating and drinking
-
-- Once the numbness has gone, you can usually eat normally.
-- Crowns and bridges are strong, but porcelain can chip. Avoid biting very hard things such as ice, bones, supari or hard sweets, and don't open packets or bottles with your teeth.
-- If you grind or clench your teeth at night, your dentist may suggest a night guard to protect the crown.
-
-## Cleaning your teeth
-
-- Brush twice a day with fluoride toothpaste, paying attention to where the crown meets the gum. The tooth under a crown can still decay at the edge.
+- Brush twice a day with fluoride toothpaste where the crown meets the gum. The tooth underneath can still decay at the edge.
 - Clean between your teeth every day.
-- With a bridge, clean under the false tooth every day using a floss threader, special floss or a small interdental brush. Your dentist can show you how.
+- Under a bridge's false tooth, clean daily with a floss threader, special floss or a small interdental brush.
 
-## Pain, swelling and sensitivity
+## Also call us if
 
-- Sensitivity to hot and cold is common for a few days, sometimes a few weeks. It should slowly get better.
-- A toothpaste for sensitive teeth can help.
-- If your dentist has suggested a painkiller, take it as directed. Don't place a tablet against the gum.
-- If the gum is sore, rinse gently with warm salt water.
-- Throbbing pain, or pain that wakes you at night, is not expected. Call us so your dentist can check the tooth.
+- A crown or bridge cracks or has a sharp edge
+- Sensitivity gets worse after two weeks
+- Swelling or pus in the gum around the crown
 
-## What is normal, and what is not
-
-Normal: mild sensitivity that fades, a sore gum for a day or two, and a crown that feels slightly strange at first.
-
-Not normal: a high bite, a crown that is loose or chipped, swelling, or pain that gets worse.
+A high bite is quick to adjust, and leaving it can make the tooth sore.
 
 ## Your follow-up visit
 
-Your dentist may check the fit and your bite after a short time, and then at your routine check-ups.
-
-If your crown was placed after root canal treatment, see also [after root canal treatment](/aftercare/root-canal-treatment/).
-
-## Questions after your treatment
-
-If something doesn't feel right, or you're not sure whether it's normal, call or WhatsApp us during clinic hours. Outside clinic hours, see the [emergency page](/emergency/). Read more about [crowns and bridges](/treatments/crowns-bridges/).
+Your dentist may check the fit and bite after a short time, then at routine check-ups. If the crown followed root canal treatment, see [after root canal treatment](/aftercare/root-canal-treatment/).
