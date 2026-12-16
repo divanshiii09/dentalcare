@@ -70,6 +70,8 @@ Nobody publishes a clinical page the reviewing dentist has not approved. The con
 ## Rules built into the forms
 
 - Titles, summaries, descriptions, roles, page text, every line of the treatment sections, and the key points and warning signs on problem and aftercare pages reject promotional claim words (the banned list in `CLAUDE.md`). The error message names them. Describe facts instead.
+- Short "scan first" fields have word limits that match the build: headings and titles at most 6 words, bullets and one-line texts at most 10, tile labels and step titles at most 4. Red "call us" boxes take at most 3 lines. The form rejects longer text, because the site would not build with it. Long explanations go in the page text, which shows under "More detail".
+- Icons on tiles, steps and cards are picked from a list. The list matches the icons the site can draw, and `npm run check:cms` fails if the two drift apart.
 - The EMI lender field takes the lender's name only. Never write "no-cost EMI"; the form rejects it.
 - The registration number cannot be empty.
 - Phone, WhatsApp, PIN code, email and opening times must match their format.
