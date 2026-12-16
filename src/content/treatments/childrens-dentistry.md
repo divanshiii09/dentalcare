@@ -32,7 +32,8 @@ fee:
   from: 500 # CLIENT
   to: 4000 # CLIENT
   per: "per visit"
-  includes: "Covers check-ups, fluoride varnish, fissure sealants and milk-tooth fillings, depending on what is done at the visit. Nerve treatment of a milk tooth (pulpectomy) and caps are estimated separately."
+  includes: "Check-up, fluoride, sealants, milk-tooth fillings. Nerve treatment, caps extra."
+  note: "The fee depends on what is done at the visit."
 signs:
   - "Your child's first tooth has come through, or they have turned 1, and they have not yet seen a dentist"
   - "White chalky spots, or brown or black spots, on the teeth"

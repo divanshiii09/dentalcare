@@ -32,7 +32,7 @@ fee:
   from: 25000 # CLIENT
   to: 55000 # CLIENT
   per: "per implant, including the crown"
-  includes: "Implant post, connector (abutment), crown and X-rays during treatment. CBCT scan, bone grafting and any extraction are charged separately."
+  includes: "Implant, connector, crown, X-rays. CBCT scan, bone graft, extraction extra."
 signs:
   - "One or more missing teeth, after an extraction, an injury or gum disease"
   - "A tooth that cannot be saved and is due to be removed"

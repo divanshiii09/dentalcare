@@ -32,7 +32,8 @@ fee:
   from: 4000 # CLIENT
   to: 15000 # CLIENT
   per: "per crown or bridge unit"
-  includes: "Shaping the tooth, impression or scan, temporary crown and fitting. Metal-ceramic crowns are at the lower end, zirconia at the upper end. Root canal treatment or a post, if needed, is charged separately."
+  includes: "Tooth shaping, temporary crown, fitting. Root canal, post extra."
+  note: "Metal-ceramic crowns are at the lower end, zirconia at the upper end."
 signs:
   - "A tooth that is broken, cracked or badly worn"
   - "A large old filling that is breaking or keeps falling out"

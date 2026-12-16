@@ -32,7 +32,7 @@ fee:
   from: 5500 # CLIENT
   to: 12500 # CLIENT
   per: "per tooth"
-  includes: "X-rays during treatment, cleaning and sealing of the canals, temporary filling. Crown charged separately."
+  includes: "Canal cleaning and sealing, X-rays, temporary filling. Crown extra."
 signs:
   - "Tooth pain that lingers after hot or cold food, or wakes you at night"
   - "Pain when you bite or press on the tooth"

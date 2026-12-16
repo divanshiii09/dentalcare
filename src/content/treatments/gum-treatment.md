@@ -32,7 +32,7 @@ fee:
   from: 1500 # CLIENT
   to: 4000 # CLIENT
   per: "per quarter of the mouth"
-  includes: "Deep cleaning (scaling and root planing) of one quarter of the mouth, with gum measurements before and after. Gum surgery, if needed, is estimated separately."
+  includes: "Deep cleaning and gum measurements. Gum surgery estimated separately."
 signs:
   - "Gums that bleed when you brush, floss or eat"
   - "Red, swollen or tender gums"

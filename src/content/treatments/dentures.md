@@ -32,7 +32,8 @@ fee:
   from: 10000 # CLIENT
   to: 40000 # CLIENT
   per: "per arch"
-  includes: "An arch is the full upper or lower jaw. Includes impressions, bite records, a try-in, the finished denture and adjustment visits in the weeks after fitting. The range covers acrylic partial and complete dentures up to flexible dentures; implant-supported dentures are estimated separately."
+  includes: "Impressions, try-in, denture, adjustment visits. Implant-supported dentures estimated separately."
+  note: "Per arch means one whole jaw, upper or lower. Acrylic dentures are at the lower end, flexible dentures at the upper end."
 signs:
   - "Several or all teeth missing in the upper or lower jaw"
   - "Difficulty chewing or speaking clearly because of missing teeth"
