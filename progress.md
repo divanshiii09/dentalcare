@@ -8,11 +8,11 @@ Shared progress log for the dental clinic website. Rules (from [CLAUDE.md](CLAUD
 |---|---|---|---|---|
 | 0. Research & plan | 26 Indian dental sites analysed + 13 screened; full website plan | `main` | Coordinating session | ✅ Done (2026-11-30) |
 | Foundation | Astro 7 + Tailwind 4 scaffold, design tokens, layout shell, i18n, content schemas, CLAUDE.md | `main` | Coordinating session | ✅ Done (2026-11-30) |
-| V1 — Launch | All "Must" features (§8) | `claude/v1-launch-01ef9c` (worktree `.claude/worktrees/v1-launch-01ef9c`) | "V1 Launch build" | ✅ Done · merged into `main` 2026-11-30 (incl. V2 linking round) |
+| V1 — Launch | All "Must" features (§8) | `claude/v1-launch-01ef9c` (worktree `.claude/worktrees/v1-launch-01ef9c`) | "V1 Launch build" | ✅ Done · merged into `main` 2026-11-30 (incl. V2 linking round) · V3-requests round + treatment sign-off gate merged 2026-12-16 (742f9b5) |
 | V2 — Content depth | All "Should" content (§8) | `claude/v2-content-53a607` | "V2 Content depth" | ✅ All build items done (incl. 11 Hindi treatment pages) · merged into `main` 2026-11-30 · waiting on client: dentist sign-off + fluent Hindi review |
 | V3 — Advanced & hardening | "Later" features behind flags + CMS, analytics, tests | `claude/v3-advanced-57f01f` | "V3 Advanced features" | ✅ Done · merged into `main` 2026-12-01 (579020f) · every feature behind a flag, all off · follow-up fixes V3-10/11/15/16/17 merged 2026-12-16 · V1-owned requests done except V3-12 (see its row) |
 
-Merge order (the user merges): **V1 ✅ → V2 ✅ → V3 ✅** — all three versions are on `main`. What's left: V3's integration requests (below) and the client inputs.
+Merge order (the user merges): **V1 ✅ → V2 ✅ → V3 ✅** — all three versions are on `main`. What's left: V3-12 (only needed before the content editor is switched on) and the client inputs.
 
 ---
 
