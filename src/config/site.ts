@@ -108,16 +108,14 @@ export const site = {
   // Council register entry 126 shows validity 09.02.2016 – 08.02.2019. CLIENT: confirm the current renewal before launch.
   establishmentRegistration: 'J&K State Dental Council clinic registration J&KSDC/REGN-DC/JMU/126' as string | null,
 
-  /** Landmark-based directions (Contact page, homepage "Visit us"). */
+  /** Landmark-based directions (Contact page, homepage "Visit us"). Jammu has no metro, so no station line. */
   landmarks: {
     en: [
-      '[Nearest metro station] · [x] m walk', // CLIENT
       '[Bus stop name] · [x] m', // CLIENT
       '[Auto stand] · [x] m', // CLIENT
       'Opposite / next to [well-known landmark]', // CLIENT
     ],
     hi: [
-      '[नज़दीकी मेट्रो स्टेशन] · [x] मीटर पैदल',
       '[बस स्टॉप] · [x] मीटर',
       '[ऑटो स्टैंड] · [x] मीटर',
       '[मशहूर जगह] के सामने / पास',

@@ -103,6 +103,7 @@ faqs:
 related: [root-canal-treatment, dental-implants, fillings]
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
+signedOff: false # CLIENT: set to true once the reviewing dentist approves this page
 ---
 
 A crown is a cap made to fit over a tooth that is weak, broken or heavily filled. It covers the whole visible part of the tooth and restores its shape and strength. A bridge replaces one or two missing teeth: crowns are fitted on the teeth on either side of the gap, and a false tooth (pontic) is joined between them. Both are cemented in place, so you do not take them out.

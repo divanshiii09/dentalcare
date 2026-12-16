@@ -102,6 +102,7 @@ faqs:
 related: [root-canal-treatment, crowns-bridges, checkup-cleaning]
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
+signedOff: false # CLIENT: set to true once the reviewing dentist approves this page
 ---
 
 Tooth decay (dental caries) starts when bacteria in plaque turn sugar into acid, which slowly dissolves the hard outer layers of the tooth. Once the decay has made a hole (cavity), it does not heal on its own, but it can be repaired. The dentist removes the decayed part and fills the space with a tooth-coloured material that is shaped to fit your bite, so the tooth can chew normally again. The same method repairs small chips and broken corners.
