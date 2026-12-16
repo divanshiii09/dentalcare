@@ -1,0 +1,39 @@
+---
+/**
+ * "More detail" disclosure ("scan first" kit): long explanations folded away, not deleted.
+ * Native <details>/<summary>: closed by default, works without JavaScript, keyboard accessible,
+ * global focus ring, chevron turns in 150ms (reduced motion respected globally). The content stays
+ * in the HTML for search engines and find-in-page, and text inside it doesn't count toward the
+ * page's word budget.
+ *  - `summary`: the label; defaults to "More detail" / "और जानकारी".
+ *  - `heading`: wraps the label in an h2/h3 so it shows in screen readers' heading list.
+ *  - `prose`: reading-width text styles for Markdown-like content (default true).
+ */
+import type { Lang } from '../../i18n/ui';
+import Icon from './Icon.astro';
+
+interface Props {
+  summary?: string;
+  lang?: Lang;
+  heading?: 'h2' | 'h3';
+  id?: string;
+  open?: boolean;
+  prose?: boolean;
+  class?: string;
+}
+
+const { summary, lang = 'en', heading: Heading, id, open = false, prose = true, class: cls } = Astro.props;
+const label = summary ?? { en: 'More detail', hi: 'और जानकारी' }[lang];
+---
+
+<details id={id} open={open} class:list={['group rounded-lg border border-line-strong bg-white', cls]}>
+  <summary
+    class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 font-semibold text-ink transition-colors duration-150 ease-out hover:text-brand [&::-webkit-details-marker]:hidden"
+  >
+    {Heading ? <Heading class="text-base font-semibold text-inherit md:text-base">{label}</Heading> : <span>{label}</span>}
+    <Icon name="chevronDown" size={22} class="text-brand transition-transform duration-150 ease-out group-open:rotate-180" />
+  </summary>
+  <div class:list={['border-t border-line px-4 pt-4 pb-5', prose && 'prose']}>
+    <slot />
+  </div>
+</details>

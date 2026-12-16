@@ -1,0 +1,49 @@
+---
+/**
+ * Numbered icon steps ("scan first" kit) for "what to do" and "what happens".
+ * Phones: one step per row (icon left). md and up: one column per step.
+ * Rules: 1–5 steps (the build fails otherwise); title ≤ 4 words (English titles over that
+ * get a build warning); `text` is one optional short line.
+ * The <ol> gives screen readers the order; the number badge is visual only.
+ */
+import type { ComponentProps } from 'astro/types';
+import Icon from './Icon.astro';
+
+interface Step {
+  icon: ComponentProps<typeof Icon>['name'];
+  title: string;
+  text?: string;
+}
+
+interface Props {
+  steps: readonly Step[];
+  /** id of the heading that names this list (or pass `label`). */
+  labelledby?: string;
+  label?: string;
+  class?: string;
+}
+
+const { steps, labelledby, label, class: cls } = Astro.props;
+if (steps.length < 1 || steps.length > 5) throw new Error(`StepStrip: 1–5 steps allowed, got ${steps.length}`);
+for (const s of steps) {
+  const latin = !/[ऀ-ॿ]/.test(s.title);
+  if (latin && s.title.trim().split(/\s+/).length > 4) console.warn(`[StepStrip] title over 4 words: "${s.title}"`);
+}
+---
+
+<ol class:list={['grid gap-5 md:auto-cols-fr md:grid-flow-col md:gap-6', cls]} aria-labelledby={labelledby} aria-label={label}>
+  {
+    steps.map((s, i) => (
+      <li class="flex gap-4 md:flex-col md:gap-3">
+        <span class="relative mt-1 flex size-14 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-white text-brand" aria-hidden="true">
+          <Icon name={s.icon} size={30} />
+          <span class="absolute -top-2.5 -left-2.5 flex size-6 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white [line-height:1]">{i + 1}</span>
+        </span>
+        <div class="min-w-0">
+          <p class="font-semibold text-ink [line-height:1.35]">{s.title}</p>
+          {s.text && <p class="mt-1 text-sm text-copy">{s.text}</p>}
+        </div>
+      </li>
+    ))
+  }
+</ol>
