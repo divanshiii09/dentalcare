@@ -49,7 +49,7 @@ Playwright and Lighthouse use the installed Google Chrome, so nothing large is d
 
 ### Known issues baseline
 
-Real problems the tooling found in files V3 doesn't own are listed, each with its integration request, in `KNOWN` at the top of `tests/a11y.spec.ts` (V3-10 link underlines, V3-11 style guide swatch, V3-16 dentist-card `<dl>`, V3-17 treatment tables) and `lighthouserc.cjs` (V3-15 utility-bar layout shift, V3-16). Matching results are reported as warnings so the suites still fail on anything new; V3's own pages are never covered. Remove an entry when its request is applied. `A11Y_STRICT=1 npm run test:a11y` and `LH_STRICT=1 npm run lighthouse` ignore the baseline.
+If the tooling finds a real problem in a file V3 doesn't own, list it with its integration request in `KNOWN` at the top of `tests/a11y.spec.ts` or `lighthouserc.cjs`. Matching results are reported as warnings so the suites still fail on anything new; V3's own pages are never covered. Remove an entry when its request is applied. `A11Y_STRICT=1 npm run test:a11y` and `LH_STRICT=1 npm run lighthouse` ignore the baseline. Both lists are empty since 1 Dec 2026: the five issues found so far (V3-10 link underlines, V3-11 style guide swatch, V3-15 utility-bar layout shift, V3-16 dentist-card `<dl>`, V3-17 treatment tables) were fixed on the V3 branch with the user's OK.
 
 ## What each feature still needs from the client
 

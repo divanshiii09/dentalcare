@@ -39,12 +39,12 @@ const bookHref = `/book/?dentist=${dentist.id}`;
     </div>
   </div>
   <dl class="flex-1 space-y-3 border-t border-line px-5 py-4 text-sm">
-    <div class="flex gap-2 rounded-lg bg-mist p-3 text-ink">
-      <Icon name="shield" size={20} class="text-brand" />
-      <div>
-        <dt class="sr-only">{t.reg}</dt>
-        <dd>{d.council}<br /><span class="font-semibold">{t.reg} {d.registrationNumber}</span></dd>
-      </div>
+    <div class="rounded-lg bg-mist p-3 text-ink">
+      <dt class="sr-only">{t.reg}</dt>
+      <dd class="flex gap-2">
+        <Icon name="shield" size={20} class="text-brand" />
+        <span>{d.council}<br /><span class="font-semibold">{t.reg} {d.registrationNumber}</span></span>
+      </dd>
     </div>
     {
       areas.length > 0 && (

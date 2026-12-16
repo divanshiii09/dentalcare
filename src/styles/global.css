@@ -141,6 +141,7 @@
 
   a {
     color: var(--color-brand);
+    text-decoration-line: underline;
     text-underline-offset: 0.15em;
   }
 

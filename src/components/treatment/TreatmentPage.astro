@@ -196,8 +196,8 @@ const h2 = 'scroll-mt-28';
             )}
             {d.alternatives.length > 0 && (
               <>
-                <h3 class="mt-8">{c.compares}</h3>
-                <div class="mt-4 overflow-x-auto rounded-lg border border-line">
+                <h3 id="compare-options" class="mt-8">{c.compares}</h3>
+                <div class="mt-4 overflow-x-auto rounded-lg border border-line" tabindex="0" role="region" aria-labelledby="compare-options">
                   <table class="w-full min-w-[34rem] border-collapse text-left">
                     <caption class="sr-only">{c.caption}</caption>
                     <thead class="bg-mist text-ink">

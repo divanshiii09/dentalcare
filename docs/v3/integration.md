@@ -156,6 +156,8 @@ const exclude = [/^\/styleguide\/$/, /\/book\/received\/$/, /^\/404\/$/, /^\/hi\
 
 ## V3-10 · Underline links in text — `src/styles/global.css` (V1)
 
+**Applied on the V3 branch (1 Dec 2026, with the user's OK).** Nothing left for V1 to do.
+
 axe `link-in-text-block` (WCAG 1.4.1): Tailwind's reset removes link underlines, and teal vs body text isn't enough on its own.
 
 ```css
@@ -165,6 +167,8 @@ a { text-decoration-line: underline; }
 Buttons and nav items already set `no-underline`.
 
 ## V3-11 · Style guide swatch contrast — `src/pages/styleguide.astro` (V1)
+
+**Applied on the V3 branch (1 Dec 2026, with the user's OK).** Nothing left for V1 to do.
 
 White hex label on the `line-strong` swatch is 3.74:1 at 18 px semibold. Make swatch labels large text (3:1 threshold): `'flex h-20 items-end p-3 text-h3 font-bold'`. Then remove the `/styleguide/` entry from `KNOWN` in `tests/a11y.spec.ts`.
 
@@ -182,6 +186,8 @@ When `videoConsult`, `internationalPage` or `preVisitForm` goes on: add what tho
 
 ## V3-15 · Layout shift from the open/closed status — `src/components/layout/UtilityBar.astro` (V1)
 
+**Applied on the V3 branch (1 Dec 2026, with the user's OK).** Nothing left for V1 to do.
+
 Found by `npm run lighthouse`: on a 412 px phone the utility bar is 42.5 px with the static "Clinic hours" label and 69 px once the script swaps in "Open now · until 9:00 pm", so everything below moves ~26 px. When the swap lands after first paint, CLS is ≈ 0.15 (budget 0.05). It happens on `main` and on V1's branch, on whichever pages the timing catches. Fix: give the status its own line on small screens so the bar's height doesn't depend on the text.
 
 ```astro
@@ -192,14 +198,18 @@ Measured: 69 px for every label with this change.
 
 ## V3-16 · Dentist card definition list — `src/components/dentist/DentistCard.astro` (V1)
 
+**Applied on the V3 branch (1 Dec 2026, with the user's OK).** Nothing left for V1 to do.
+
 axe `definition-list` + `dlitem` on `/`, `/hi/` and `/dentists/`: inside the card's `<dl class="space-y-3">`, a `<dt>`/`<dd>` pair sits in a wrapper that isn't a direct `<div>` child of the `<dl>` (or a `<dt class="sr-only">` sits outside it). Each group must be `<dl><div><dt>…</dt><dd>…</dd></div>…</dl>` with nothing else between.
 
 ## V3-17 · Scrollable tables need keyboard access — treatment template tables (V1)
+
+**Applied on the V3 branch (1 Dec 2026, with the user's OK).** Nothing left for V1 to do.
 
 axe `scrollable-region-focusable` on 8 treatment pages, and on the same 8 Hindi treatment pages once V2's `/hi/treatments/` land (shared template): the `overflow-x-auto` wrapper around the comparison/fee table can't be reached by keyboard. Add `tabindex="0" role="region" aria-labelledby="<the table's heading id>"` to the wrapper (as `/international/` does).
 
 ## For the coordinating session (CLAUDE.md ownership table)
 
-Checked on a throwaway V1 + V3 trial merge (V1 at 66ba13b): with V3-1, 2, 3, 4, 6, 10 and 15 applied as written and every flag on, the build passes and all smoke and feature tests pass (225 passed); the only failures left are V3-16 and V3-17 (axe, V1 markup). Lighthouse on that tree: CLS 0.000 and performance 100 on the pages that had the shift; accessibility 93 on `/` and `/dentists/` until V3-16 is fixed.
+Checked on a throwaway V1 + V3 trial merge (V1 at 66ba13b): with V3-1, 2, 3, 4, 6, 10 and 15 applied as written and every flag on, the build passes and all smoke and feature tests pass (225 passed); the only failures left were V3-16 and V3-17 (axe, V1 markup); V3-10, 11, 15, 16 and 17 are now applied on the V3 branch. Lighthouse on that tree: CLS 0.000 and performance 100 on the pages that had the shift; accessibility 93 on `/` and `/dentists/` until V3-16 is fixed.
 
 V3 also owns: `src/pages/v3-preview/`, `src/pages/admin/` (the CMS moved from `public/admin/` to gated routes so `/admin/` doesn't exist with the flag off), `docs/v3/`, `tests/.gitignore`.
