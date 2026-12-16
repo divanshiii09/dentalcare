@@ -2,57 +2,47 @@
 # CLIENT: clinical copy drafted by the web team. The clinic's dentist must review and sign off
 # before launch; then set signedOff: true and lastReviewed to the sign-off date.
 title: "Missing teeth"
-summary: "One gap or several, recent or years old. The ways to replace missing teeth, how they compare, and what to expect at your visit."
+summary: "One gap or several: the ways to replace teeth, side by side."
 order: 3
-treatments: ["dental-implants", "crowns-bridges", "dentures"]
 getHelpToday:
-  - "A tooth knocked out in the last hour: keep it moist in milk and call straight away"
-  - "Heavy bleeding or increasing swelling after a recent extraction"
+  - "A tooth knocked out in the last hour"
+  - "Heavy bleeding after a recent extraction"
+doNowTitle: "Before you decide"
+doNow:
+  - { icon: exam, label: "Have a check-up", detail: "An X-ray shows the bone and gums" }
+  - { icon: estimate, label: "Written estimate first", detail: "Compare the full cost of each option" }
+  - { icon: clock, label: "Take your time", detail: "No need to decide on the day" }
+optionsTitle: "Ways to replace teeth"
+options:
+  - { icon: implant, name: "Implant", fits: "Enough healthy bone; a fixed single tooth", visits: "4–6 visits, 3–6 months", treatment: dental-implants }
+  - { icon: bridge, name: "Bridge", fits: "Strong teeth on both sides of the gap", visits: "2–3 visits", treatment: crowns-bridges }
+  - { icon: denture, name: "Denture", fits: "Several teeth missing; no surgery needed", visits: "4–5 visits", treatment: dentures }
+faqs:
+  - q: "Do I need to replace a missing tooth?"
+    a: "Not always. A back gap can make chewing harder, and neighbouring teeth can slowly tip into it. Some people choose to leave a gap at the very back; the dentist explains what it means for you."
+  - q: "Which option lasts longest?"
+    a: "All three can last many years with good cleaning and regular check-ups, and all may need repair at some point. Gums, bite, grinding and smoking all affect it."
+  - q: "Am I too old for an implant?"
+    a: "Age alone is rarely the deciding factor; general health, medicines and the amount of bone matter more. <a href=\"/learn/dental-treatment-for-elderly-parent/\">This guide for families</a> may help."
+  - q: "Can I have a tooth straight after an extraction?"
+    a: "Sometimes a temporary tooth can be fitted while the area heals. The dentist will tell you if that's possible."
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
 signedOff: false
 ---
 
-## Do I need to replace a missing tooth?
+## Implant
 
-Not always. It depends on where the gap is and how it affects you.
+A small titanium post is placed in the jawbone under local anaesthesia; the bone heals around it over weeks to months, then a crown goes on top. The teeth next to it aren't trimmed. Diabetes that isn't well controlled and smoking can affect healing, so your medical history matters.
 
-- A missing back tooth can make chewing harder on that side.
-- Over time, the teeth next to a gap can tip into it, and the tooth above or below can move towards it. This can change your bite and make cleaning harder.
-- A gap at the front affects how your smile looks and, sometimes, how you say some words.
+## Bridge
 
-Some people choose to leave a gap, especially right at the back of the mouth. That can be a reasonable choice. The dentist will tell you what it means in your case, and check the area at your regular check-ups.
+A false tooth held by crowns on the teeth either side. Those teeth are trimmed, so a bridge makes most sense when they already have large fillings. You clean under it with a floss threader or small brush.
 
-## Your options
+## Denture
 
-### Dental implant
+A partial denture clips onto your own teeth; a full denture replaces every tooth in one jaw. It takes a few weeks to get used to and comes out daily for cleaning. Two or more implants can hold a denture more firmly.
 
-A small titanium post is placed in the jawbone under local anaesthesia. The bone heals around it over some weeks to a few months, and then a crown is fixed on top. An implant stands on its own, so the teeth next to it are not trimmed. It needs enough healthy bone and healthy gums, which the dentist checks with an X-ray or a 3D scan first. Some health conditions, such as diabetes that is not well controlled, and smoking can affect healing, so your medical history matters. [More about dental implants](/treatments/dental-implants/).
+## At your visit
 
-### Fixed bridge
-
-A false tooth held in place by crowns on the teeth on either side of the gap. It is fixed in your mouth and usually takes two or three visits. The teeth on either side are trimmed to take the crowns, so a bridge makes most sense when those teeth already have large fillings or crowns. You clean under it with a floss threader or a small brush. [More about crowns and bridges](/treatments/crowns-bridges/).
-
-### Removable denture
-
-A partial denture replaces a few teeth and clips onto your natural teeth; a full denture replaces all the teeth in one jaw. Dentures need the fewest procedures, can replace many teeth at once, and usually cost the least. They take a few weeks to get used to, and you take them out to clean them every day. Dentures can also be held more firmly by two or more implants (an implant-supported denture). [More about dentures](/treatments/dentures/).
-
-## What happens at your visit
-
-1. The dentist examines the gap, the teeth around it and your gums, and usually takes an X-ray.
-2. They explain which options suit you, how many visits each takes, how long the whole treatment lasts, and the fee for each.
-3. You get a written estimate before treatment starts. You don't need to decide on the day. Many people take the estimate home to discuss with their family.
-
-## Questions people ask
-
-### Which option lasts longest?
-
-All three can last many years with good cleaning at home and regular check-ups, and all may need repairs or replacement at some point. How long they last also depends on your gums, your bite, grinding and smoking. The dentist will explain what affects it for you.
-
-### Am I too old for an implant?
-
-Age on its own is not usually the deciding factor. General health, the medicines you take, and the amount of bone matter more. If you are choosing for a parent, [this guide for families](/learn/dental-treatment-for-elderly-parent/) may help.
-
-### Can I have a tooth straight after an extraction?
-
-Sometimes a temporary tooth can be fitted while the area heals. The dentist will tell you whether that is possible in your case.
+The dentist examines the gap and your gums, usually with an X-ray, then explains which options suit you, how long each takes and its fee. Many people take the written estimate home to discuss with family.

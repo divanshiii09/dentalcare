@@ -2,70 +2,51 @@
 # CLIENT: clinical copy drafted by the web team. The clinic's dentist must review and sign off
 # before launch; then set signedOff: true and lastReviewed to the sign-off date.
 title: "My child's teeth"
-summary: "A first visit, teething, cavities in milk teeth, a knocked or chipped tooth, or teeth coming in crooked. What to look out for and when to bring your child in."
+summary: "First visit by age one. What to watch for, and when to come in."
 order: 6
-treatments: ["childrens-dentistry", "fillings", "checkup-cleaning", "braces-aligners"]
 getHelpToday:
-  - "A tooth knocked out or badly broken after a fall"
+  - "Tooth knocked out or badly broken"
   - "Swelling of the gum or face"
-  - "Toothache with fever"
-  - "Toothache that wakes your child at night"
+  - "Toothache with fever, or at night"
+doNowTitle: "At home"
+doNow:
+  - { icon: brush, label: "Brush twice a day", detail: "From the very first tooth" }
+  - { icon: tooth, label: "Fluoride toothpaste", detail: "Rice-grain smear under 3, pea-size from 3–6" }
+  - { icon: soft-food, label: "Sweets at mealtimes", detail: "Not through the day; no bedtime bottle" }
+  - { icon: calendar, label: "First visit by one", detail: "Or within six months of the first tooth" }
+causesTitle: "What parents notice"
+causes:
+  - "White or brown spots near the gum"
+  - "Pain or a hole in a milk tooth"
+  - "A knocked or chipped tooth after a fall"
+  - "Thumb sucking as adult teeth come in"
+options:
+  - { icon: child, name: "Check-up and fluoride", fits: "Every child, from the first birthday", visits: "1 short visit", treatment: childrens-dentistry }
+  - { icon: filling, name: "Filling", fits: "A cavity in a milk tooth", visits: "1 visit", treatment: childrens-dentistry }
+  - { icon: braces, name: "Braces, later on", fits: "Crowding; first bite check about age 7", visits: "Check-ups every 4–8 weeks", treatment: braces-aligners }
+faqs:
+  - q: "Does my child need X-rays?"
+    a: "Not at every visit; only when they help, for example to check between back teeth or after a fall. The dose from a small digital dental X-ray is very low. <a href=\"/learn/dental-x-rays/\">Read about dental X-rays</a>."
+  - q: "Can I stay with my child?"
+    a: "Yes. Parents usually stay, and young children often sit on a parent's lap."
+  - q: "Do milk teeth really matter?"
+    a: "Yes. Children use them to chew and learn to speak, and they hold space for the adult teeth. Decay in a milk tooth can cause pain and infection."
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
 signedOff: false
 ---
 
-## When to bring your child in
+## Things to know
 
-The usual advice is a first dental visit by your child's first birthday, or within six months of the first tooth appearing. After that, the dentist will suggest how often to come back, often every six months. [Your child's first dental visit](/learn/childs-first-dental-visit/) explains what happens and how to prepare.
+- **Early decay** shows as chalky white lines or brown spots near the gum, often on the top front teeth. Caught early, fluoride and changes at home can sometimes stop it.
+- **Teething:** a clean, chilled teething ring can help. Ask your doctor or pharmacist before using a teething gel. High fever or diarrhoea isn't usually teething, so see your child's doctor.
+- **Thumb sucking** is normal when young; if it continues as the adult front teeth come in, ask at the check-up.
+- Help with brushing, or check it, until about age 7 or 8.
 
-## Things parents often notice
+## Knocked or chipped teeth
 
-### White or brown spots on the teeth
+Bring your child in even if the tooth looks fine, as the nerve can be affected. Do not put a milk tooth back; it can damage the adult tooth growing underneath. An adult tooth (usually from about age 6) should be put back or kept in milk; see the [emergency page](/emergency/).
 
-Chalky white lines or brown spots near the gum, often on the top front teeth, can be the start of tooth decay. In young children it is often linked to frequent sweet drinks or snacks, or a bottle of milk or juice at bedtime. Early spots can sometimes be stopped with fluoride and changes at home, before a filling is needed.
+## At your child's visit
 
-### Pain or a hole in a milk tooth
-
-Milk teeth matter. Children use them to chew and to learn to speak, and they hold the space for the adult teeth. Decay in a milk tooth can cause pain and infection, so it is worth treating even though the tooth will fall out later.
-
-### Teething
-
-Sore gums, drooling and chewing on everything are common while teeth come in. A clean, chilled teething ring can help. Ask your doctor or pharmacist before using a teething gel. A high fever or diarrhoea is not usually caused by teething, so see your child's doctor if these happen.
-
-### A knocked or chipped tooth
-
-Falls are common in young children. Bring your child in for a check even if the tooth looks fine, as the nerve inside can be affected. **Don't put a knocked-out milk tooth back.** An adult tooth that has been knocked out (usually from about age 6) should be put back or kept in milk, and your child brought in straight away. See the [emergency page](/emergency/).
-
-### Thumb sucking or a dummy
-
-This is normal in young children. If it continues once the adult front teeth start coming in, it can push them forward. Ask the dentist at your child's check-up.
-
-### Crooked teeth
-
-Many dentists suggest a first check of the bite at about age 7. Most children who need braces start later, but a few problems are easier to guide early. See [Crooked or gapped teeth](/problems/alignment/).
-
-## Keeping your child's teeth healthy at home
-
-- Start brushing as soon as the first tooth appears, twice a day.
-- Use fluoride toothpaste: a smear the size of a grain of rice under age 3, and a pea-sized amount from 3 to 6.
-- Help with brushing, or check it, until your child is about 7 or 8.
-- Keep sweet foods and drinks to mealtimes rather than through the day.
-- Avoid putting your child to bed with a bottle of milk or juice.
-
-## What happens at your child's visit
-
-1. The dentist talks with you first, then looks at your child's teeth. Young children can sit on your lap.
-2. The dentist explains each step to your child in simple words and shows them the instruments before using them.
-3. If treatment is needed, the dentist explains the options and the fee for each, and you get a written estimate before treatment starts.
-4. Preventive care such as fluoride varnish or fissure sealants (a protective coating on the chewing surfaces of back teeth) may be suggested.
-
-## Questions parents ask
-
-### Does my child need X-rays?
-
-Not at every visit. X-rays are taken when they help, for example to check between back teeth for decay or after a fall. The dose from a small digital dental X-ray is very low. [Dental X-rays](/learn/dental-x-rays/) explains more.
-
-### Can I stay with my child?
-
-Yes. Parents usually stay in the room, and young children often feel safer on a parent's lap.
+The dentist talks with you first, then looks at your child's teeth, explaining each step in simple words. Fluoride varnish or fissure sealants (a protective coating on back teeth) may be suggested. Before any treatment, you get the options, fees and a written estimate. [Your child's first dental visit](/learn/childs-first-dental-visit/) explains how to prepare.

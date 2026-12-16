@@ -7,6 +7,7 @@ import Icon from '../../components/ui/Icon.astro';
 import Breadcrumbs from '../../components/content/Breadcrumbs.astro';
 import CtaBand from '../../components/content/CtaBand.astro';
 import { site } from '../../config/site';
+import { waMessages } from '../../lib/whatsapp';
 
 const guides = (await getCollection('aftercare', (e) => e.data.lang === 'en' && !e.data.draft)).sort(
   (a, b) => a.data.order - b.data.order,
@@ -22,10 +23,7 @@ const crumbs = [{ label: 'Home', href: '/' }, { label: 'Aftercare guides' }];
     <Container>
       <Breadcrumbs items={crumbs} />
       <h1 class="mt-4 max-w-measure">Aftercare guides</h1>
-      <p class="mt-4 max-w-measure">
-        What to expect after your treatment, how to look after the area at home, and the signs that mean you should call
-        us. If your dentist gave you different instructions, follow theirs.
-      </p>
+      <p class="mt-2 max-w-measure text-ink">What to expect at home, and when to call. Your dentist's own instructions come first.</p>
 
       <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {
@@ -48,5 +46,5 @@ const crumbs = [{ label: 'Home', href: '/' }, { label: 'Aftercare guides' }];
     </Container>
   </section>
 
-  <CtaBand title="Something doesn't feel right?" text="Call or WhatsApp us during clinic hours, or book a follow-up visit." />
+  <CtaBand title="Something doesn't feel right?" whatsappMessage={waMessages.en.aftercare()} />
 </BaseLayout>

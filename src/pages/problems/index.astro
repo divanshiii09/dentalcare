@@ -22,10 +22,7 @@ const crumbs = [{ label: 'Home', href: '/' }, { label: "What's bothering you?" }
     <Container>
       <Breadcrumbs items={crumbs} />
       <h1 class="mt-4 max-w-measure">What's bothering you?</h1>
-      <p class="mt-4 max-w-measure">
-        Choose what's closest. Each page explains what may be causing it, what you can do until your visit, and what
-        happens when you come in. You don't need to know the dental term.
-      </p>
+      <p class="mt-2 max-w-measure text-ink">Choose what's closest. You don't need the dental term.</p>
 
       <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {
@@ -63,7 +60,6 @@ const crumbs = [{ label: 'Home', href: '/' }, { label: "What's bothering you?" }
   </section>
 
   <CtaBand
-    title="Not sure?"
-    text="Describe it on WhatsApp or call, and the front desk will help you book a visit."
+    title="Not sure? Ask us"
   />
 </BaseLayout>

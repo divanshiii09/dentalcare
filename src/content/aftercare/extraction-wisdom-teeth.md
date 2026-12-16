@@ -2,80 +2,66 @@
 # CLIENT: clinical copy drafted by the web team. The clinic's dentist must review and sign off
 # before launch; then set signedOff: true and lastReviewed to the sign-off date.
 title: "After a tooth extraction"
-summary: "How to look after the space after a tooth is taken out, including wisdom tooth removal: stopping bleeding, eating, cleaning and what is normal while it heals. Most people heal without problems if they follow these steps."
+summary: "Protect the blood clot in the socket, and most people heal without problems."
 treatment: extraction-wisdom-teeth
 order: 4
 keyPoints:
-  - "Keep biting firmly on the gauze for 30–45 minutes."
-  - "Don't rinse, spit forcefully or drink through a straw for 24 hours."
-  - "Don't smoke or use tobacco, gutka or supari while the socket heals."
-  - "Eat soft, lukewarm food and chew on the other side."
-  - "Hold a cold pack against your cheek, on and off, to limit swelling."
-  - "Rest, and keep your head raised on an extra pillow tonight."
+  - { icon: pressure, text: "Bite on the gauze for 30–45 minutes" }
+  - { icon: no-straw, text: "No rinsing, spitting or straws for 24 hours" }
+  - { icon: soft-food, text: "Soft, lukewarm food; chew on the other side" }
+  - { icon: cold-pack, text: "Cold pack on the cheek, 10–15 minutes at a time" }
+  - { icon: head-up, text: "Rest; sleep with your head on an extra pillow" }
+avoid:
+  - "Smoking, tobacco, gutka, supari"
+  - "Alcohol for 24 hours"
+  - "Eating while still numb"
+  - "Hot, spicy, crunchy food"
+  - "Heavy work and exercise"
 callUsIf:
-  - "Bleeding that is still heavy after 30 minutes of firm pressure on fresh gauze"
-  - "Swelling that is still increasing after day 2–3, or spreading towards your eye or neck"
-  - "Fever, or feeling generally unwell"
-  - "Pain that gets worse instead of better after day 2–3, often with a bad taste or smell"
-  - "Numbness of your lip, chin or tongue that is still there the next day"
-  - "Drinks coming out through your nose after an upper back tooth was removed"
-  - "Difficulty swallowing or breathing (call 112 or go to the nearest hospital emergency department)"
+  - "Heavy bleeding after 30 minutes of firm pressure"
+  - "Fever, or swelling spreading or growing after day 2–3"
+  - "Pain getting worse, not better, after day 2–3"
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
 signedOff: false
 ---
 
-## Straight after your appointment
+## What is normal
 
-After a tooth is removed, a blood clot forms in the socket. It protects the bone and starts healing, so most of this guide is about keeping it in place. Follow the instructions your dentist gives you — they take priority over this general guide.
+A blood clot forms in the socket. It protects the bone and starts healing, so most steps are about keeping it there.
 
-- **Keep biting firmly on the gauze pad for 30–45 minutes** without checking it.
-- Don't eat or have hot drinks until the numbness wears off, and take care not to bite your lip, cheek or tongue.
-- Rest today, and avoid heavy work, exercise and bending down for 24 hours.
-- If you take a blood thinner or any other regular medicine, make sure your dentist knows. Don't stop or change any medicine unless your own doctor tells you to.
+- Pink saliva for a day
+- Discomfort that is greatest in the first two days
+- Swelling, stiffness and bruising, peaking around day 2–3 (often more after wisdom teeth)
+- A whitish-yellow lining in the socket as it heals
 
-## The first 24 hours
+## If it bleeds again
 
-- If the socket bleeds again, sit upright and bite firmly on fresh folded gauze (or a clean, folded cotton handkerchief) for 30 minutes.
-- Don't rinse, spit forcefully, drink through a straw, or touch the socket with your tongue or fingers.
-- Don't smoke or use tobacco, gutka, khaini or supari for at least the first few days. Smoking can loosen the clot, and tobacco slows healing.
-- Avoid alcohol for at least 24 hours.
-- Hold a cold pack wrapped in a thin cloth against your cheek for 10–15 minutes at a time, with breaks.
-- Sleep with your head raised on an extra pillow.
+Sit upright and bite on fresh folded gauze, or a clean folded handkerchief, for 30 minutes. Keep your tongue and fingers off the socket.
 
-## The next few days
+## Cleaning and eating
 
-- From the next day, rinse gently with warm salt water (about half a teaspoon of salt in a glass of warm water) after meals and before bed. Let the water fall out rather than spitting hard.
-- Swelling and jaw stiffness often peak around day 2–3, especially after wisdom tooth removal, and then ease.
-- Stitches either dissolve on their own or are removed at your review visit. Your dentist will tell you which.
+- From the next day, rinse gently with warm salt water after meals and at bedtime (half a teaspoon of salt in a glass). Let it fall out; don't spit.
+- Brush your other teeth as normal from the first night; leave the socket for a few days.
+- Good foods: khichdi, dal, curd, idli, soft rice. Drink plenty of water from a glass.
+- Stitches dissolve or are removed at your review.
 
-## Eating and drinking
+## Medicines
 
-- Once the numbness has gone, eat soft, lukewarm food such as khichdi, dal, curd, idli or soft rice, and chew on the other side.
-- For a few days, avoid hot, spicy, crunchy or hard food (chips, nuts, seeds).
-- Drink plenty of water from a glass, not a straw.
+Take any painkiller your dentist suggested as directed; never hold a tablet against the gum. Finish any antibiotic course. Tell your dentist about blood thinners or other regular medicines, and don't stop or change any unless your own doctor says so.
 
-## Cleaning your teeth
+## Dry socket
 
-Brush your other teeth as normal from the first night. Don't brush the socket itself for the first few days.
+If the clot is lost early (dry socket, or alveolar osteitis), pain gets worse 2–4 days later, often towards the ear, with a bad taste or smell. It is more common after lower wisdom teeth and in smokers, and it can be treated.
 
-## Pain, swelling and sensitivity
+## Also call us if
 
-- Discomfort is usually greatest in the first two days, then eases.
-- If your dentist has suggested a painkiller, take it as directed. Don't place a tablet against the gum. If you were prescribed antibiotics, take the full course as prescribed.
-- Sometimes the clot is lost early (dry socket, or alveolar osteitis). It usually shows up 2–4 days later as pain that gets worse instead of better, often spreading towards the ear, with a bad taste or smell. It is more common after lower wisdom teeth and in people who smoke. It can be treated, so call us.
-- If swelling makes it hard to swallow or breathe, go to the nearest hospital emergency department or call 112 straight away.
+- You feel generally unwell
+- Your lip, chin or tongue is still numb the next day
+- Drinks come out through your nose (after an upper back tooth)
 
-## What is normal, and what is not
-
-Normal: pink saliva for a day, swelling and stiffness that peak around day 2–3, some bruising, and a whitish-yellow lining in the socket as it heals.
-
-Not normal: any of the warning signs on this page.
+If swelling makes it hard to swallow or breathe, go to the nearest hospital emergency department or call 112 straight away.
 
 ## Your follow-up visit
 
-Your dentist may see you after about a week to check healing or remove stitches. If you want to replace the tooth, your dentist can explain the options once the area has healed.
-
-## Questions after your treatment
-
-If something doesn't feel right, or you're not sure whether it's normal, call or WhatsApp us during clinic hours. Outside clinic hours, see the [emergency page](/emergency/). Read more about [tooth extraction and wisdom teeth](/treatments/extraction-wisdom-teeth/).
+Your dentist may see you after about a week. If you want to replace the tooth, ask about the options once it has healed.

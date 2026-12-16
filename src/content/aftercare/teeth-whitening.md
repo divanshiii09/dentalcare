@@ -2,88 +2,65 @@
 # CLIENT: clinical copy drafted by the web team. The clinic's dentist must review and sign off
 # before launch; then set signedOff: true and lastReviewed to the sign-off date.
 title: "After teeth whitening"
-summary: "How to manage sensitivity after whitening, what to eat and drink for the next couple of days, and how to use home-whitening trays safely. Sensitivity is common and usually settles within a few days."
+summary: "Sensitivity is common and usually settles within a few days."
 treatment: teeth-whitening
 order: 11
 keyPoints:
-  - "Expect some sensitivity to cold and air for a day or two."
-  - "For 48 hours, avoid tea, coffee, cola, haldi-rich curries and other strongly coloured food and drinks."
-  - "Don't smoke or use tobacco, paan or gutka."
-  - "Use a toothpaste for sensitive teeth if your dentist suggests one."
-  - "With home trays, use only the amount of gel and wearing time your dentist gave you."
+  - { icon: clock, text: "Light-coloured food and drinks for 48 hours" }
+  - { icon: no-hot, text: "Lukewarm food and drinks while teeth feel sensitive" }
+  - { icon: brush, text: "Sensitive-teeth toothpaste twice a day, if your dentist suggests it" }
+  - { icon: list, text: "Home trays: only the gel and time you were given" }
+avoid:
+  - "Tea, coffee, cola"
+  - "Haldi curries, tomato gravies"
+  - "Smoking, tobacco, paan, gutka"
+  - "Lemon water, fizzy drinks"
+  - "Charcoal, harsh tooth powders"
 callUsIf:
-  - "Sensitivity that is severe, or still there after a few days of using toothpaste for sensitive teeth"
-  - "Gum soreness, white patches or blisters that haven't settled within a day or two"
-  - "Pain in one particular tooth, rather than general sensitivity"
-  - "Swelling of your gums, lips or face"
-  - "A home-whitening tray that rubs your gums or no longer fits"
+  - "Severe sensitivity, or still there after a few days"
+  - "Pain in one tooth, not general sensitivity"
+  - "Gum blisters, or swelling of gums, lips or face"
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
 signedOff: false
 ---
 
-## Straight after your appointment
+## What is normal
 
-Whitening uses a bleaching gel to lighten the natural colour of your teeth. It can be done at the clinic, at home with trays and gel your dentist provides, or both. Follow the instructions your dentist gives you — they take priority over this general guide.
+Whitening uses a bleaching gel to lighten the natural colour of your teeth, at the clinic, at home with trays, or both.
 
-- After in-clinic whitening, the shade often settles a little over the next few days as the teeth take up moisture again.
-- Your gums may have small white patches where the gel touched them. These usually fade within a few hours.
-- Results vary from person to person. Fillings, crowns and dentures don't change colour. Your dentist will have discussed this with you before treatment.
+- Short, sharp twinges for a day or two, especially with cold drinks or cold air
+- Small white patches on the gums where the gel touched, usually fading within a few hours
+- A shade that settles a little over the next few days as the teeth take up moisture again
 
-## The first 24 hours
-
-- Sensitivity is common. You may feel short, sharp twinges, especially with cold drinks or cold air.
-- A toothpaste for sensitive teeth can help. Use it twice a day instead of your usual toothpaste.
-- Lukewarm food and drinks are more comfortable than very hot or very cold ones.
+Results vary from person to person. Fillings, crowns and dentures don't change colour.
 
 ## Eating and drinking
 
-For the first 48 hours, or as long as your dentist advises, your teeth pick up stains more easily.
+For 48 hours, or as long as your dentist advises, teeth pick up stains more easily. Also avoid dark juices, beetroot, soy sauce, pickles, jamun and supari.
 
-Avoid:
+Good choices: plain rice, curd, milk, paneer, idli, coconut chutney, potatoes and bananas. Acidic drinks can add to sensitivity, so go easy on them for a few days.
 
-- tea, chai, coffee, cola and dark juices
-- curries rich in haldi (turmeric), tomato-based gravies, beetroot, soy sauce, pickles and jamun
-- paan, gutka, supari and tobacco
+## Cleaning and comfort
 
-Choose lighter-coloured food instead, such as plain rice, curd, milk, paneer, idli, coconut chutney, potatoes and bananas.
-
-Acidic drinks such as fizzy drinks and lemon water can make sensitivity worse, so go easy on them for a few days.
-
-## Cleaning your teeth
-
-- Keep brushing twice a day, gently, with a soft brush and fluoride toothpaste.
-- Clean between your teeth every day.
-- Avoid harsh tooth powders and charcoal products, which can wear the tooth surface.
+- Keep brushing gently twice a day with a soft brush and fluoride toothpaste, and clean between your teeth daily.
+- Harsh tooth powders and charcoal can wear the tooth surface.
+- Take any painkiller your dentist suggested as directed.
 
 ## Using home-whitening trays
 
-- Use only the gel your dentist gave you, for the time and number of days you were told.
-- Brush your teeth before putting the trays in.
-- Put a small drop of gel in each tooth space. Don't overfill the tray, and wipe off any gel that gets onto your gums.
-- After use, rinse your mouth and clean the trays with cool water and a soft brush.
-- Don't use the gel more often or for longer than advised. This mainly adds to sensitivity and gum soreness.
+- Brush before putting the trays in.
+- Put a small drop of gel in each tooth space. Don't overfill, and wipe off any gel on your gums.
+- Afterwards, rinse your mouth and clean the trays with cool water and a soft brush.
+- More gel or longer wear mainly adds to sensitivity and gum soreness.
 - Store the gel as instructed, out of children's reach.
 - If your teeth become very sensitive or your gums get sore, pause whitening and call us.
 
-## Pain, swelling and sensitivity
+## Also call us if
 
-- Sensitivity usually lasts a day or two and settles on its own.
-- If your dentist has suggested a painkiller, take it as directed.
-- Gum irritation from the gel usually clears within a day or two.
-
-## What is normal, and what is not
-
-Normal: short twinges of sensitivity for a day or two, small white patches on the gums that fade, and a shade that settles a little over a few days.
-
-Not normal: severe or lasting sensitivity, gum blisters, swelling, or pain in one particular tooth.
+- Gum soreness or white patches haven't settled in a day or two
+- A tray rubs your gums or no longer fits
 
 ## Your follow-up visit
 
-Your dentist may check your results and any sensitivity at a follow-up visit or at your next routine check-up.
-
-The colour fades slowly over time, more quickly with tea, coffee and tobacco. If you are thinking of whitening again later, talk to your dentist first.
-
-## Questions after your treatment
-
-If something doesn't feel right, or you're not sure whether it's normal, call or WhatsApp us during clinic hours. Outside clinic hours, see the [emergency page](/emergency/). Read more about [teeth whitening](/treatments/teeth-whitening/).
+Your dentist may check results and sensitivity at a follow-up or your next routine check-up. The colour fades slowly, faster with tea, coffee and tobacco. Talk to your dentist before whitening again.

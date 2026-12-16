@@ -1,22 +1,28 @@
 ---
 /**
- * Problem landing page template (/problems/<key>/), V2.
- * Keys are fixed in CLAUDE.md and match the homepage router tiles.
- * `urgent: true` (the "urgent" key) switches to emergency styling with calling first.
+ * Problem landing page template (/problems/<key>/), V2 — "scan first" (CLAUDE.md, 2026-12-16).
+ * Order (the user's approved mockup): back link → H1 + one line → red "Call now if" →
+ * "Do this now" icon tiles → what it might be → "How we fix it" option cards → from ₹ ·
+ * written estimate → folded "More detail" and "Questions" → one-line stamp → Call/WhatsApp/Book.
+ * `urgent: true` puts the emergency call first and folds each first-aid card's steps.
+ *
+ * PHASE 1 markup with the existing components; Phase 2 moves it onto V1's shared visual kit.
  */
 import { getCollection, getEntry, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Button from '../../components/ui/Button.astro';
 import Container from '../../components/ui/Container.astro';
+import Faq from '../../components/ui/Faq.astro';
 import Icon from '../../components/ui/Icon.astro';
-import Breadcrumbs from '../../components/content/Breadcrumbs.astro';
 import ContentJsonLd from '../../components/content/ContentJsonLd.astro';
 import CtaBand from '../../components/content/CtaBand.astro';
 import HelpBox from '../../components/content/HelpBox.astro';
 import Prose from '../../components/content/Prose.astro';
 import ReviewStamp from '../../components/content/ReviewStamp.astro';
-import TreatmentCards from '../../components/content/TreatmentCards.astro';
+import { contentIconGlyph } from '../../components/content/icons';
+import { getTreatmentCards } from '../../components/content/treatments';
 import { site } from '../../config/site';
+import { inr } from '../../lib/format';
 import { waLink, waMessages } from '../../lib/whatsapp';
 
 export async function getStaticPaths() {
@@ -30,9 +36,10 @@ const { Content } = await render(entry);
 const reviewer = await getEntry(data.reviewedBy);
 if (!reviewer) throw new Error(`problems/${entry.id}: reviewer not found`);
 
-const others = (await getCollection('problems', (e) => e.data.lang === 'en' && !e.data.draft && e.id !== entry.id)).sort(
-  (a, b) => a.data.order - b.data.order,
-);
+// "From ₹…": the lowest starting fee among the option cards' treatments (V1's fee data).
+const cards = await getTreatmentCards([...new Set(data.options.map((o) => o.treatment))]);
+const fees = cards.flatMap((c) => (c.fee ? [c.fee.from] : []));
+const fromFee = fees.length ? Math.min(...fees) : undefined;
 
 const crumbs = [
   { label: 'Home', href: '/' },
@@ -40,138 +47,165 @@ const crumbs = [
   { label: data.title },
 ];
 const wa = data.urgent ? waMessages.en.emergency() : waMessages.en.general();
+const h2 = 'text-h3 md:text-h3-lg';
 ---
 
-<BaseLayout title={`${data.title} · ${site.name}, ${site.locality}, ${site.city}`} description={data.summary} whatsappMessage={wa} callEmergency={data.urgent}>
-  <ContentJsonLd
-    slot="head"
-    name={data.title}
-    description={data.summary}
-    breadcrumbs={crumbs}
-    reviewer={reviewer}
-    lastReviewed={data.lastReviewed}
-  />
+<BaseLayout
+  title={`${data.title} · ${site.name}, ${site.locality}, ${site.city}`}
+  description={data.summary}
+  whatsappMessage={wa}
+  callEmergency={data.urgent}
+>
+  <ContentJsonLd slot="head" name={data.title} description={data.summary} breadcrumbs={crumbs} reviewer={reviewer} lastReviewed={data.lastReviewed} />
 
-  <section class="border-b border-line py-8 md:py-12">
-    <Container>
-      <Breadcrumbs items={crumbs} />
-      <h1 class="mt-4 max-w-measure">{data.title}</h1>
-      <p class="mt-4 max-w-measure">{data.summary}</p>
+  <Container class="py-6 md:py-10">
+    <a href="/problems/" class="inline-flex min-h-12 items-center gap-1 text-sm font-semibold">
+      <Icon name="chevronRight" size={16} class="rotate-180" />
+      All concerns
+    </a>
+    <h1 class="mt-2 max-w-measure">{data.title}</h1>
+    <p class="mt-2 max-w-measure text-ink">{data.summary}</p>
 
-      {
-        data.urgent ? (
-          <div class="mt-6 max-w-measure rounded-lg border-2 border-emergency bg-emergency-tint p-4 md:p-6">
-            <h2 class="text-h3 text-emergency md:text-h3-lg">Call us now</h2>
-            <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Button href={`tel:${site.emergencyPhone.tel}`} variant="emergency">
-                <Icon name="phone" size={20} />
-                Call {site.emergencyPhone.display}
-              </Button>
-              <Button href={`tel:${site.phone.tel}`} variant="outline">
-                <Icon name="phone" size={20} />
-                Clinic {site.phone.display}
-              </Button>
-              <Button href={waLink(waMessages.en.emergency())} variant="outline">
-                <Icon name="message" size={20} class="text-whatsapp" />
-                WhatsApp us
-              </Button>
-            </div>
-            <p class="mt-4">Tell the team what happened. They will tell you what to do next and when to come in.</p>
-            {data.getHelpToday.length > 0 && (
-              <>
-                <h3 class="mt-4 text-btn font-semibold text-ink">Call straight away for:</h3>
-                <ul class="mt-2 list-disc space-y-2 pl-6 marker:text-emergency">
-                  {data.getHelpToday.map((item) => (
-                    <li>{item}</li>
-                  ))}
-                </ul>
-              </>
-            )}
-            <p class="mt-4 text-sm text-copy">
-              <strong class="font-semibold text-ink">
-                Trouble breathing or swallowing, swelling spreading to the eye or neck, heavy bleeding that will not stop, or
-                a head injury:
-              </strong>{' '}
-              go to the nearest hospital emergency department or call 112.
-            </p>
-          </div>
-        ) : (
-          <div class="mt-6 hidden flex-wrap gap-3 md:flex">
-            <Button href="/book/" variant="cta">
-              <Icon name="calendar" size={20} />
-              Book appointment
+    {
+      data.urgent ? (
+        <section aria-labelledby="call-now" class="mt-6 max-w-measure rounded-lg border-2 border-emergency bg-emergency-tint p-4">
+          <h2 id="call-now" class:list={[h2, 'text-emergency']}>Call us now</h2>
+          <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Button href={`tel:${site.emergencyPhone.tel}`} variant="emergency">
+              <Icon name="phone" size={20} />
+              Call {site.emergencyPhone.display}
             </Button>
-            <Button href={waLink(wa)} variant="outline">
+            <Button href={waLink(waMessages.en.emergency())} variant="outline">
               <Icon name="message" size={20} class="text-whatsapp" />
               WhatsApp us
             </Button>
           </div>
-        )
-      }
-    </Container>
-  </section>
-
-  <div class="py-12 md:py-16">
-    <Container>
-      {
-        !data.urgent && data.getHelpToday.length > 0 && (
-          <div class="mb-12">
-            <HelpBox title="Call us today if" items={data.getHelpToday} tone="emergency" />
+          {data.getHelpToday.length > 0 && (
+            <ul class="mt-4 list-disc space-y-1 pl-6 text-ink marker:text-emergency">
+              {data.getHelpToday.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          )}
+          <p class="mt-3 text-sm text-ink">Breathing or swallowing trouble: nearest hospital emergency department, or 112.</p>
+        </section>
+      ) : (
+        data.getHelpToday.length > 0 && (
+          <div class="mt-6">
+            <HelpBox title="Call now if" items={data.getHelpToday} />
           </div>
         )
-      }
+      )
+    }
 
-      <Prose>
-        <Content />
-      </Prose>
+    {
+      data.doNow.length > 0 && (
+        <section aria-labelledby="do-now" class="mt-10">
+          <h2 id="do-now" class={h2}>{data.doNowTitle ?? 'Do this now'}</h2>
+          <ul class:list={['mt-4 grid gap-3', data.urgent ? 'sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-3']}>
+            {data.doNow.map((tile) => (
+              <li class="rounded-lg border border-line-strong bg-white p-4">
+                {tile.steps.length > 0 ? (
+                  <details class="group">
+                    <summary class="flex min-h-12 cursor-pointer list-none items-center gap-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                      <Icon name={contentIconGlyph[tile.icon]} size={24} class="text-brand" />
+                      <span class="flex-1">{tile.label}</span>
+                      <Icon name="chevronDown" size={20} class="text-brand transition-transform duration-150 ease-out group-open:rotate-180" />
+                    </summary>
+                    <ol class="mt-3 list-decimal space-y-2 pl-6 text-copy marker:font-semibold marker:text-brand">
+                      {tile.steps.map((s) => (
+                        <li>{s}</li>
+                      ))}
+                    </ol>
+                  </details>
+                ) : (
+                  <div class="flex gap-3">
+                    <Icon name={contentIconGlyph[tile.icon]} size={28} class="text-brand" />
+                    <div>
+                      <p class="font-semibold text-ink">{tile.label}</p>
+                      {tile.detail && <p class="text-sm text-copy">{tile.detail}</p>}
+                    </div>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          {data.urgent && (
+            <p class="mt-3 text-sm text-muted">
+              All first-aid steps are on the <a href="/emergency/">emergency page</a>.
+            </p>
+          )}
+        </section>
+      )
+    }
 
-      <TreatmentCards
-        ids={data.treatments}
-        title={data.urgent ? 'Treatment that may follow' : 'Treatments that may help'}
-        intro={data.urgent
-          ? 'Once the emergency is under control, the dentist explains what the tooth needs and what it costs.'
-          : 'Your dentist will suggest one of these only after examining you, and will explain the options and fees first.'}
-      />
+    {
+      data.causes.length > 0 && (
+        <section aria-labelledby="causes" class="mt-10">
+          <h2 id="causes" class={h2}>{data.causesTitle ?? 'What it might be'}</h2>
+          <ul class="mt-3 max-w-measure list-disc space-y-1 pl-6 marker:text-brand">
+            {data.causes.map((c) => (
+              <li>{c}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
-      <ReviewStamp reviewedBy={data.reviewedBy} lastReviewed={data.lastReviewed} signedOff={data.signedOff} />
-
-      <nav aria-labelledby="other-problems" class="mt-12">
-        <h2 id="other-problems" class="text-h3 md:text-h3-lg">Something else?</h2>
-        <ul class="mt-4 flex flex-wrap gap-2">
-          {
-            others.map((p) => (
+    {
+      data.options.length > 0 && (
+        <section aria-labelledby="options" class="mt-10">
+          <h2 id="options" class={h2}>{data.optionsTitle ?? 'How we fix it'}</h2>
+          <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {data.options.map((o) => (
               <li>
                 <a
-                  href={`/problems/${p.id}/`}
-                  class:list={[
-                    'inline-flex min-h-12 items-center rounded-lg border bg-white px-4 font-semibold no-underline',
-                    p.data.urgent
-                      ? 'border-emergency text-emergency hover:bg-emergency-tint hover:text-emergency'
-                      : 'border-line-strong text-ink hover:border-brand hover:bg-brand-tint hover:text-ink',
-                  ]}
+                  href={`/treatments/${o.treatment}/`}
+                  class="flex h-full gap-3 rounded-lg border border-line-strong bg-white p-4 text-copy no-underline transition-colors duration-150 ease-out hover:border-brand hover:bg-brand-tint hover:text-copy"
                 >
-                  {p.data.title}
+                  <Icon name={contentIconGlyph[o.icon]} size={28} class="text-brand" />
+                  <span class="flex-1">
+                    <span class="block font-semibold text-ink">{o.name}</span>
+                    <span class="block text-sm">{o.fits}</span>
+                    <span class="mt-1 block text-sm font-semibold text-ink">{o.visits}</span>
+                  </span>
                 </a>
               </li>
-            ))
-          }
-        </ul>
-      </nav>
-    </Container>
-  </div>
+            ))}
+          </ul>
+          {fromFee !== undefined && (
+            <p class="mt-3 text-ink">
+              From <strong class="font-semibold tabular-nums">{inr(fromFee)}</strong> · written estimate first ·{' '}
+              <a href="/fees/">All fees</a>
+            </p>
+          )}
+        </section>
+      )
+    }
 
-  {
-    data.urgent ? (
-      <CtaBand
-        urgent
-        title="Not sure if it's an emergency?"
-        text="Call and describe what is happening. If it can wait, the team will book you in for the next available time."
-      />
-    ) : (
-      <CtaBand
-        title="Book a visit"
-        text="Not sure which of these fits? Describe it on WhatsApp or call, and the front desk will help you book a visit."
-      />
-    )
-  }
+    <div class="mt-10 max-w-measure divide-y divide-line border-y border-line">
+      <details class="group">
+        <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          More detail
+          <Icon name="chevronDown" size={20} class="text-brand transition-transform duration-150 ease-out group-open:rotate-180" />
+        </summary>
+        <Prose class="pb-6"><Content /></Prose>
+      </details>
+      {
+        data.faqs.length > 0 && (
+          <details class="group">
+            <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+              Questions
+              <Icon name="chevronDown" size={20} class="text-brand transition-transform duration-150 ease-out group-open:rotate-180" />
+            </summary>
+            <Faq items={data.faqs} class="mb-4" />
+          </details>
+        )
+      }
+    </div>
+
+    <ReviewStamp reviewedBy={data.reviewedBy} lastReviewed={data.lastReviewed} signedOff={data.signedOff} />
+  </Container>
+
+  {data.urgent ? <CtaBand urgent title="Not sure it's urgent? Call us" /> : <CtaBand title="Book a visit" />}
 </BaseLayout>
