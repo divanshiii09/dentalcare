@@ -8,6 +8,20 @@ summary: "Lightening the colour of your natural teeth with a peroxide gel, appli
 concern: other
 order: 11
 problems: []
+glance:
+  line: "Lightens natural teeth with a gel, in the clinic or at home."
+  forYou:
+    - "Teeth that have yellowed or darkened with age"
+    - "Stains that a cleaning does not remove"
+    - "One front tooth darkened after root canal"
+  visits: "1–2 visits"
+  numbing: "No numbing"
+  time: "60–90 min"
+  aftercare: "For 48 hours, avoid tea, coffee, cola, turmeric and paan."
+  callNow:
+    - "Sensitivity that lasts more than a few days"
+    - "Gum soreness or white patches after 2 days"
+    - "Home trays rub your gums or don't fit"
 keyFacts:
   treatedBy: dr-lead-dentist
   visits: "1–2 visits in the clinic, or 2 visits plus 1–2 weeks of home use"
@@ -26,10 +40,15 @@ signs:
   - "A single front tooth that has darkened after root canal treatment (this is whitened from inside)"
 options:
   - name: "In-clinic whitening"
+    fit: "Quicker; a stronger gel applied by the dentist"
+    visits: "1–2 visits"
     text: "A stronger gel applied by the dentist in one or two visits of 60–90 minutes, with your gums protected by a barrier."
   - name: "Take-home trays"
+    fit: "Slower and easier to control, over 1–2 weeks"
+    visits: "2 visits"
     text: "Thin trays made from moulds or a scan of your teeth, which you wear with a milder gel for a set time each day, usually for 1–2 weeks. Slower, and easier to control."
   - name: "Whitening a single darkened tooth"
+    fit: "A tooth darkened after root canal treatment"
     text: "A tooth that has darkened after root canal treatment can be whitened from inside (internal bleaching). The dentist checks the root canal on an X-ray before starting."
 alternatives:
   - option: "Scaling and polishing"
@@ -43,14 +62,19 @@ alternatives:
     suitable: "When stains are deep, for example from fluorosis, or the teeth are also chipped or misshapen. The teeth are shaped down to fit them."
 steps:
   - title: "Check-up and shade"
+    icon: checkup
     text: "The dentist checks your teeth and gums for decay, gum problems or worn areas, and records your current shade with a shade guide. A cleaning (scaling) may be needed before whitening. Fillings and crowns on the front teeth will not change colour, so we discuss this before starting. You get a written estimate before treatment starts."
   - title: "Protecting the gums"
+    icon: shield
     text: "For in-clinic whitening, your lips and cheeks are held back and a protective barrier is painted over the gums, so the whitening gel touches only the teeth."
   - title: "Applying the gel"
+    icon: whitening
     text: "The gel is applied to the front surfaces of the teeth for 15–20 minutes at a time, usually 2–3 times in one visit, and then rinsed off."
   - title: "Take-home trays"
+    icon: package
     text: "For home whitening, moulds or an intraoral scan of your teeth are used to make trays that fit you. We show you how much gel to use and how long to wear the trays each day."
   - title: "Review"
+    icon: calendar
     text: "The dentist compares the new shade with the old one and checks for sensitivity. Results vary from person to person: yellowish teeth often lighten more than greyish teeth."
 comfort:
   - "Whitening needs no injection or drilling."

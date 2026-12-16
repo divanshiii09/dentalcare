@@ -8,6 +8,20 @@ summary: "A crown is a cap that covers a weak or broken tooth; a bridge uses cro
 concern: broken-tooth
 order: 6
 problems: [broken-tooth, missing-teeth]
+glance:
+  line: "A cap for a weak tooth, or false teeth fixed across a gap."
+  forYou:
+    - "A broken, cracked or badly worn tooth"
+    - "A back tooth after root canal treatment"
+    - "One or two missing teeth, strong teeth beside"
+  visits: "2–3 visits"
+  numbing: "Numbing injection"
+  time: "45–90 min per visit"
+  aftercare: "With a temporary crown, avoid sticky and hard food on that side."
+  callNow:
+    - "The crown comes off: keep it and bring it"
+    - "Bite feels high or hurts once numbness wears off"
+    - "Swelling of the gum around the crown"
 keyFacts:
   treatedBy: dr-lead-dentist
   visits: "2–3 visits"
@@ -27,10 +41,16 @@ signs:
   - "One missing tooth, or two next to each other, with strong teeth on either side (for a bridge)"
 options:
   - name: "Metal-ceramic crown (PFM)"
+    fit: "Strong and lower in cost; metal under porcelain"
+    visits: "2–3 visits"
     text: "A metal base covered with tooth-coloured porcelain (porcelain fused to metal). Strong and lower in cost. A thin dark line can sometimes show at the gum over time."
   - name: "Zirconia crown"
+    fit: "No metal; closer to a natural tooth"
+    visits: "2–3 visits"
     text: "Made entirely of zirconia, a strong tooth-coloured ceramic with no metal. Looks closer to a natural tooth and costs more."
   - name: "Fixed bridge"
+    fit: "One or two teeth missing in a row"
+    visits: "2–3 visits"
     text: "Crowns on the teeth on each side of a gap hold one or more false teeth (pontics) between them. It is cemented in place and does not come out."
 alternatives:
   - option: "Bridge"
@@ -44,15 +64,20 @@ alternatives:
     suitable: "When several teeth are missing, the teeth beside the gap are not strong enough for a bridge, or a lower cost matters most."
 steps:
   - title: "Examination and X-ray"
+    icon: checkup
     text: "The dentist checks the tooth and takes a digital X-ray (RVG) to see the root and the bone around it. A tooth with an infected nerve needs root canal treatment before the crown. You get a written estimate before treatment starts."
   - title: "Shaping the tooth"
+    icon: tooth
     text: "The tooth is numbed with local anaesthesia. A thin layer is removed from all sides so the crown can fit over it. For a bridge, the teeth on both sides of the gap are shaped."
   - title: "Impression or scan"
+    icon: scan
     text: "A mould (impression) or an intraoral scan records the shape of your teeth and your bite, and the shade is matched to your nearby teeth. A temporary crown or bridge protects the shaped teeth while a dental lab makes the final one."
   - title: "Fitting a crown"
+    icon: crown
     text: "At the next visit, usually about a week later, the temporary is removed. The dentist checks the fit, colour and bite, then cements the crown in place."
     diagram: crown
   - title: "Fitting a bridge"
+    icon: toothMissing
     text: "A bridge is fitted the same way. The crowns at each end are cemented onto the shaped teeth and hold the false tooth in the gap."
     diagram: bridge
 comfort:

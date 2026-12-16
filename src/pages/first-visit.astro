@@ -1,14 +1,18 @@
 ---
-/** First visit & FAQ: the 4-step journey, what to bring, and the fuller FAQ list. */
+/** First visit & FAQ ("scan first", 2026-12-16): 4 icon steps, fact chips, what to bring and the FAQ folded. */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Container from '../components/ui/Container.astro';
 import CtaBand from '../components/ui/CtaBand.astro';
 import Faq from '../components/ui/Faq.astro';
+import MoreDetail from '../components/ui/MoreDetail.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import FirstVisit from '../components/home/FirstVisit.astro';
 import { site } from '../config/site';
-import { firstVisitFaqs } from '../data/faqs';
+import { firstVisitFaqs, homeFaqs } from '../data/faqs';
 import { inr } from '../lib/format';
+
+/** The homepage FAQ moved here (2026-12-16); parking was the one question not already in this list. */
+const faqs = [...firstVisitFaqs, homeFaqs.en[3]];
 ---
 
 <BaseLayout
@@ -17,18 +21,17 @@ import { inr } from '../lib/format';
 >
   <PageHeader
     title="Your first visit"
-    intro={`What happens, how long it takes, what it costs (consultation ${inr(site.fees.consultation)}) and what to bring.`}
+    intro="What happens, and what to bring."
     crumbs={[
       { name: 'Home', href: '/' },
       { name: 'First visit & FAQ', href: '/first-visit/' },
     ]}
   />
   <FirstVisit lang="en" showLink={false} />
-  <section id="faq" class="scroll-mt-28 border-t border-line bg-mist py-12 md:py-20" aria-labelledby="faq-title">
-    <Container>
-      <h2 id="faq-title">Common questions</h2>
-      <Faq items={firstVisitFaqs} class="mt-6 bg-white px-4" />
-    </Container>
-  </section>
+  <Container class="pb-12 md:pb-16">
+    <MoreDetail id="faq" class="max-w-measure scroll-mt-28" summary="Common questions" heading="h2" prose={false}>
+      <Faq items={faqs} />
+    </MoreDetail>
+  </Container>
   <CtaBand />
 </BaseLayout>

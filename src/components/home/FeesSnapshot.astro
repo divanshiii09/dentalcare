@@ -1,101 +1,57 @@
 ---
-/** Fees snapshot: consultation first, then 5 common treatments with ranges; payment modes; EMI line. */
+/**
+ * Homepage fees ("scan first", 2026-12-16): "from ₹" chips for the consultation and four
+ * common treatments, the standing estimate line (DCI 5.7.1), and a link to the full fee list.
+ * Numbers come from site.ts and the English treatment entries (single source of truth).
+ */
 import { site } from '../../config/site';
-import { treatmentsHi } from '../../data/treatments-hi';
-import { getTreatments } from '../../lib/content';
-import { feeRange, inr } from '../../lib/format';
+import { treatmentTileNames, type TreatmentId } from '../../data/treatment-icons';
+import { getTreatments, slugOf } from '../../lib/content';
+import { inr } from '../../lib/format';
 import { localizePath, type Lang } from '../../i18n/ui';
 import Container from '../ui/Container.astro';
+import FactChips from '../ui/FactChips.astro';
 import Icon from '../ui/Icon.astro';
-import Note from '../ui/Note.astro';
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
-const ids = ['checkup-cleaning', 'fillings', 'root-canal-treatment', 'extraction-wisdom-teeth', 'dental-implants'];
+const ids: TreatmentId[] = ['checkup-cleaning', 'fillings', 'root-canal-treatment', 'dental-implants'];
 const all = await getTreatments('en');
-const rows = ids
-  .map((id) => all.find((t) => t.id === id))
-  .filter((t) => t !== undefined)
-  .map((t) => ({
-    name: lang === 'hi' ? (treatmentsHi[t.id]?.name ?? t.data.title) : t.data.title,
-    fee: feeRange(t.data.fee, lang),
-    per: lang === 'hi' ? treatmentsHi[t.id]?.per : t.data.fee.per,
-  }));
 const c = {
   en: {
     h2: 'Fees',
-    th: ['Item', 'Typical fee'],
-    consult: 'Consultation (examination and treatment plan)',
-    xray: 'Digital X-ray (RVG), if needed',
-    each: 'each',
-    pay: 'Pay at the clinic by',
-    emi: site.emiLender ? `EMI available through ${site.emiLender} on eligible treatments; lender's terms apply.` : '',
-    more: 'All fees and what they include',
+    consult: 'Consultation',
+    from: (name: string, n: number) => `${name} · from ${inr(n)}`,
+    more: 'All fees',
   },
+  // HINDI REVIEW
   hi: {
     h2: 'फ़ीस',
-    th: ['सेवा', 'सामान्य फ़ीस'],
-    consult: 'कंसल्टेशन (जाँच और इलाज की योजना)',
-    xray: 'डिजिटल एक्स-रे (RVG), ज़रूरत हो तो',
-    each: 'प्रति एक्स-रे',
-    pay: 'क्लिनिक में भुगतान:',
-    emi: site.emiLender ? `कुछ इलाजों पर ${site.emiLender} के ज़रिए EMI उपलब्ध; लेंडर की शर्तें लागू।` : '',
-    more: 'सभी फ़ीस और उनमें क्या शामिल है',
+    consult: 'कंसल्टेशन',
+    from: (name: string, n: number) => `${name} · ${inr(n)} से`,
+    more: 'सभी फ़ीस',
   },
 }[lang];
+const chips = [
+  { icon: 'receipt' as const, text: `${c.consult} · ${inr(site.fees.consultation)}` },
+  ...ids
+    .map((id) => all.find((t) => slugOf(t.id) === id))
+    .filter((t) => t !== undefined)
+    .map((t) => ({ icon: 'receipt' as const, text: c.from(treatmentTileNames[lang][slugOf(t.id) as TreatmentId], t.data.fee.from) })),
+];
 ---
 
-<section class="py-12 md:py-20" aria-labelledby="fees-title">
-  <Container class="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-start">
-    <div>
-      <h2 id="fees-title">{c.h2}</h2>
-      <div class="mt-6 overflow-hidden rounded-lg border border-line-strong">
-        <table class="w-full table-fixed border-collapse text-left">
-          <colgroup><col class="w-[56%]" /><col /></colgroup>
-          <thead class="bg-mist text-ink">
-            <tr>
-              <th scope="col" class="p-3 font-semibold">{c.th[0]}</th>
-              <th scope="col" class="p-3 text-right font-semibold">{c.th[1]}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="border-t border-line bg-brand-tint">
-              <th scope="row" class="p-3 font-semibold text-ink">{c.consult}</th>
-              <td class="p-3 text-right font-semibold whitespace-nowrap text-ink tabular-nums">{inr(site.fees.consultation)}</td>
-            </tr>
-            <tr class="border-t border-line">
-              <th scope="row" class="p-3 font-normal">{c.xray}</th>
-              <td class="p-3 text-right whitespace-nowrap tabular-nums">{inr(site.fees.xray)} <span class="text-sm text-muted">{c.each}</span></td>
-            </tr>
-            {
-              rows.map((r) => (
-                <tr class="border-t border-line">
-                  <th scope="row" class="p-3 font-normal">{r.name}</th>
-                  <td class="p-3 text-right">
-                    <span class="font-semibold text-ink tabular-nums">{r.fee}</span>
-                    {r.per && <span class="block text-sm text-muted">{r.per}</span>}
-                  </td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <div class="space-y-4 lg:mt-16">
-      <Note><p>{site.fees.estimateLine[lang]}</p></Note>
-      <div class="rounded-lg border border-line p-4">
-        <p class="flex items-center gap-2 font-semibold text-ink"><Icon name="creditCard" size={22} class="text-brand" />{c.pay}</p>
-        <ul class="mt-3 flex flex-wrap gap-2">
-          {site.paymentModes.map((m) => <li class="rounded-lg border border-line bg-mist px-3 py-1 text-sm text-ink">{m}</li>)}
-        </ul>
-        {c.emi && <p class="mt-3 text-sm">{c.emi}</p>}
-      </div>
+<section class="border-t border-line py-12 md:py-16" aria-labelledby="fees-title">
+  <Container>
+    <h2 id="fees-title">{c.h2}</h2>
+    <FactChips class="mt-6" items={chips} />
+    <p class="mt-4 max-w-measure text-sm text-muted">{site.fees.estimateLine[lang]}</p>
+    <p class="mt-2">
       <a href={localizePath('/fees/', lang)} class="inline-flex min-h-12 items-center gap-2 font-semibold">
         {c.more}<Icon name="arrowRight" size={20} />
       </a>
-    </div>
+    </p>
   </Container>
 </section>

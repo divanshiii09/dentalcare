@@ -5,6 +5,8 @@
  * Rules: 1–5 steps (the build fails otherwise); title ≤ 4 words (English titles over that
  * get a build warning); `text` is one optional short line.
  * The <ol> gives screen readers the order; the number badge is visual only.
+ * `layout="column"` (added 2026-12-16, optional): keep one step per row at every width, for narrow
+ * side columns (e.g. the /book/ sidebar). Default "auto" is unchanged.
  */
 import type { ComponentProps } from 'astro/types';
 import Icon from './Icon.astro';
@@ -20,10 +22,13 @@ interface Props {
   /** id of the heading that names this list (or pass `label`). */
   labelledby?: string;
   label?: string;
+  /** "auto" (default): a row of columns from md up. "column": one step per row at every width. */
+  layout?: 'auto' | 'column';
   class?: string;
 }
 
-const { steps, labelledby, label, class: cls } = Astro.props;
+const { steps, labelledby, label, layout = 'auto', class: cls } = Astro.props;
+const row = layout === 'auto';
 if (steps.length < 1 || steps.length > 5) throw new Error(`StepStrip: 1–5 steps allowed, got ${steps.length}`);
 for (const s of steps) {
   const latin = !/[ऀ-ॿ]/.test(s.title);
@@ -31,10 +36,10 @@ for (const s of steps) {
 }
 ---
 
-<ol class:list={['grid gap-5 md:auto-cols-fr md:grid-flow-col md:gap-6', cls]} aria-labelledby={labelledby} aria-label={label}>
+<ol class:list={['grid gap-5', row && 'md:auto-cols-fr md:grid-flow-col md:gap-6', cls]} aria-labelledby={labelledby} aria-label={label}>
   {
     steps.map((s, i) => (
-      <li class="flex gap-4 md:flex-col md:gap-3">
+      <li class:list={['flex gap-4', row && 'md:flex-col md:gap-3']}>
         <span class="relative mt-1 flex size-14 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-white text-brand" aria-hidden="true">
           <Icon name={s.icon} size={30} />
           <span class="absolute -top-2.5 -left-2.5 flex size-6 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white [line-height:1]">{i + 1}</span>

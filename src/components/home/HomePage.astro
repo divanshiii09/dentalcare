@@ -1,7 +1,9 @@
 ---
 /**
- * The 14-section homepage (report §3), shared by / and /hi/.
- * 1 utility bar and 2 header come from BaseLayout; 14 footer too.
+ * Homepage, shared by / and /hi/ ("scan first", 2026-12-16: cut from 14 sections to 6).
+ * Hero · What brings you in? · Treatments · Your dentist · Fees · Visit us.
+ * Utility bar, header, footer and sticky bar come from BaseLayout. The FAQ moved to
+ * /first-visit/ (inside "More detail"); first-visit and sterilisation steps live on their pages.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import JsonLd from '../ui/JsonLd.astro';
@@ -14,13 +16,8 @@ import Hero from './Hero.astro';
 import ProblemRouter from './ProblemRouter.astro';
 import TreatmentsGrid from './TreatmentsGrid.astro';
 import DentistsSection from './DentistsSection.astro';
-import FirstVisit from './FirstVisit.astro';
-import SafetySnapshot from './SafetySnapshot.astro';
 import FeesSnapshot from './FeesSnapshot.astro';
-import ClinicTour from './ClinicTour.astro';
-import RatingSection from './RatingSection.astro';
-import VisitUs from './VisitUs.astro';
-import HomeFaq from './HomeFaq.astro';
+import VisitStrip from './VisitStrip.astro';
 
 interface Props {
   lang: Lang;
@@ -45,11 +42,6 @@ const meta = {
   <ProblemRouter lang={lang} />
   <TreatmentsGrid lang={lang} />
   <DentistsSection lang={lang} />
-  <FirstVisit lang={lang} />
-  <SafetySnapshot lang={lang} />
   <FeesSnapshot lang={lang} />
-  <ClinicTour lang={lang} />
-  <RatingSection lang={lang} />
-  <VisitUs lang={lang} />
-  <HomeFaq lang={lang} />
+  <VisitStrip lang={lang} />
 </BaseLayout>

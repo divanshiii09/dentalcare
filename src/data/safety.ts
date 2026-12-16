@@ -50,6 +50,28 @@ export const sterilisationSteps: Record<Lang, { title: string; text: string }[]>
   ],
 };
 
+/**
+ * "Scan first" (2026-12-16): the same 5 steps as icon steps (title ≤ 4 words, one short line).
+ * The full text above stays in "More detail" on /patient-safety/.
+ */
+export const sterilisationStrip: Record<Lang, { icon: 'droplet' | 'gauge' | 'package' | 'thermometer' | 'lock'; title: string; text: string }[]> = {
+  en: [
+    { icon: 'droplet', title: 'Scrubbed and rinsed', text: 'In a separate sterilisation room.' },
+    { icon: 'gauge', title: 'Ultrasonic bath', text: "Loosens what a brush can't reach." },
+    { icon: 'package', title: 'Sealed in pouches', text: 'Dated, with a colour-change strip.' },
+    { icon: 'thermometer', title: 'Autoclaved', text: 'Class B autoclave. Every cycle logged.' },
+    { icon: 'lock', title: 'Opened in front of you', text: 'Sealed until your appointment.' },
+  ],
+  // HINDI REVIEW
+  hi: [
+    { icon: 'droplet', title: 'रगड़कर धोना', text: 'अलग स्टरलाइज़ेशन रूम में।' },
+    { icon: 'gauge', title: 'अल्ट्रासोनिक बाथ', text: 'जहाँ ब्रश न पहुँचे, वहाँ की सफ़ाई।' },
+    { icon: 'package', title: 'पाउच में सील', text: 'तारीख़ और रंग बदलने वाली पट्टी के साथ।' },
+    { icon: 'thermometer', title: 'ऑटोक्लेव', text: 'क्लास B ऑटोक्लेव। हर साइकिल का रिकॉर्ड।' },
+    { icon: 'lock', title: 'आपके सामने खुलता है', text: 'अपॉइंटमेंट तक सील बंद।' },
+  ],
+};
+
 export const singleUse = [
   'Needles and anaesthetic cartridges',
   'Gloves, masks and patient bibs',
