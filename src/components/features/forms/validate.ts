@@ -92,7 +92,7 @@ export function initValidation(
       e.preventDefault();
       return;
     }
-    // Time-to-fill for the server's bot check (V1's functions/api/book.ts), same as the booking form.
+    // Time-to-fill for the server's bot check (V1's /api/book function), same as the booking form.
     const elapsed = form.querySelector<HTMLInputElement>('input[name="elapsed"]');
     if (elapsed) elapsed.value = String(Date.now() - started);
   });

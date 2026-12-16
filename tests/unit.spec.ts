@@ -1,14 +1,13 @@
 /**
- * Unit tests for the V3 libraries (no browser): scheduling adapters + handler, the analytics allowlist,
- * and phone validation. Run in the "unit" Playwright project.
+ * Unit tests for the V3 libraries (no browser): scheduling adapters + handler, the analytics allowlist
+ * and URL clean-up, and phone validation. Run in the "unit" Playwright project.
  */
 import { expect, test } from '@playwright/test';
 import { MockAdapter } from '../src/lib/scheduling/mock';
 import { handleSlotsRequest } from '../src/lib/scheduling/handler';
 import { parseAvailability } from '../src/lib/scheduling/http';
 import { addDays, clinicToday, periodOf, weekday } from '../src/lib/scheduling/dates';
-import { handleEventRequest } from '../src/lib/analytics/handler';
-import { parseEvent, safePath } from '../src/lib/analytics/events';
+import { parseEvent, safePath, safeUrl } from '../src/lib/analytics/events';
 import { isIndianMobile, isPhoneIntl } from '../src/components/features/forms/validate';
 import { quantityKind } from '../src/components/features/cost-estimator/quantity';
 import { extrasEmailLines, normalizeIntlPhone, parseRequestExtras } from '../src/lib/scheduling/request';
@@ -87,17 +86,19 @@ test.describe('scheduling', () => {
 });
 
 test.describe('analytics allowlist', () => {
-  const ok = { e: 'call_tap', p: '/treatments/root-canal-treatment/', l: 'en', w: 'sticky-bar' };
+  const ok = { name: 'call_tap', data: { place: 'sticky-bar' } };
 
-  test('accepts only the documented shape', () => {
+  test('accepts only the documented shape (name + at most 2 properties)', () => {
     expect(parseEvent(ok)).toEqual(ok);
-    expect(parseEvent({ ...ok, e: 'form_submit', f: 'book' })).not.toBeNull();
-    expect(parseEvent({ ...ok, e: 'form_submit' })).toBeNull(); // form name required
-    expect(parseEvent({ ...ok, f: 'book' })).toBeNull(); // form name only for form_submit
-    expect(parseEvent({ ...ok, name: 'Asha' })).toBeNull(); // unknown key
-    expect(parseEvent({ ...ok, phone: '9876543210' })).toBeNull();
-    expect(parseEvent({ ...ok, e: 'page_view' })).toBeNull();
-    expect(parseEvent({ ...ok, p: '/book/?name=Asha' })).toBeNull();
+    expect(parseEvent({ name: 'form_submit', data: { place: 'page', form: 'book' } })).not.toBeNull();
+    expect(parseEvent({ name: 'form_submit', data: { place: 'page' } })).toBeNull(); // form name required
+    expect(parseEvent({ ...ok, data: { place: 'page', form: 'book' } })).toBeNull(); // form name only for form_submit
+    expect(parseEvent({ ...ok, data: { place: 'page', name: 'Asha' } })).toBeNull(); // unknown property
+    expect(parseEvent({ ...ok, data: { place: 'page', phone: '9876543210' } })).toBeNull();
+    expect(parseEvent({ ...ok, url: '/book/?name=Asha' })).toBeNull(); // unknown top-level key
+    expect(parseEvent({ ...ok, name: 'page_view' })).toBeNull();
+    expect(parseEvent({ ...ok, data: { place: 'popup' } })).toBeNull();
+    expect(parseEvent({ name: 'call_tap' })).toBeNull();
     expect(parseEvent([ok])).toBeNull();
   });
 
@@ -107,17 +108,15 @@ test.describe('analytics allowlist', () => {
     expect(safePath('/search/asha@example.com')).toBe('/other/');
   });
 
-  test('handler: same-origin, small, valid → 204 and one data point', async () => {
-    const points: unknown[] = [];
-    const env = { CLINIC_EVENTS: { writeDataPoint: (p: unknown) => points.push(p) } };
-    const post = (body: string, origin = 'https://x.test') =>
-      handleEventRequest(new Request('https://x.test/api/event', { method: 'POST', body, headers: { origin } }), env);
-    expect((await post(JSON.stringify(ok))).status).toBe(204);
-    expect(points).toHaveLength(1);
-    expect((await post(JSON.stringify(ok), 'https://evil.test')).status).toBe(403);
-    expect((await post('{"e":"call_tap"')).status).toBe(400);
-    expect((await post(JSON.stringify({ ...ok, p: 'x'.repeat(600) }))).status).toBe(413);
-    expect(points).toHaveLength(1);
+  test('beforeSend URL: origin + safe path only; excluded pages dropped', () => {
+    const ex = ['/register/'];
+    expect(safeUrl('https://clinic.test/book/?name=Asha&phone=98765#top', ex)).toBe('https://clinic.test/book/');
+    expect(safeUrl('https://clinic.test/hi/fees/', ex)).toBe('https://clinic.test/hi/fees/');
+    expect(safeUrl('https://clinic.test/register/', ex)).toBeNull();
+    expect(safeUrl('https://clinic.test/register/?step=2', ex)).toBeNull();
+    expect(safeUrl('https://clinic.test/hi/register/', ex)).toBeNull();
+    expect(safeUrl('https://clinic.test/a@b.com/', ex)).toBe('https://clinic.test/other/');
+    expect(safeUrl('not a url', ex)).toBeNull();
   });
 });
 

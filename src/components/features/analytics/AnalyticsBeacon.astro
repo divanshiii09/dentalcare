@@ -2,19 +2,13 @@
 /** Rendered only through ../Analytics.astro, which checks the flag and excluded pages. */
 import { featureSettings } from '../../../config/features';
 import { site } from '../../../config/site';
-import type { Lang } from '../../../i18n/ui';
 import type { AnalyticsConfig } from '../../../lib/analytics/client';
 
-interface Props {
-  lang: Lang;
-}
-
 const config: AnalyticsConfig = {
-  endpoint: featureSettings.analytics.eventEndpoint,
-  cfBeaconToken: featureSettings.analytics.cfBeaconToken,
+  scriptSrc: featureSettings.analytics.scriptSrc,
+  excludePaths: [...featureSettings.analytics.excludePaths],
   emergencyTel: site.emergencyPhone.tel.replace(/\D/g, ''),
   phoneTel: site.phone.tel.replace(/\D/g, ''),
-  lang: Astro.props.lang,
 };
 ---
 

@@ -6,15 +6,15 @@
  *
  *   <Analytics />
  *
- * What it does: src/lib/analytics/client.ts. What it may send: src/lib/analytics/events.ts.
+ * What it does: src/lib/analytics/client.ts (Vercel Web Analytics page views + tap events).
+ * What it may send: src/lib/analytics/events.ts. Setup: docs/v3/analytics.md.
  */
 import { features, featureSettings } from '../../config/features';
-import { getLangFromUrl, stripLang } from '../../i18n/ui';
+import { stripLang } from '../../i18n/ui';
 import AnalyticsBeacon from './analytics/AnalyticsBeacon.astro';
 
 const path = stripLang(Astro.url.pathname);
 const excluded = (featureSettings.analytics.excludePaths as readonly string[]).some((p) => path.startsWith(p));
-const lang = getLangFromUrl(Astro.url);
 ---
 
-{features.analytics && !excluded && <AnalyticsBeacon lang={lang} />}
+{features.analytics && !excluded && <AnalyticsBeacon />}

@@ -1,7 +1,7 @@
 /**
  * Scheduling contract between the website and the clinic's practice-management software (PMS).
  *
- * The site never talks to the PMS from the browser: a Pages Function owns the PMS credentials and
+ * The site never talks to the PMS from the browser: a Vercel Function (`/api/slots`, V1) owns the PMS credentials and
  * implements this interface server-side; the browser reads availability through `HttpAdapter`.
  * The mock adapter exists for design and tests only.
  *

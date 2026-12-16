@@ -5,9 +5,10 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { blockThirdParty, features, site, watchErrors } from './helpers';
 import { parseEvent } from '../src/lib/analytics/events';
+import { featureSettings } from '../src/config/features';
 
 /** Captures POSTs to one /api/ endpoint without sending them anywhere. */
-async function captureApi(page: Page, endpoint: 'book' | 'event') {
+async function captureApi(page: Page, endpoint: 'book') {
   const posts: Request[] = [];
   await page.route(`**/api/${endpoint}`, (route) => {
     posts.push(route.request());
@@ -123,11 +124,19 @@ test.describe('cost estimator', () => {
 
 test.describe('analytics', () => {
   test.skip(!features.analytics, 'flag analytics is off');
+  const scriptSrc = featureSettings.analytics.scriptSrc;
 
-  test('counts taps with allow-listed fields only, no cookies', async ({ page, context }) => {
+  /** Vercel's queue (window.vaq): the local server's stand-in script doesn't drain it, so the test can read it. */
+  const queued = (page: Page) =>
+    page.evaluate(() => ((window as any).vaq ?? []).map((args: ArrayLike<unknown>) => Array.from(args).map((a) => (typeof a === 'function' ? 'fn' : a))));
+
+  test('page views + tap events via Vercel Web Analytics, allow-listed fields only, no cookies', async ({ page, context }) => {
     await blockThirdParty(page);
-    const posts = await captureApi(page, 'event');
+    const errors = watchErrors(page);
+    const script = page.waitForRequest((r) => new URL(r.url()).pathname === scriptSrc);
     await page.goto('/v3-preview/analytics/');
+    expect(new URL((await script).url()).origin).toBe(new URL(page.url()).origin); // same origin, not third party
+
     const events: unknown[] = [];
     await page.exposeFunction('__record', (e: unknown) => events.push(e));
     await page.evaluate(() => window.addEventListener('clinic:analytics', (e) => (window as any).__record((e as CustomEvent).detail)));
@@ -140,23 +149,53 @@ test.describe('analytics', () => {
     await page.getByRole('button', { name: 'Submit demo form' }).click();
 
     await expect.poll(() => events.length).toBe(5);
-    expect(events.map((e: any) => e.e)).toEqual(['call_tap', 'emergency_call_tap', 'whatsapp_tap', 'directions_tap', 'form_submit']);
+    expect(events.map((e: any) => e.name)).toEqual(['call_tap', 'emergency_call_tap', 'whatsapp_tap', 'directions_tap', 'form_submit']);
     for (const e of events) expect(parseEvent(e), JSON.stringify(e)).not.toBeNull();
 
-    // What actually left the page: the same small payloads, nothing personal.
-    await expect.poll(() => posts.length).toBeGreaterThanOrEqual(5);
-    for (const req of posts) {
-      const body = req.postData() ?? '';
-      expect(parseEvent(JSON.parse(body))).not.toBeNull();
-      expect(body).not.toMatch(/Asha|Verma|root canal|\d{6,}/i);
-    }
+    // What was handed to Vercel: beforeSend first, then exactly these events, nothing personal.
+    const q = await queued(page);
+    expect(q[0]).toEqual(['beforeSend', 'fn']);
+    const sent = q.filter((args: unknown[]) => args[0] === 'event').map((args: unknown[]) => args[1]);
+    expect(sent).toEqual(events);
+    for (const e of sent) expect(Object.keys((e as any).data).length).toBeLessThanOrEqual(2); // Pro plan limit
+    expect(JSON.stringify(q)).not.toMatch(/Asha|Verma|root canal|\d{6,}/i);
+
+    // beforeSend: query strings and hashes never reach Vercel; the registration form is dropped.
+    const cleaned = await page.evaluate(() => {
+      const fn = (window as any).vaq[0][1] as (e: { type: string; url: string }) => { url: string } | null;
+      const o = location.origin;
+      return [
+        fn({ type: 'pageview', url: `${o}/book/?name=Asha&phone=9876543210#x` })?.url,
+        fn({ type: 'event', url: `${o}/hi/fees/?emi=1` })?.url,
+        fn({ type: 'pageview', url: `${o}/register/` }),
+        fn({ type: 'pageview', url: `${o}/hi/register/?step=2` }),
+      ];
+    });
+    const o = new URL(page.url()).origin;
+    expect(cleaned).toEqual([`${o}/book/`, `${o}/hi/fees/`, null, null]);
+
     expect(await context.cookies()).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('loads nothing when the browser sends Global Privacy Control', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true }));
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(new URL(r.url()).pathname));
+    await page.goto('/v3-preview/analytics/');
+    await page.getByRole('link', { name: /^Call / }).click();
+    expect(await page.evaluate(() => typeof (window as any).va)).toBe('undefined');
+    expect(requests).not.toContain(scriptSrc);
   });
 
   test('is never loaded on the registration form', async ({ page }) => {
     test.skip(!features.preVisitForm, 'flag preVisitForm is off');
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(new URL(r.url()).pathname));
     await page.goto('/register/');
     await expect(page.locator('[data-analytics-config]')).toHaveCount(0);
+    expect(await page.evaluate(() => typeof (window as any).va)).toBe('undefined');
+    expect(requests).not.toContain(scriptSrc);
   });
 });
 

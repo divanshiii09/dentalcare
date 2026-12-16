@@ -99,7 +99,7 @@ const title = titles[String(slug)];
       slug === 'analytics' && (
         <>
           <p class="mt-4 max-w-measure">
-            Tap the links below. Each tap is counted with only the fields listed in the log: event, page path, language, where on the page, and the form name. Links here don’t open anything.
+            Tap the links below. Each tap becomes a Vercel Web Analytics event with only what the log shows: the event name, where on the page, and for forms which form. Vercel adds the page address without its query string. Links here don’t open anything.
           </p>
           <ul class="mt-6 flex flex-wrap gap-3">
             <li><a data-demo class="inline-flex min-h-12 items-center rounded-lg border border-brand px-4" href={`tel:${site.phone.tel}`}>Call {site.phone.display}</a></li>

@@ -1,6 +1,10 @@
 # V3 integration requests: exact changes for files V3 doesn't own
 
-Summary rows are in progress.md → Integration requests (V3-1 … V3-17). Snippets are written against V1's branch `claude/v1-launch-01ef9c` as of 30 Nov 2026 (commit 66ba13b). Everything V3 adds is behind a flag, so applying these changes with the flags off changes nothing on the live site: each component below renders nothing (not even a script) while its flag is off.
+Summary rows are in progress.md → Integration requests (V3-1 … V3-18).
+
+**Hosting moved to Vercel on 16 Dec 2026.** V3-1 … 9 were applied by V1 in their Cloudflare form (`functions/api/…`); V1 is porting the booking and slots endpoints to Vercel Functions. V3-5 below now shows the Vercel form. `/api/event` is gone: analytics uses Vercel Web Analytics custom events, with no server code (docs/v3/analytics.md). V3-18 is new.
+
+The original note: Snippets are written against V1's branch `claude/v1-launch-01ef9c` as of 30 Nov 2026 (commit 66ba13b). Everything V3 adds is behind a flag, so applying these changes with the flags off changes nothing on the live site: each component below renders nothing (not even a script) while its flag is off.
 
 ## V3-1 · Slot picker in the booking form — `src/components/booking/BookingForm.astro` (V1)
 
@@ -88,27 +92,21 @@ form.dispatchEvent(new CustomEvent('clinic:form-sent', { bubbles: true }));
 
 Optional, any page: `data-track="directions"` on "Get directions" buttons whose href isn't a Google Maps / Mappls URL.
 
-## V3-5 · Pages Functions for slots and events — new files in `functions/api/` (V1)
+## V3-5 · Server function for slots — `/api/slots` (V1)
 
-`functions/api/slots.ts`:
-
-```ts
-import { handleSlotsRequest } from '../../src/lib/scheduling/handler';
-import { createServerAdapter, type SchedulingEnv } from '../../src/lib/scheduling/server';
-
-export const onRequestGet = ({ request, env }: { request: Request; env: SchedulingEnv }) =>
-  handleSlotsRequest(request, createServerAdapter(env));
-```
-
-`functions/api/event.ts`:
+`handleSlotsRequest` is a plain web-standard `Request` → `Response` function; V1's Vercel Function (region `bom1`) only wraps it:
 
 ```ts
-import { handleEventRequest, type EventEnv } from '../../src/lib/analytics/handler';
+import { handleSlotsRequest } from '<relative path>/src/lib/scheduling/handler';
+import { createServerAdapter } from '<relative path>/src/lib/scheduling/server';
 
-export const onRequestPost = ({ request, env }: { request: Request; env: EventEnv }) => handleEventRequest(request, env);
+// Vercel Function, web signature (api/slots.ts) …
+export const GET = (request: Request) => handleSlotsRequest(request, createServerAdapter(process.env));
+// … or an Astro endpoint with the Vercel adapter (src/pages/api/slots.ts, `export const prerender = false`):
+// export const GET: APIRoute = ({ request }) => handleSlotsRequest(request, createServerAdapter(process.env));
 ```
 
-`wrangler.toml` (when analytics goes live): `[[analytics_engine_datasets]]` `binding = "CLINIC_EVENTS"`, `dataset = "clinic_events"`.
+Answer 404 while `features.slotPicker` is off, as the Cloudflare version did. **Events:** removed on 16 Dec 2026. `functions/api/event.ts` imported `handleEventRequest`, which no longer exists, and V1 is deleting that file. No replacement is needed.
 
 ## V3-6 · Estimator on the Fees page — `src/components/pages/FeesPage.astro` (V1)
 
@@ -207,6 +205,18 @@ axe `definition-list` + `dlitem` on `/`, `/hi/` and `/dentists/`: inside the car
 **Applied on the V3 branch (1 Dec 2026, with the user's OK).** Nothing left for V1 to do.
 
 axe `scrollable-region-focusable` on 8 treatment pages, and on the same 8 Hindi treatment pages once V2's `/hi/treatments/` land (shared template): the `overflow-x-auto` wrapper around the comparison/fee table can't be reached by keyboard. Add `tabindex="0" role="region" aria-labelledby="<the table's heading id>"` to the wrapper (as `/international/` does).
+
+## V3-18 · Analytics paragraph in the privacy notice — `src/pages/privacy.astro` + `src/pages/hi/privacy.astro` (V1)
+
+The paragraph shown when `features.analytics` is on still names Cloudflare Web Analytics. Replace it. Only needed before the flag goes on; Vercel also belongs in the processor table, which V1 is already updating for hosting.
+
+English:
+
+> We count page visits, and taps on the Call, WhatsApp, directions and form buttons, with Vercel Web Analytics. It does not use cookies and does not collect your name, phone number, what you type in a form or health details. It records the page address (without anything after a "?"), your approximate location (city), and your browser and device type; anything that could tell one visitor from another is discarded within 24 hours.
+
+Hindi (draft, needs a check by a fluent speaker):
+
+> हम Vercel Web Analytics से पेज विज़िट और कॉल, WhatsApp, रास्ता और फ़ॉर्म बटन पर टैप गिनते हैं। यह कुकीज़ इस्तेमाल नहीं करता और आपका नाम, फ़ोन नंबर, फ़ॉर्म में लिखी बातें या सेहत की जानकारी नहीं लेता। यह पेज का पता ("?" के बाद का हिस्सा छोड़कर), आपका अनुमानित शहर, और ब्राउज़र व डिवाइस का प्रकार दर्ज करता है; किसी विज़िटर को दूसरे से अलग पहचानने वाली कोई भी जानकारी 24 घंटे में हटा दी जाती है।
 
 ## For the coordinating session (CLAUDE.md ownership table)
 

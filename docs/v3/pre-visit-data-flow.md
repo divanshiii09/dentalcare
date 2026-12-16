@@ -21,15 +21,15 @@ The form collects health information, so it is designed to the strictest reading
 ## Server side required before switching it on
 
 1. **Private link.** Send a unique link after the appointment is confirmed: `/register/?t=<token>`. The token is random (≥ 128 bits), tied to one appointment, single use, expires in 72 hours. The function rejects missing, used or expired tokens. The page stays noindex.
-2. **Transport.** HTTPS only (Cloudflare), HSTS, same-origin POST, body ≤ 8 KB, rate limit per token and per IP.
-3. **Handler** (`functions/api/register.ts`, V1 owns `functions/`): validates against an allowlist of fields and values (the same lists as the page); rejects anything else; **never logs the body**; no third-party form service.
-4. **Where it goes.** Preferred: straight into the clinic's practice-management software through its API, then nothing kept by the website. If the software has no API: an encrypted store (for example Cloudflare D1 with application-level encryption, key in Pages secrets), readable only through an authenticated front-desk screen, deleted within 7 days of being copied into the patient record. **Never email health answers.**
+2. **Transport.** HTTPS only (Vercel), HSTS, same-origin POST, body ≤ 8 KB, rate limit per token and per IP.
+3. **Handler** (a `/api/register` Vercel Function in region bom1, Mumbai; V1 owns the function files): validates against an allowlist of fields and values (the same lists as the page); rejects anything else; **never logs the body**; no third-party form service.
+4. **Where it goes.** Preferred: straight into the clinic's practice-management software through its API, then nothing kept by the website. If the software has no API: an encrypted store. The site has **no database** (decision of 16 Dec 2026), so this needs the user's decision first, for example a managed database from the Vercel Marketplace in an Indian region with application-level encryption, key in a Sensitive environment variable; readable only through an authenticated front-desk screen, deleted within 7 days of being copied into the patient record. **Never email health answers.**
 5. **Access control.** Only the treating dentist and front desk, each with their own login; an access log.
 6. **Retention.** As part of the dental record for the clinic's stated period (DCI minimum 3 years; `featureSettings.preVisitForm.retention`, CLIENT). Unsent forms: nothing is kept.
 7. **Consent record.** Store the consent time, the notice version (`site.lastUpdated`), the purpose and, for children, the guardian declaration. Withdrawal by WhatsApp "STOP" or phone, as easy as giving consent; acted on within the period the privacy notice states.
 8. **Rights requests.** Access, correction, erasure (where the law allows) and nomination, answered within 90 days, through the grievance officer.
 9. **Breach plan.** Notify the Data Protection Board and affected patients without delay (Rule 7, detailed report within 72 hours).
-10. **Processors.** Written contracts with Cloudflare and the software vendor; check where data is stored; list processors in the privacy notice (V1's `/privacy/` needs a paragraph about this form).
+10. **Processors.** Written contracts (Vercel's DPA) with Vercel and the software vendor; check where data is stored; list processors in the privacy notice (V1's `/privacy/` needs a paragraph about this form).
 11. **Language.** Notice available in Hindi (or the confirmed local language) before launch.
 12. **Test.** Flag on in a preview environment, `npm run test:features`, a manual run on a mid-range Android phone, then a review by the clinic's grievance officer.
 

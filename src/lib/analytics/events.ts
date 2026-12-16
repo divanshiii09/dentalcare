@@ -1,11 +1,12 @@
 /**
- * The ONLY analytics events the site may send, shared by the browser (client.ts) and the
- * Pages Function (handler.ts) so both sides enforce the same allowlist.
+ * The ONLY analytics events the site may send (Vercel Web Analytics custom events), and the
+ * page-URL clean-up applied to everything Vercel receives. Used by the browser (client.ts) and the tests.
  *
  * Privacy rules (CLAUDE.md → Analytics & privacy, DPDP):
  * - No names, phone numbers, form contents, treatment choices, free text, query strings or ids.
- * - No cookies, no local storage, no fingerprinting, no per-visitor identifiers.
- * - A payload is 4–5 short enum-like fields; anything else is rejected, not trimmed.
+ * - No cookies, no local storage, no fingerprinting, no per-visitor identifiers set by us.
+ * - A custom event is a fixed name plus at most 2 enum-like properties (Vercel Pro allows 2 per
+ *   event); anything else is rejected, not trimmed.
  */
 
 export const EVENT_NAMES = ['call_tap', 'emergency_call_tap', 'whatsapp_tap', 'directions_tap', 'form_submit'] as const;
@@ -19,17 +20,10 @@ export type Place = (typeof PLACES)[number];
 export const FORMS = ['book', 'video', 'international', 'register', 'contact', 'other'] as const;
 export type FormName = (typeof FORMS)[number];
 
-export const LANGS = ['en', 'hi'] as const;
-
+/** Vercel's custom event shape: `va('event', { name, data })`. Page URL and language come from the page view. */
 export interface AnalyticsEvent {
-  /** Event name. */
-  e: EventName;
-  /** Page path only: lowercase letters, digits, "-" and "/"; anything else becomes "/other/". */
-  p: string;
-  l: (typeof LANGS)[number];
-  w: Place;
-  /** Only for form_submit. */
-  f?: FormName;
+  name: EventName;
+  data: { place: Place; form?: FormName };
 }
 
 const PATH_RE = /^\/[a-z0-9\-/]{0,99}$/;
@@ -40,18 +34,36 @@ export function safePath(pathname: string): string {
   return PATH_RE.test(p) ? p : '/other/';
 }
 
-const has = <T extends readonly string[]>(list: T, v: unknown): v is T[number] => typeof v === 'string' && list.includes(v);
+/**
+ * For Vercel's `beforeSend`: the URL Vercel may record for a page view or event, or null to drop it.
+ * Keeps the origin and a safe path only (query string and hash removed); drops excluded pages
+ * (`/register/` and its Hindi version).
+ */
+export function safeUrl(url: string, excludePaths: readonly string[] = []): string | null {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  const path = safePath(u.pathname);
+  const bare = path.replace(/^\/hi(?=\/)/, '');
+  if (excludePaths.some((p) => bare.startsWith(p))) return null;
+  return `${u.origin}${path}`;
+}
 
-/** Strict parser used by the server: returns null for anything not exactly matching the schema. */
+const has = <T extends readonly string[]>(list: T, v: unknown): v is T[number] => typeof v === 'string' && list.includes(v);
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** Strict check used by the tests: null for anything not exactly matching the schema. */
 export function parseEvent(input: unknown): AnalyticsEvent | null {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
-  const o = input as Record<string, unknown>;
-  const allowed = new Set(['e', 'p', 'l', 'w', 'f']);
-  if (Object.keys(o).some((k) => !allowed.has(k))) return null;
-  if (!has(EVENT_NAMES, o.e) || !has(LANGS, o.l) || !has(PLACES, o.w)) return null;
-  if (typeof o.p !== 'string' || !PATH_RE.test(o.p)) return null;
-  if (o.e === 'form_submit') {
-    if (!has(FORMS, o.f)) return null;
-  } else if (o.f !== undefined) return null;
-  return { e: o.e, p: o.p, l: o.l, w: o.w, ...(o.f ? { f: o.f as FormName } : {}) };
+  if (!isObject(input) || !isObject(input.data)) return null;
+  if (Object.keys(input).some((k) => k !== 'name' && k !== 'data')) return null;
+  const d = input.data;
+  if (Object.keys(d).some((k) => k !== 'place' && k !== 'form')) return null;
+  if (!has(EVENT_NAMES, input.name) || !has(PLACES, d.place)) return null;
+  if (input.name === 'form_submit') {
+    if (!has(FORMS, d.form)) return null;
+  } else if (d.form !== undefined) return null;
+  return { name: input.name, data: { place: d.place, ...(d.form ? { form: d.form as FormName } : {}) } };
 }
