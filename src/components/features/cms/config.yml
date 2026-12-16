@@ -17,9 +17,9 @@
 backend:
   name: github
   repo: CLIENT-OWNER/CLIENT-REPO # CLIENT: "owner/repo" of the site's GitHub repository (owned by the clinic or the developer)
-  branch: main # TODO before go-live: confirm the branch that Cloudflare Pages deploys
-  base_url: https://cms-auth.example.com # TODO before go-live: URL of the Cloudflare Worker OAuth proxy (it does not exist yet)
-  auth_endpoint: auth # TODO before go-live: path on the Worker that starts the GitHub login
+  branch: main # TODO before go-live: confirm it is the Vercel project's Production Branch
+  base_url: https://cms-auth.example.com # TODO before go-live: URL of the GitHub OAuth proxy (a small separate Vercel project or a hosted proxy; it does not exist yet)
+  auth_endpoint: api/auth # TODO before go-live: path on the proxy that starts the GitHub login (depends on the proxy chosen)
 
 # Draft → In review → Ready → Publish. Every change becomes a pull request on GitHub,
 # so a clinical page can be checked by the reviewing dentist before it goes live.

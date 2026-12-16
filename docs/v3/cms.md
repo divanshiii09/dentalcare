@@ -36,11 +36,14 @@ By default, changes are saved straight to the files on disk. To try the Draft / 
 
 ## Before go-live
 
-Ask the user before creating any account, app or Worker, and before deploying.
+Ask the user before creating any account, app, Vercel project or function, and before deploying.
 
 1. **GitHub repository.** A private repository, owned by the clinic (preferred) or the developer. Put its `owner/repo` in `backend.repo` and confirm `backend.branch`.
-2. **GitHub OAuth app.** Created under the same owner. Its callback URL points to the Worker below. The client secret is stored only as a Worker secret, never in this repository.
-3. **OAuth proxy.** A Cloudflare Worker at `backend.base_url`, serving the login at `auth_endpoint` (`auth`). It does not exist yet. Use a maintained open-source Decap GitHub OAuth Worker, read its code, and pin its version.
+2. **GitHub OAuth app.** Created under the same owner. Its callback URL points to the proxy below. The client secret is stored only as an environment variable of the proxy (marked Sensitive in Vercel), never in this repository.
+3. **OAuth proxy.** Decap's GitHub backend needs a small server that holds the OAuth app's secret and hands the browser a token. It does not exist yet; `backend.base_url` and `auth_endpoint` are placeholders. Options on Vercel, in order of preference:
+   - **A separate small Vercel project** (own repository) running a maintained open-source Decap/Netlify-CMS GitHub OAuth provider written for Vercel Functions, on a subdomain such as `cms-auth.<clinic domain>`. Read its code and pin its version. Put its URL in `base_url` and its login path (often `api/auth`) in `auth_endpoint`. Keeps the CMS secret out of the clinic site's project.
+   - **Two Vercel Functions in this project** (`/api/auth` and `/api/callback`), next to V1's booking function. Fewer moving parts, but the function code is V1's area and the OAuth secret then lives in the site's project. `base_url` becomes the site's own domain.
+   - **A hosted OAuth proxy service.** Least work, but a third party then sees every editor's GitHub token; only with a written agreement.
 4. **Domain.** Set `site_url` and `display_url` to the clinic's domain.
 5. **Who gets access.** Each staff member signs in with their own GitHub account, invited to the repository with write access. Turn on two-factor sign-in for every account. Never share a password or one common login. Remove access on the day someone leaves.
 6. **Clinic settings.** Merge the `clinic.json` integration request first, or hide the section.
@@ -49,7 +52,7 @@ Every line in `config.yml` that needs a real value is marked `# CLIENT:` or `# T
 
 ## How a change goes live
 
-Each change moves through **Draft → In review → Ready → Publish**. On GitHub, each change is a pull request. "Publish" merges it into `main`, and Cloudflare Pages rebuilds the site in a few minutes.
+Each change moves through **Draft → In review → Ready → Publish**. On GitHub, each change is a pull request. "Publish" merges it into `main` (the Vercel project's Production Branch), and Vercel rebuilds and redeploys the site in a few minutes.
 
 **Clinical pages** (treatments, problem pages, aftercare, Learn, and their Hindi versions):
 

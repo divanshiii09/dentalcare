@@ -3,9 +3,12 @@
  * Tiny static server for a built site, used by Playwright and Lighthouse CI.
  *   node scripts/serve.mjs [dir=dist] [port=4343]
  *
- * Behaves like Cloudflare Pages for what the tests need: "/path" → 308 to "/path/" when that
- * folder has an index.html, gzip for text, 404 page, and `POST /api/event` → 204 so the analytics
- * beacon has somewhere to go. Every other /api/* request returns 404 (V1's Pages Functions don't run here).
+ * Behaves like the site's static output on Vercel (with `"trailingSlash": true`) for what the tests need:
+ *   - "/path" (no trailing slash, no file extension) → 308 to "/path/", query kept; files are served as is;
+ *   - unknown paths → the built 404.html with status 404; gzip for text; GET/HEAD only for pages.
+ *   - /api/* → 404: Vercel Functions (V1's booking/slots) don't run here; tests stub them with page.route().
+ *   - Vercel Web Analytics routes (/_vercel/insights/*): an empty stand-in script and 204 for anything sent,
+ *     so analytics can run without 404s. The stand-in doesn't drain `window.vaq`, so tests can read it.
  */
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
@@ -63,25 +66,28 @@ createServer((req, res) => {
   const path = decodeURIComponent(url.pathname);
 
   if (path.startsWith('/api/')) {
-    if (path === '/api/event' && req.method === 'POST') {
-      req.resume();
-      return res.writeHead(204).end();
-    }
+    req.resume();
     return notFound(req, res);
+  }
+  if (path.startsWith('/_vercel/insights/')) {
+    req.resume();
+    if (req.method === 'GET' && path.endsWith('.js')) {
+      const body = '/* serve.mjs: local stand-in for Vercel Web Analytics (the real script exists only on Vercel). */\n';
+      return res.writeHead(200, { 'content-type': types['.js'], 'cache-control': 'no-cache', 'content-length': Buffer.byteLength(body) }).end(body);
+    }
+    return res.writeHead(req.method === 'POST' ? 204 : 404).end();
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
 
   const target = normalize(join(root, path));
   if (!target.startsWith(root)) return notFound(req, res);
 
-  if (existsSync(target) && statSync(target).isDirectory()) {
-    const index = join(target, 'index.html');
-    if (!existsSync(index)) return notFound(req, res);
-    if (!path.endsWith('/')) {
-      return res.writeHead(308, { location: `${path}/${url.search}` }).end();
-    }
-    return send(req, res, index);
+  const isFile = existsSync(target) && statSync(target).isFile();
+  if (!isFile && !path.endsWith('/') && !extname(path)) {
+    return res.writeHead(308, { location: `${path}/${url.search}` }).end();
   }
-  if (existsSync(target)) return send(req, res, target);
+  if (isFile) return send(req, res, target);
+  const index = join(target, 'index.html');
+  if (path.endsWith('/') && existsSync(index)) return send(req, res, index);
   return notFound(req, res);
 }).listen(port, () => console.log(`serve: ${root} on http://localhost:${port}/`));

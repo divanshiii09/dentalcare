@@ -20,7 +20,7 @@ const defaults = {
   preVisitForm: false,
   /** Factual fee-range estimator with disclaimers (V3). */
   costEstimator: false,
-  /** Cookieless Cloudflare Web Analytics beacon + first-party tap counts (V3). */
+  /** Cookieless Vercel Web Analytics: page views + call / WhatsApp / form / directions tap events (V3). */
   analytics: false,
   /** Decap CMS at /admin/ for the clinic to edit content and settings (needs the GitHub OAuth proxy, docs/v3/cms.md). */
   cms: false,
@@ -59,14 +59,14 @@ export const anyFeatureOn = featureFlags.some((f) => features[f]);
  * Clinic facts (name, phones, hours…) still come from src/config/site.ts — never repeat them here.
  */
 export const featureSettings = {
-  /** Where the request forms on /video-consult/ and /international/ post. Must match V1's Pages Function route. */
-  requestEndpoint: '/api/book', // V1: keep in sync with functions/api/book.ts
+  /** Where the request forms on /video-consult/ and /international/ post. Must match V1's booking function route. */
+  requestEndpoint: '/api/book', // V1: keep in sync with V1's /api/book function
 
   slotPicker: {
     /**
      * 'mock'  → sample availability generated in the browser from the clinic hours (design/testing only;
      *           a visible "sample times" notice is shown).
-     * 'http'  → GET `endpoint` (a Pages Function wrapping the clinic's practice-management software).
+     * 'http'  → GET `endpoint` (V1's Vercel Function wrapping the clinic's practice-management software).
      */
     adapter: 'mock' as 'mock' | 'http',
     endpoint: '/api/slots',
@@ -103,13 +103,12 @@ export const featureSettings = {
 
   analytics: {
     /**
-     * CLIENT: Cloudflare Web Analytics site token (Cloudflare dashboard → Web Analytics → Add site → JS snippet).
-     * Leave '' if Web Analytics is switched on for the Pages project in the dashboard instead
-     * (Cloudflare then injects the beacon itself), or to keep the beacon off.
+     * Vercel Web Analytics script, served from the site's own domain once Web Analytics is enabled
+     * for the Vercel project (and the site redeployed). CLIENT/TODO before go-live: if the project's
+     * Analytics tab shows a project-specific script path in its HTML snippet, put that path here.
+     * Tap events need the Pro plan; on Hobby only page views are counted. docs/v3/analytics.md
      */
-    cfBeaconToken: '',
-    /** First-party endpoint that counts taps (Pages Function → Workers Analytics Engine). */
-    eventEndpoint: '/api/event',
+    scriptSrc: '/_vercel/insights/script.js',
     /** Pages that never load analytics at all. */
     excludePaths: ['/register/'],
   },

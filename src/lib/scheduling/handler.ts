@@ -1,11 +1,11 @@
 /**
- * Server-side handler for `GET /api/slots`, for a Cloudflare Pages Function:
+ * Server-side handler for `GET /api/slots`: a plain web-standard `Request` → `Response` function, so it
+ * runs unchanged in a Vercel Function (region bom1) or any Fetch-API runtime. V1 owns the function file
+ * and wraps it, for example:
  *
- *   // functions/api/slots.ts  (V1 owns functions/ — see progress.md → Integration requests)
- *   import { handleSlotsRequest } from '../../src/lib/scheduling/handler';
- *   import { createServerAdapter } from '../../src/lib/scheduling/server';
- *   export const onRequestGet: PagesFunction = ({ request, env }) =>
- *     handleSlotsRequest(request, createServerAdapter(env));
+ *   // Vercel Function (web signature)        or an Astro endpoint with the Vercel adapter
+ *   export const GET = (request: Request) =>  // export const GET: APIRoute = ({ request }) =>
+ *     handleSlotsRequest(request, createServerAdapter(process.env));
  *
  * It validates the query, asks the adapter, and returns `{ days: DayAvailability[] }`.
  * No personal data is accepted or returned; responses are never cached by browsers.

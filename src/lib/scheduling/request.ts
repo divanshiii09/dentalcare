@@ -1,7 +1,7 @@
 /**
- * Extra request fields sent by V3 features, for V1's booking Pages Function (functions/api/book.ts).
- * Plain TypeScript, no Astro imports, so the function can bundle it. The exact patch for book.ts is in
- * progress.md → Integration requests.
+ * Extra request fields sent by V3 features, for V1's booking function (`POST /api/book`, a Vercel Function).
+ * Plain TypeScript, no Astro imports, so the function can bundle it. The exact patch is in
+ * docs/v3/integration.md (V3-2).
  *
  *   type          "clinic" (default) | "video" (/video-consult/) | "international" (/international/)
  *   slot          slot id from the slot picker, e.g. "2026-12-01T10:30+05:30"

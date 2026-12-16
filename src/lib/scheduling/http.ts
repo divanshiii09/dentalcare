@@ -1,5 +1,5 @@
 /**
- * Browser-side adapter: reads availability from the site's own Pages Function
+ * Browser-side adapter: reads availability from the site's own Vercel Function
  * (`GET /api/slots?from=YYYY-MM-DD&days=7[&dentist=id][&mode=video]`), which wraps the PMS.
  * The response is validated before use; anything malformed is treated as "unavailable".
  */
