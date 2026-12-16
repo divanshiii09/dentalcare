@@ -17,7 +17,7 @@ import { treatmentsHi } from '../../data/treatments-hi';
 import { getTreatments } from '../../lib/content';
 import { feeRange, formatDate, inr, isoDate } from '../../lib/format';
 import { waLink, waMessages } from '../../lib/whatsapp';
-import type { Lang } from '../../i18n/ui';
+import { localizePath, type Lang } from '../../i18n/ui';
 
 interface Props {
   lang: Lang;
@@ -48,7 +48,7 @@ const c = hi
       insH: 'इंश्योरेंस',
       ins: 'ज़्यादातर हेल्थ इंश्योरेंस पॉलिसी सामान्य दांतों का इलाज कवर नहीं करतीं, सिवाय दुर्घटना या अस्पताल में भर्ती के। जहाँ पॉलिसी अनुमति दे, क्लेम के लिए हम आइटम-वार बिल और रिपोर्ट देते हैं। [क्लाइंट: TPA, CGHS या ECHS पैनल हों तो लिखें।]',
       ask: 'किसी फ़ीस के बारे में पूछें',
-      treatmentNote: 'इलाज के पूरे पेज अभी अंग्रेज़ी में हैं।',
+      treatmentNote: '', // Hindi treatment pages exist now (V2); the rows link to them.
     }
   : {
       title: `Fees & payment · ${site.name}, ${site.locality}`,
@@ -79,7 +79,7 @@ const rows = [
   { name: c.xray, href: undefined, fee: inr(site.fees.xray), per: '', incl: c.xrayIncl, visits: '—', highlight: false },
   ...treatments.map((t) => ({
     name: hi ? (treatmentsHi[t.id]?.name ?? t.data.title) : t.data.title,
-    href: `/treatments/${t.id}/`,
+    href: localizePath(`/treatments/${t.id}/`, lang),
     fee: feeRange(t.data.fee, lang),
     per: hi ? (treatmentsHi[t.id]?.per ?? '') : (t.data.fee.per ?? ''),
     incl: hi ? (treatmentsHi[t.id]?.includes ?? '') : (t.data.fee.includes ?? ''),
@@ -105,7 +105,7 @@ const rows = [
       {
         rows.map((r) => (
           <li class:list={['rounded-lg border p-4', r.highlight ? 'border-brand bg-brand-tint' : 'border-line-strong']}>
-            <h2 class="text-h3">{r.href ? <a href={r.href} hreflang={hi ? 'en' : undefined} class="inline-flex min-h-11 items-center">{r.name}</a> : r.name}</h2>
+            <h2 class="text-h3">{r.href ? <a href={r.href} hreflang={hi && !r.href.startsWith('/hi/') ? 'en' : undefined} class="inline-flex min-h-11 items-center">{r.name}</a> : r.name}</h2>
             <p class="mt-1">
               <span class="font-semibold text-ink tabular-nums">{r.fee}</span>
               {r.per && <span class="text-sm text-muted"> {r.per}</span>}
@@ -137,7 +137,7 @@ const rows = [
             rows.map((r) => (
               <tr class:list={['border-t border-line align-top', r.highlight && 'bg-brand-tint']}>
                 <th scope="row" class="w-1/4 p-3 font-semibold text-ink">
-                  {r.href ? <a href={r.href} hreflang={hi ? 'en' : undefined}>{r.name}</a> : r.name}
+                  {r.href ? <a href={r.href} hreflang={hi && !r.href.startsWith('/hi/') ? 'en' : undefined}>{r.name}</a> : r.name}
                 </th>
                 <td class="p-3 whitespace-nowrap">
                   <span class="font-semibold text-ink tabular-nums">{r.fee}</span>
