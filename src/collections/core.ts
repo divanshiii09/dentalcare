@@ -68,6 +68,39 @@ export const diagramKeys = [
   'braces',
 ] as const;
 
+/**
+ * Line icons a treatment step may use in the "What happens" strip ("scan first", 2026-12-16).
+ * Names match src/components/ui/Icon.astro. Hindi entries need none: their pages take each
+ * step's icon from the English entry with the same id (same position in the list).
+ */
+export const stepIconKeys = [
+  'checkup',
+  'scan',
+  'syringe',
+  'tooth',
+  'filling',
+  'rootCanal',
+  'crown',
+  'implant',
+  'denture',
+  'extraction',
+  'braces',
+  'whitening',
+  'toothbrush',
+  'gums',
+  'toothMissing',
+  'calendar',
+  'clock',
+  'clipboardCheck',
+  'bandage',
+  'shield',
+  'message',
+  'user',
+  'gauge',
+  'package',
+  'check',
+] as const;
+
 const faq = z.object({ q: z.string(), a: z.string() });
 
 export const treatments = defineCollection({
@@ -109,14 +142,49 @@ export const treatments = defineCollection({
      * facts not adjectives, no banned words. All clinical copy is reviewed by the dentist
      * named in `reviewedBy` before launch.
      */
+    /**
+     * "Scan first" short texts (2026-12-16), shown by default above "More detail". All optional:
+     * without them the page falls back to the long fields (summary, first 3 signs, key facts,
+     * first aftercare line, first 3 "call us if" lines), which builds but runs over the word budget.
+     * Hindi entries add the same keys in Hindi.
+     */
+    glance: cleared(
+      z
+        .object({
+          line: cleared(z.string().optional()), // one line under the H1, ≤ 12 words
+          forYou: z.array(z.string()).max(3).default([]), // "Is this for me?", ≤ 10 words each
+          visits: cleared(z.string().optional()), // fact chip: "1–3 visits"
+          numbing: cleared(z.string().optional()), // fact chip: "Numbing injection", "Usually no numbing"
+          time: cleared(z.string().optional()), // fact chip: "45–90 min per visit"
+          aftercare: cleared(z.string().optional()), // one line; the full guide is linked
+          callNow: z.array(z.string()).max(3).default([]), // red "Call us if" box, ≤ 10 words each
+        })
+        .optional(),
+    ),
     signs: z.array(z.string()).default([]), // "Signs you may need it"
-    options: z.array(z.object({ name: z.string(), text: z.string() })).default([]), // types of this treatment
+    options: z
+      .array(
+        z.object({
+          name: z.string(),
+          text: z.string(), // full description, inside "More detail"
+          fit: cleared(z.string().optional()), // option card: when it fits, ≤ 10 words ("scan first")
+          visits: cleared(z.string().optional()), // option card chip: "1 visit", "2–3 visits"
+        }),
+      )
+      .default([]), // types of this treatment
     /** Alternatives compared, e.g. RCT vs filling vs extraction. */
     alternatives: z
       .array(z.object({ option: z.string(), what: z.string(), suitable: z.string() }))
       .default([]),
     steps: z
-      .array(z.object({ title: z.string(), text: z.string(), diagram: cleared(z.enum(diagramKeys).optional()) }))
+      .array(
+        z.object({
+          title: z.string(), // ≤ 4 words: shown in the "What happens" strip
+          text: z.string(), // full text with the diagram, inside "More detail"
+          diagram: cleared(z.enum(diagramKeys).optional()),
+          icon: cleared(z.enum(stepIconKeys).optional()), // strip icon; Hindi entries use the English one
+        }),
+      )
       .default([]),
     comfort: z.array(z.string()).default([]), // "Comfort and anaesthesia" — describe the method; no comfort claims (CLAUDE.md banned words)
     aftercare: z.array(z.string()).default([]),

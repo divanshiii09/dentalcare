@@ -1,33 +1,44 @@
 ---
 /**
- * Treatment page template (report §4), shared by /treatments/<id>/ (English) and
- * /hi/treatments/<id>/ (Hindi). Section order:
- * breadcrumb → H1 + what it is → key facts → signs → options (+ alternatives) → steps with
- * diagrams → comfort → aftercare → cost → risks & when to call → FAQ → review stamp →
- * related → CTA band. No testimonials, no before/after.
+ * Treatment page template, shared by /treatments/<id>/ (English) and /hi/treatments/<id>/ (Hindi).
+ * "Scan first" layout (2026-12-16), visible by default:
+ *   name · one line · fact chips (visits, numbing, time, from ₹)
+ *   → Is this for me? (3 bullets) → Your options (option cards) → What happens (step strip)
+ *   → Aftercare (one line + guide link) → red "Call us if" box → Cost (one line + standing line)
+ *   → More detail (what it is, signs, options, comparison table, steps with diagrams, comfort,
+ *     aftercare, cost detail, risks, when to call, key facts) → Questions (folded)
+ *   → review stamp → related → Book band.
+ * The short texts come from `glance`, `options[].fit/visits` and `steps[].icon`; entries without
+ * them fall back to the long fields. No testimonials, no before/after.
  *
  * Fees: the NUMBERS always come from the English entry (single source of truth); on Hindi
- * pages the unit and inclusions come from src/data/treatments-hi.ts, the same text the
- * Hindi Fees page shows, so the two pages can never disagree.
+ * pages the unit and inclusions come from src/data/treatments-hi.ts. Step icons on Hindi pages
+ * come from the English entry too (same position).
  */
 import { getEntry, render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Container from '../ui/Container.astro';
+import Button from '../ui/Button.astro';
 import Breadcrumbs from '../ui/Breadcrumbs.astro';
+import CallNowBox from '../ui/CallNowBox.astro';
+import Container from '../ui/Container.astro';
 import CtaBand from '../ui/CtaBand.astro';
+import FactChips from '../ui/FactChips.astro';
 import Faq from '../ui/Faq.astro';
 import Icon from '../ui/Icon.astro';
 import JsonLd from '../ui/JsonLd.astro';
-import Note from '../ui/Note.astro';
-import KeyFacts from './KeyFacts.astro';
+import MoreDetail from '../ui/MoreDetail.astro';
+import OptionCard from '../ui/OptionCard.astro';
+import StepStrip from '../ui/StepStrip.astro';
 import ProcedureDiagram from './ProcedureDiagram.astro';
 import ReviewStamp from './ReviewStamp.astro';
 import { site } from '../../config/site';
+import { treatmentIcon, treatmentTileNames, type TreatmentId } from '../../data/treatment-icons';
 import { treatmentsHi } from '../../data/treatments-hi';
 import { aftercareFor, getTreatments, slugOf } from '../../lib/content';
-import { feeRange } from '../../lib/format';
+import { feeRange, inr } from '../../lib/format';
 import { medicalPageSchema } from '../../lib/schema';
-import { waMessages } from '../../lib/whatsapp';
+import { waLink, waMessages } from '../../lib/whatsapp';
+import { localizePath } from '../../i18n/ui';
 
 interface Props {
   treatment: CollectionEntry<'treatments'>;
@@ -40,7 +51,7 @@ const d = treatment.data;
 const slug = slugOf(treatment.id);
 const { Content } = await render(treatment);
 
-/** The English entry is the source of the fee numbers (and of the page itself in English). */
+/** The English entry is the source of the fee numbers and step icons (and of the page itself in English). */
 const english = hi ? await getEntry('treatments', slug) : treatment;
 if (!english) throw new Error(`Hindi treatment "${slug}" has no English entry to take its fee from`);
 const fee = {
@@ -52,6 +63,16 @@ const fee = {
 const all = await getTreatments(lang);
 const related = d.related.map((id) => all.find((t) => slugOf(t.id) === id)).filter((t) => t !== undefined);
 const aftercareGuide = await aftercareFor(slug);
+const dentist = d.keyFacts.treatedBy ? await getEntry('dentists', d.keyFacts.treatedBy.id) : undefined;
+
+/* Short texts, with fallbacks to the long fields for entries that don't have them yet. */
+const g = d.glance;
+const line = g?.line ?? d.summary;
+const forYou = g?.forYou.length ? g.forYou : d.signs.slice(0, 3);
+const callNow = g?.callNow.length ? g.callNow : d.callUsIf.slice(0, 3);
+const aftercareLine = g?.aftercare ?? d.aftercare[0];
+const icon = treatmentIcon(slug);
+const steps = d.steps.slice(0, 5).map((s, i) => ({ icon: s.icon ?? english.data.steps[i]?.icon ?? 'check', title: s.title }));
 
 const base = hi ? '/hi' : '';
 const path = `${base}/treatments/${slug}/`;
@@ -65,34 +86,52 @@ const copy = {
       { name: d.title, href: path },
     ],
     breadcrumb: undefined,
+    facts: 'Key facts',
+    from: `From ${inr(fee.from)}`,
+    book: 'Book appointment',
+    wa: 'WhatsApp us',
+    forMe: 'Is this for me?',
+    options: 'Your options',
+    steps: 'What happens',
+    aftercare: 'Aftercare',
+    aftercareLink: 'Full aftercare guide',
+    callUs: 'Call us if',
+    cost: 'Cost',
+    typicalFee: 'Typical fee:',
+    allFees: 'All fees',
+    // inside "More detail"
     whatItIs: 'What it is',
     signs: 'Signs you may need it',
-    options: 'Your options',
+    optionsDetail: 'Your options in detail',
     compares: 'How it compares',
     caption: `${d.title} compared with the alternatives`,
     colOption: 'Option',
     colWhat: 'What it involves',
     colSuitable: 'When it is suitable',
-    steps: 'What happens, step by step',
+    stepsDetail: 'Step by step',
     step: (n: number) => `Step ${n}: `,
     diagramNote: 'Diagrams are simplified and not to scale.',
     comfort: 'Comfort and anaesthesia',
-    aftercare: 'Aftercare and recovery',
-    aftercareLink: 'Read the full aftercare guide',
-    cost: 'Cost',
-    typicalFee: 'Typical fee:',
+    aftercareDetail: 'Aftercare and recovery',
+    costDetail: 'What the fee covers',
     includes: 'Includes:',
     costFactors: 'What affects the cost',
     pay: `You pay at the clinic by ${site.paymentModes.join(', ')}.`,
     emi: site.emiLender ? ` EMI available through ${site.emiLender} on eligible treatments; lender's terms apply.` : '',
-    allFees: 'See all fees',
-    risks: 'Risks, and when to call us',
-    callUs: 'Call us if you notice',
+    risks: 'Risks',
+    callDetail: 'When to call us',
     clinic: 'Clinic:',
     emergency: 'Emergency:',
+    keyFacts: 'Key facts',
+    treatedBy: 'Treated by',
+    visits: 'Visits',
+    time: 'Time per visit',
+    anaesthesia: 'Anaesthesia',
+    recovery: 'Recovery',
     faq: 'Questions patients ask',
     related: 'Related treatments',
   },
+  // HINDI REVIEW: labels below to be checked by a fluent speaker.
   hi: {
     title: `${d.title} · ${site.localityHi}, ${site.cityHi} · ${site.name}`,
     description: `${d.summary} सामान्य फ़ीस ${feeRange(fee, 'hi')}${fee.per ? ` ${fee.per}` : ''}; इलाज से पहले लिखित अनुमान।`,
@@ -102,39 +141,75 @@ const copy = {
       { name: d.title, href: path },
     ],
     breadcrumb: 'आप यहाँ हैं',
-    whatItIs: 'यह क्या है',
-    signs: 'किन हालात में इसकी ज़रूरत पड़ सकती है',
+    facts: 'मुख्य जानकारी',
+    from: `${inr(fee.from)} से`,
+    book: 'अपॉइंटमेंट बुक करें',
+    wa: 'व्हाट्सऐप करें',
+    forMe: 'क्या यह मेरे लिए है?',
     options: 'आपके विकल्प',
+    steps: 'इलाज में क्या होता है',
+    aftercare: 'इलाज के बाद',
+    aftercareLink: 'देखभाल की पूरी जानकारी (अंग्रेज़ी में)',
+    callUs: 'हमें कॉल करें, अगर',
+    cost: 'ख़र्च',
+    typicalFee: 'सामान्य फ़ीस:',
+    allFees: 'सभी फ़ीस',
+    whatItIs: 'यह क्या है',
+    signs: 'ज़रूरत के संकेत',
+    optionsDetail: 'विकल्प, विस्तार से',
     compares: 'दूसरे विकल्पों से तुलना',
     caption: `${d.title} और दूसरे विकल्पों की तुलना`,
     colOption: 'विकल्प',
     colWhat: 'इसमें क्या होता है',
     colSuitable: 'कब ठीक रहता है',
-    steps: 'इलाज कैसे होता है, एक-एक क़दम',
+    stepsDetail: 'एक-एक क़दम',
     step: (n: number) => `क़दम ${n}: `,
     diagramNote: 'चित्र आसान रूप में बनाए गए हैं, असली नाप के नहीं हैं।',
     comfort: 'आराम और सुन्न करने की दवा',
-    aftercare: 'इलाज के बाद देखभाल',
-    aftercareLink: 'इलाज के बाद देखभाल की पूरी जानकारी (अंग्रेज़ी में)',
-    cost: 'ख़र्च',
-    typicalFee: 'सामान्य फ़ीस:',
+    aftercareDetail: 'इलाज के बाद देखभाल',
+    costDetail: 'फ़ीस में क्या शामिल है',
     includes: 'इसमें शामिल:',
     costFactors: 'ख़र्च किन बातों पर निर्भर करता है',
     pay: `भुगतान क्लिनिक में: ${site.paymentModes.join(', ')}।`,
     emi: site.emiLender ? ` कुछ इलाजों पर ${site.emiLender} के ज़रिए EMI उपलब्ध; लेंडर की शर्तें लागू।` : '',
-    allFees: 'सभी फ़ीस देखें',
-    risks: 'जोखिम, और हमें कब फ़ोन करें',
-    callUs: 'इनमें से कुछ भी हो तो हमें फ़ोन करें',
+    risks: 'जोखिम',
+    callDetail: 'हमें कब फ़ोन करें',
     clinic: 'क्लिनिक:',
     emergency: 'इमरजेंसी:',
+    keyFacts: 'मुख्य जानकारी',
+    treatedBy: 'इलाज करने वाले',
+    visits: 'विज़िट',
+    time: 'हर विज़िट का समय',
+    anaesthesia: 'सुन्न करना',
+    recovery: 'ठीक होना',
     faq: 'मरीज़ों के आम सवाल',
     related: 'इससे जुड़े इलाज',
   },
 };
 const c = copy[lang];
 
-const list = 'mt-4 space-y-3';
-const h2 = 'scroll-mt-28';
+const chips = [
+  { icon: 'calendar' as const, text: g?.visits ?? d.keyFacts.visits },
+  { icon: 'syringe' as const, text: g?.numbing ?? d.keyFacts.anaesthesia },
+  { icon: 'clock' as const, text: g?.time ?? d.keyFacts.timePerVisit },
+  { icon: 'receipt' as const, text: c.from },
+];
+const keyFacts = [
+  dentist && { label: c.treatedBy, value: dentist.data.name },
+  { label: c.visits, value: d.keyFacts.visits },
+  { label: c.time, value: d.keyFacts.timePerVisit },
+  { label: c.anaesthesia, value: d.keyFacts.anaesthesia },
+  { label: c.recovery, value: d.keyFacts.recovery },
+].filter((f) => !!f);
+const relatedChips = related.map((r) => {
+  const id = slugOf(r.id) as TreatmentId;
+  return { icon: treatmentIcon(id), text: treatmentTileNames[lang][id] ?? r.data.title, href: localizePath(`/treatments/${id}/`, lang) };
+});
+
+const section = 'mt-12 scroll-mt-28';
+const bullet = 'flex max-w-measure gap-3';
+const h3 = 'mt-8 text-h3 md:text-h3';
+const ul = 'mt-3 list-disc space-y-2 pl-6 marker:text-brand';
 ---
 
 <BaseLayout title={c.title} description={c.description} whatsappMessage={waMessages[lang].treatment(d.shortName)}>
@@ -144,236 +219,288 @@ const h2 = 'scroll-mt-28';
   />
 
   <div class="border-b border-line bg-mist">
-    <Container class="py-8 md:py-12">
+    <Container class="py-6 md:py-10">
       <Breadcrumbs items={c.crumbs} label={c.breadcrumb} />
       <h1 class="mt-4 max-w-measure">{d.title}</h1>
-      <p class="mt-3 max-w-measure text-ink">{d.summary}</p>
+      <p class="mt-2 max-w-measure text-ink">{line}</p>
+      <FactChips class="mt-4" items={chips} label={c.facts} />
+      <div class="mt-6 hidden flex-wrap gap-3 md:flex">
+        <Button href={`${base}/book/?concern=${d.concern}`} variant="cta"><Icon name="calendar" size={20} />{c.book}</Button>
+        <Button href={waLink(waMessages[lang].treatment(d.shortName))} variant="outline">
+          <Icon name="message" size={20} class="text-whatsapp" />{c.wa}
+        </Button>
+      </div>
     </Container>
   </div>
 
-  <Container class="grid gap-10 py-10 md:py-14 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
-    <aside class="lg:order-2" aria-label={hi ? 'मुख्य जानकारी' : 'Key facts'}>
-      <div class="lg:sticky lg:top-24">
-        <KeyFacts treatment={treatment} fee={fee} lang={lang} />
-      </div>
-    </aside>
+  <Container class="pb-12 md:pb-16">
+    {
+      forYou.length > 0 && (
+        <section class="mt-10 scroll-mt-28" aria-labelledby="for-me">
+          <h2 id="for-me">{c.forMe}</h2>
+          <ul class="mt-4 space-y-3">
+            {forYou.map((s) => (
+              <li class={bullet}>
+                <Icon name="check" size={22} class="mt-0.5 text-brand" />
+                <span>{s}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
-    <article class="min-w-0 lg:order-1">
-      <section aria-labelledby="what-it-is">
-        <h2 id="what-it-is" class={h2}>{c.whatItIs}</h2>
-        <div class="prose mt-4"><Content /></div>
-      </section>
+    {
+      d.options.length > 0 && (
+        <section class={section} aria-labelledby="options">
+          <h2 id="options">{c.options}</h2>
+          <ul class="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {d.options.map((o) => (
+              <li>
+                <OptionCard icon={icon} name={o.name} fit={o.fit ?? o.text} visits={o.visits} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
-      {
-        d.signs.length > 0 && (
-          <section class="mt-12" aria-labelledby="signs">
-            <h2 id="signs" class={h2}>{c.signs}</h2>
-            <ul class={list}>
-              {d.signs.map((s) => (
-                <li class="flex max-w-measure gap-3">
-                  <Icon name="check" size={22} class="mt-0.5 text-brand" />
-                  <span>{s}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      }
+    {
+      steps.length > 0 && (
+        <section class={section} aria-labelledby="steps">
+          <h2 id="steps">{c.steps}</h2>
+          <StepStrip class="mt-6" steps={steps} labelledby="steps" />
+        </section>
+      )
+    }
 
-      {
-        (d.options.length > 0 || d.alternatives.length > 0) && (
-          <section class="mt-12" aria-labelledby="options">
-            <h2 id="options" class={h2}>{c.options}</h2>
-            {d.options.length > 0 && (
-              <ul class="mt-4 grid gap-4 md:grid-cols-2">
-                {d.options.map((o) => (
-                  <li class="rounded-lg border border-line bg-white p-4">
-                    <h3 class="text-h3 md:text-h3">{o.name}</h3>
-                    <p class="mt-2">{o.text}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {d.alternatives.length > 0 && (
-              <>
-                <h3 id="compare-options" class="mt-8">{c.compares}</h3>
-                <div class="mt-4 overflow-x-auto rounded-lg border border-line" tabindex="0" role="region" aria-labelledby="compare-options">
-                  <table class="w-full min-w-[34rem] border-collapse text-left">
-                    <caption class="sr-only">{c.caption}</caption>
-                    <thead class="bg-mist text-ink">
-                      <tr>
-                        <th scope="col" class="p-3 font-semibold">{c.colOption}</th>
-                        <th scope="col" class="p-3 font-semibold">{c.colWhat}</th>
-                        <th scope="col" class="p-3 font-semibold">{c.colSuitable}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {d.alternatives.map((a) => (
-                        <tr class="border-t border-line align-top">
-                          <th scope="row" class="p-3 font-semibold text-ink">{a.option}</th>
-                          <td class="p-3">{a.what}</td>
-                          <td class="p-3">{a.suitable}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-          </section>
-        )
-      }
+    {
+      aftercareLine && (
+        <section class={section} aria-labelledby="aftercare">
+          <h2 id="aftercare">{c.aftercare}</h2>
+          <p class="mt-3 max-w-measure">{aftercareLine}</p>
+          {aftercareGuide && (
+            <p class="mt-1">
+              <a href={`/aftercare/${aftercareGuide.id}/`} class="inline-flex min-h-12 items-center gap-2 font-semibold" hreflang={hi ? 'en' : undefined}>
+                {c.aftercareLink}
+                <Icon name="arrowRight" size={20} />
+              </a>
+            </p>
+          )}
+        </section>
+      )
+    }
 
-      {
-        d.steps.length > 0 && (
-          <section class="mt-12" aria-labelledby="steps">
-            <h2 id="steps" class={h2}>{c.steps}</h2>
-            <ol class="mt-6 space-y-6">
-              {d.steps.map((s, i) => (
-                <li class="grid gap-4 rounded-lg border border-line p-4 sm:grid-cols-[minmax(0,1fr)_9rem] sm:items-start">
-                  <div class="flex gap-4">
-                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand font-bold text-white" aria-hidden="true">
-                      {i + 1}
-                    </span>
-                    <div>
-                      <h3 class="text-h3 md:text-h3">
-                        <span class="sr-only">{c.step(i + 1)}</span>
-                        {s.title}
-                      </h3>
-                      <p class="mt-2">{s.text}</p>
-                    </div>
-                  </div>
-                  {s.diagram && <ProcedureDiagram name={s.diagram} lang={lang} class="mx-auto max-w-36 sm:max-w-none" />}
-                </li>
-              ))}
-            </ol>
-            {d.steps.some((s) => s.diagram) && <p class="mt-3 text-sm text-muted">{c.diagramNote}</p>}
-          </section>
-        )
-      }
+    {callNow.length > 0 && <CallNowBox class="mt-12 max-w-measure" items={callNow} title={c.callUs} lang={lang} number="clinic" />}
 
-      {
-        d.comfort.length > 0 && (
-          <section class="mt-12" aria-labelledby="comfort">
-            <h2 id="comfort" class={h2}>{c.comfort}</h2>
-            <ul class={list}>
-              {d.comfort.map((item) => (
-                <li class="flex max-w-measure gap-3">
-                  <Icon name="check" size={22} class="mt-0.5 text-brand" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      }
+    <section class={section} aria-labelledby="cost">
+      <h2 id="cost">{c.cost}</h2>
+      <p class="mt-3 max-w-measure text-ink">
+        {`${c.typicalFee} `}<strong class="font-semibold tabular-nums">{feeRange(fee, lang)}</strong>{`${fee.per ? ` ${fee.per}` : ''}${hi ? '।' : '.'}`}
+      </p>
+      <p class="mt-2 max-w-measure text-sm text-muted">{site.fees.estimateLine[lang]}</p>
+      <p class="mt-1">
+        <a href={`${base}/fees/`} class="inline-flex min-h-12 items-center gap-2 font-semibold">{c.allFees}<Icon name="arrowRight" size={20} /></a>
+      </p>
+    </section>
 
-      {
-        d.aftercare.length > 0 && (
-          <section class="mt-12" aria-labelledby="aftercare">
-            <h2 id="aftercare" class={h2}>{c.aftercare}</h2>
-            <ul class="prose mt-4">
-              {d.aftercare.map((a) => <li>{a}</li>)}
-            </ul>
-            {aftercareGuide && (
-              <p class="mt-4">
-                <a href={`/aftercare/${aftercareGuide.id}/`} class="font-semibold" hreflang={hi ? 'en' : undefined}>
-                  {c.aftercareLink}
-                </a>
-              </p>
-            )}
-          </section>
-        )
-      }
+    <div class="mt-12 max-w-measure space-y-3">
+      <MoreDetail lang={lang} heading="h2" id="more-detail" prose={false}>
+        <h3 class="text-h3 md:text-h3">{c.whatItIs}</h3>
+        <div class="prose mt-3"><Content /></div>
 
-      <section class="mt-12" aria-labelledby="cost">
-        <h2 id="cost" class={h2}>{c.cost}</h2>
-        <p class="mt-4 max-w-measure">
-          {c.typicalFee} <strong class="font-semibold tabular-nums text-ink">{feeRange(fee, lang)}</strong>{fee.per && ` ${fee.per}`}{hi ? '।' : '.'}
-          {fee.includes && <>{c.includes} {fee.includes}</>}
-        </p>
         {
-          d.costFactors.length > 0 && (
+          d.signs.length > 0 && (
             <>
-              <h3 class="mt-6">{c.costFactors}</h3>
-              <ul class="prose mt-3">
-                {d.costFactors.map((item) => <li>{item}</li>)}
+              <h3 class={h3}>{c.signs}</h3>
+              <ul class={ul}>
+                {d.signs.map((s) => (
+                  <li>{s}</li>
+                ))}
               </ul>
             </>
           )
         }
-        <Note class="mt-6 max-w-measure">
-          <p>
-            {site.fees.estimateLine[lang]} {c.pay}
-            {c.emi}
-          </p>
-          <p class="mt-1"><a href={`${base}/fees/`} class="inline-flex min-h-11 items-center font-semibold">{c.allFees}</a></p>
-        </Note>
-      </section>
 
-      {
-        (d.risks.length > 0 || d.callUsIf.length > 0) && (
-          <section class="mt-12" aria-labelledby="risks">
-            <h2 id="risks" class={h2}>{c.risks}</h2>
-            {d.risks.length > 0 && (
-              <ul class="prose mt-4">
-                {d.risks.map((r) => <li>{r}</li>)}
-              </ul>
-            )}
-            {d.callUsIf.length > 0 && (
-              <div class="mt-6 max-w-measure rounded-lg border border-line-strong p-4">
-                <h3>{c.callUs}</h3>
-                <ul class="prose mt-3">
-                  {d.callUsIf.map((item) => <li>{item}</li>)}
-                </ul>
-                <p class="mt-4 text-ink">
-                  {c.clinic} <a href={`tel:${site.phone.tel}`} class="font-semibold whitespace-nowrap">{site.phone.display}</a>
-                  <span class="mx-1">·</span>
-                  {c.emergency} <a href={`tel:${site.emergencyPhone.tel}`} class="font-semibold whitespace-nowrap text-emergency hover:text-emergency">{site.emergencyPhone.display}</a>
-                </p>
+        {
+          d.options.length > 0 && (
+            <>
+              <h3 class={h3}>{c.optionsDetail}</h3>
+              <dl class="mt-3 space-y-3">
+                {d.options.map((o) => (
+                  <div>
+                    <dt class="font-semibold text-ink">{o.name}</dt>
+                    <dd>{o.text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )
+        }
+
+        {
+          d.alternatives.length > 0 && (
+            <>
+              <h3 id="compare-options" class={h3}>{c.compares}</h3>
+              <div class="mt-3 overflow-x-auto rounded-lg border border-line" tabindex="0" role="region" aria-labelledby="compare-options">
+                <table class="w-full min-w-[34rem] border-collapse text-left">
+                  <caption class="sr-only">{c.caption}</caption>
+                  <thead class="bg-mist text-ink">
+                    <tr>
+                      <th scope="col" class="p-3 font-semibold">{c.colOption}</th>
+                      <th scope="col" class="p-3 font-semibold">{c.colWhat}</th>
+                      <th scope="col" class="p-3 font-semibold">{c.colSuitable}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.alternatives.map((a) => (
+                      <tr class="border-t border-line align-top">
+                        <th scope="row" class="p-3 font-semibold text-ink">{a.option}</th>
+                        <td class="p-3">{a.what}</td>
+                        <td class="p-3">{a.suitable}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            )}
-          </section>
-        )
-      }
+            </>
+          )
+        }
+
+        {
+          d.steps.length > 0 && (
+            <>
+              <h3 class={h3}>{c.stepsDetail}</h3>
+              <ol class="mt-3 space-y-4">
+                {d.steps.map((s, i) => (
+                  <li class="grid gap-4 rounded-lg border border-line p-4 sm:grid-cols-[minmax(0,1fr)_8rem] sm:items-start">
+                    <div>
+                      <p class="font-semibold text-ink">
+                        <span class="sr-only">{c.step(i + 1)}</span>
+                        <span aria-hidden="true">{`${i + 1}. `}</span>
+                        {s.title}
+                      </p>
+                      <p class="mt-1">{s.text}</p>
+                    </div>
+                    {s.diagram && <ProcedureDiagram name={s.diagram} lang={lang} class="mx-auto max-w-32 sm:max-w-none" />}
+                  </li>
+                ))}
+              </ol>
+              {d.steps.some((s) => s.diagram) && <p class="mt-2 text-sm text-muted">{c.diagramNote}</p>}
+            </>
+          )
+        }
+
+        {
+          d.comfort.length > 0 && (
+            <>
+              <h3 class={h3}>{c.comfort}</h3>
+              <ul class={ul}>
+                {d.comfort.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </>
+          )
+        }
+
+        {
+          d.aftercare.length > 0 && (
+            <>
+              <h3 class={h3}>{c.aftercareDetail}</h3>
+              <ul class={ul}>
+                {d.aftercare.map((a) => (
+                  <li>{a}</li>
+                ))}
+              </ul>
+            </>
+          )
+        }
+
+        <h3 class={h3}>{c.costDetail}</h3>
+        {fee.includes && <p class="mt-3">{`${c.includes} ${fee.includes}`}</p>}
+        {
+          d.costFactors.length > 0 && (
+            <>
+              <p class="mt-3 font-semibold text-ink">{c.costFactors}</p>
+              <ul class={ul}>
+                {d.costFactors.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </>
+          )
+        }
+        <p class="mt-3">{`${c.pay}${c.emi}`}</p>
+
+        {
+          d.risks.length > 0 && (
+            <>
+              <h3 class={h3}>{c.risks}</h3>
+              <ul class={ul}>
+                {d.risks.map((r) => (
+                  <li>{r}</li>
+                ))}
+              </ul>
+            </>
+          )
+        }
+
+        {
+          d.callUsIf.length > 0 && (
+            <>
+              <h3 class={h3}>{c.callDetail}</h3>
+              <ul class={ul}>
+                {d.callUsIf.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+              <p class="mt-3 text-ink">
+                {`${c.clinic} `}
+                <a href={`tel:${site.phone.tel}`} class="font-semibold whitespace-nowrap">{site.phone.display}</a>
+                <span class="mx-1">·</span>
+                {`${c.emergency} `}
+                <a href={`tel:${site.emergencyPhone.tel}`} class="font-semibold whitespace-nowrap text-emergency hover:text-emergency">
+                  {site.emergencyPhone.display}
+                </a>
+              </p>
+            </>
+          )
+        }
+
+        <h3 class={h3}>{c.keyFacts}</h3>
+        <dl class="mt-3 grid gap-x-4 gap-y-2 sm:grid-cols-[auto_1fr]">
+          {
+            keyFacts.map((f) => (
+              <>
+                <dt class="font-semibold text-ink">{f.label}</dt>
+                <dd>{f.value}</dd>
+              </>
+            ))
+          }
+        </dl>
+      </MoreDetail>
 
       {
         d.faqs.length > 0 && (
-          <section class="mt-12" aria-labelledby="faq">
-            <h2 id="faq" class={h2}>{c.faq}</h2>
-            <Faq items={d.faqs} class="mt-4" />
-          </section>
+          <MoreDetail summary={c.faq} lang={lang} heading="h2" id="faq" prose={false}>
+            <Faq items={d.faqs} />
+          </MoreDetail>
         )
       }
+    </div>
 
-      <ReviewStamp reviewedBy={d.reviewedBy} lastReviewed={d.lastReviewed} lang={lang} signedOff={d.signedOff} />
+    <ReviewStamp reviewedBy={d.reviewedBy} lastReviewed={d.lastReviewed} lang={lang} signedOff={d.signedOff} />
 
-      {
-        related.length > 0 && (
-          <section class="mt-12" aria-labelledby="related">
-            <h2 id="related" class={h2}>{c.related}</h2>
-            <ul class="mt-4 grid gap-3 sm:grid-cols-2">
-              {related.map((r) => (
-                <li>
-                  <a
-                    href={`${base}/treatments/${slugOf(r.id)}/`}
-                    class="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-line-strong px-4 py-3 font-semibold text-ink no-underline hover:border-brand hover:text-brand"
-                  >
-                    {r.data.title}
-                    <Icon name="chevronRight" size={20} class="text-brand" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      }
-    </article>
+    {
+      relatedChips.length > 0 && (
+        <section class={section} aria-labelledby="related">
+          <h2 id="related" class="text-h3 md:text-h3">{c.related}</h2>
+          <FactChips class="mt-3" items={relatedChips} />
+        </section>
+      )
+    }
   </Container>
 
-  <CtaBand
-    lang={lang}
-    whatsappMessage={waMessages[lang].treatment(d.shortName)}
-    bookHref={`${base}/book/?concern=${d.concern}`}
-  />
+  <CtaBand lang={lang} whatsappMessage={waMessages[lang].treatment(d.shortName)} bookHref={`${base}/book/?concern=${d.concern}`} />
 </BaseLayout>

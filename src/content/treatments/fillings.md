@@ -8,6 +8,20 @@ summary: "Removing decay or a broken part of a tooth and rebuilding it with a to
 concern: tooth-pain
 order: 2
 problems: [tooth-pain, broken-tooth]
+glance:
+  line: "Decay is removed and the tooth rebuilt in a tooth-coloured material."
+  forYou:
+    - "A brief twinge with sweet, cold or hot food"
+    - "A hole, dark spot or chipped corner"
+    - "An old filling that is cracked or lost"
+  visits: "1 visit"
+  numbing: "Numbing if needed"
+  time: "30–60 min per tooth"
+  aftercare: "If the tooth was numbed, wait 2–3 hours before eating."
+  callNow:
+    - "Pain that lingers or wakes you at night"
+    - "Your bite still feels high the next day"
+    - "The filling breaks or falls out"
 keyFacts:
   treatedBy: dr-lead-dentist
   visits: "1 visit"
@@ -28,10 +42,16 @@ signs:
   - "Sometimes no symptoms: early decay is often found at a check-up or on an X-ray"
 options:
   - name: "Composite filling"
+    fit: "Most front and back teeth"
+    visits: "1 visit"
     text: "A tooth-coloured resin placed in layers and hardened with a blue curing light. Used for most front and back teeth. It is shaped to match your bite and polished."
   - name: "Glass ionomer filling (GIC)"
+    fit: "Near the gum line, and milk teeth"
+    visits: "1 visit"
     text: "A tooth-coloured material that releases fluoride. Often used near the gum line, for milk teeth, or as a base under another filling. It wears faster than composite on chewing surfaces."
   - name: "Replacing an old filling"
+    fit: "Old filling cracked, worn or with new decay"
+    visits: "1 visit"
     text: "An old filling that has cracked, worn down or has new decay under it is removed and replaced. A sound old filling does not need to be replaced."
 alternatives:
   - option: "Filling"
@@ -45,16 +65,21 @@ alternatives:
     suitable: "When so much of the tooth is missing or cracked that a filling would not hold."
 steps:
   - title: "Examination and X-ray"
+    icon: checkup
     text: "The dentist checks the tooth and may take a digital X-ray (RVG) to see how deep the decay goes. You get a written estimate before treatment starts."
     diagram: decay
   - title: "Numbing the tooth"
+    icon: syringe
     text: "If the decay is deep or the tooth is sensitive, local anaesthetic is given near the tooth. We check with you that it is numb before starting."
   - title: "Removing the decay"
+    icon: tooth
     text: "The soft, decayed part is removed with a dental drill and hand instruments. Only the damaged part is taken away, so as much healthy tooth as possible is kept."
   - title: "Filling and shaping"
+    icon: filling
     text: "The tooth is kept dry with cotton rolls or a thin rubber sheet (rubber dam). The filling material is placed in layers, each hardened with a blue curing light, then shaped to the tooth."
     diagram: filling
   - title: "Checking your bite"
+    icon: check
     text: "You bite on thin coloured paper so the dentist can see any high spots. These are smoothed, and the filling is polished."
 comfort:
   - "Deeper fillings are done with the tooth numbed by local anaesthesia. You may feel vibration and pressure while the decay is removed."

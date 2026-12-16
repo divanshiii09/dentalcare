@@ -1,20 +1,26 @@
 ---
 /**
- * Patient Safety (report §4): numbered sterilisation sequence with named equipment, single-use
- * items, water lines and surfaces, biomedical waste, real photos (placeholders). Factual only —
- * no "zero bacteria" or "100% sterile" claims. Facts live in src/data/safety.ts (CLIENT values).
+ * Patient Safety (report §4): sterilisation sequence with named equipment, single-use items, water
+ * lines and surfaces, biomedical waste, real photos (placeholders). Factual only — no "zero
+ * bacteria" or "100% sterile" claims. Facts live in src/data/safety.ts (CLIENT values).
+ * "Scan first" (2026-12-16): the sequence as icon steps, single-use items as chips, the full
+ * text (steps, surfaces, water lines, waste, staff) folded.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Container from '../components/ui/Container.astro';
 import CtaBand from '../components/ui/CtaBand.astro';
+import FactChips from '../components/ui/FactChips.astro';
 import Icon from '../components/ui/Icon.astro';
-import Note from '../components/ui/Note.astro';
+import MoreDetail from '../components/ui/MoreDetail.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import PhotoPlaceholder from '../components/ui/PhotoPlaceholder.astro';
+import StepStrip from '../components/ui/StepStrip.astro';
 import { site } from '../config/site';
-import { equipment, singleUse, sterilisationSteps, surfaces, waste } from '../data/safety';
+import { equipment, singleUse, sterilisationSteps, sterilisationStrip, surfaces, waste } from '../data/safety';
 
-const photos = ['Sterilisation room', `${equipment.autoclave.replace(/ \(.*\)$/, '')} and its cycle log`, 'Sealed instrument pouches in the storage cabinet'];
+const photos = ['Sterilisation room', `${equipment.autoclave.replace(/ \(.*\)$/, '')} and its cycle log`, 'Sealed instrument pouches'];
+const ask = ['To open the sealed pouch in front of you', "To see the autoclave's cycle log", 'Which X-ray machine is used'];
+const ul = 'mt-3 list-disc space-y-2 pl-6 marker:text-brand';
 ---
 
 <BaseLayout
@@ -23,7 +29,7 @@ const photos = ['Sterilisation room', `${equipment.autoclave.replace(/ \(.*\)$/,
 >
   <PageHeader
     title="Patient safety"
-    intro="What happens to every instrument between one patient and the next, and the items we never reuse."
+    intro="How every instrument is cleaned between patients."
     crumbs={[
       { name: 'Home', href: '/' },
       { name: 'Patient safety', href: '/patient-safety/' },
@@ -32,90 +38,58 @@ const photos = ['Sterilisation room', `${equipment.autoclave.replace(/ \(.*\)$/,
 
   <Container class="py-10 md:py-14">
     <section aria-labelledby="steps-title">
-      <h2 id="steps-title">Instrument sterilisation, step by step</h2>
-      <ol class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      <h2 id="steps-title">Sterilisation, step by step</h2>
+      <StepStrip class="mt-6" steps={sterilisationStrip.en} labelledby="steps-title" />
+      <ul class="mt-10 grid grid-cols-3 gap-3 md:gap-4">
         {
-          sterilisationSteps.en.map((s, i) => (
-            <li class="rounded-lg border border-line p-5">
-              <span class="flex size-9 items-center justify-center rounded-full bg-brand font-bold text-white" aria-hidden="true">
-                {i + 1}
-              </span>
-              <h3 class="mt-3 text-h3 md:text-h3">
-                <span class="sr-only">Step {i + 1}: </span>
-                {s.title}
-              </h3>
-              <p class="mt-2">{s.text}</p>
+          photos.map((p) => (
+            <li>
+              <PhotoPlaceholder caption={p} label="" />
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="mt-12" aria-labelledby="single-title">
+      <h2 id="single-title">Used once, then thrown away</h2>
+      <FactChips class="mt-4" items={singleUse.map((s) => ({ icon: 'check' as const, text: s }))} />
+    </section>
+
+    <section class="mt-12" aria-labelledby="ask-title">
+      <h2 id="ask-title">You can ask us</h2>
+      <ul class="mt-4 space-y-3">
+        {
+          ask.map((a) => (
+            <li class="flex gap-3">
+              <Icon name="check" size={22} class="mt-0.5 text-brand" />
+              <span>{a}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <MoreDetail class="mt-12 max-w-measure" heading="h2" prose={false}>
+      <h3 class="text-h3 md:text-h3">Each step in full</h3>
+      <ol class="mt-3 list-decimal space-y-2 pl-6 marker:font-semibold marker:text-brand">
+        {
+          sterilisationSteps.en.map((s) => (
+            <li>
+              <span class="font-semibold text-ink">{s.title}.</span> {s.text}
             </li>
           ))
         }
       </ol>
-      <ul class="mt-8 grid gap-4 md:grid-cols-3">
-        {
-          photos.map((p) => (
-            <li>
-              <PhotoPlaceholder caption={p} />
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-
-    <div class="mt-14 grid gap-10 lg:grid-cols-3">
-      <section aria-labelledby="single-title">
-        <h2 id="single-title" class="text-h3 md:text-h3-lg">Used once, then thrown away</h2>
-        <ul class="mt-4 space-y-3">
-          {
-            singleUse.map((s) => (
-              <li class="flex gap-3">
-                <Icon name="check" size={22} class="mt-0.5 text-brand" />
-                <span>{s}</span>
-              </li>
-            ))
-          }
-        </ul>
-      </section>
-      <section aria-labelledby="surfaces-title">
-        <h2 id="surfaces-title" class="text-h3 md:text-h3-lg">Surfaces and water lines</h2>
-        <ul class="mt-4 space-y-3">
-          {
-            surfaces.map((s) => (
-              <li class="flex gap-3">
-                <Icon name="check" size={22} class="mt-0.5 text-brand" />
-                <span>{s}</span>
-              </li>
-            ))
-          }
-        </ul>
-      </section>
-      <section aria-labelledby="waste-title">
-        <h2 id="waste-title" class="text-h3 md:text-h3-lg">Biomedical waste</h2>
-        <ul class="mt-4 space-y-3">
-          {
-            waste.map((s) => (
-              <li class="flex gap-3">
-                <Icon name="check" size={22} class="mt-0.5 text-brand" />
-                <span>{s}</span>
-              </li>
-            ))
-          }
-        </ul>
-      </section>
-    </div>
-
-    <section class="mt-14" aria-labelledby="ask-title">
-      <h2 id="ask-title">You can ask us</h2>
-      <ul class="prose mt-4">
-        <li>to open the sealed instrument pouch in front of you;</li>
-        <li>to see the sterilisation room and the autoclave's cycle log;</li>
-        <li>which X-ray machine is used and how often it is checked.</li>
-      </ul>
-      <Note class="mt-6 max-w-measure">
-        <p>
-          The staff who handle instruments are vaccinated against hepatitis B and wear gloves, masks and eye protection. [CLIENT to
-          confirm.]
-        </p>
-      </Note>
-    </section>
+      <h3 class="mt-8 text-h3 md:text-h3">Surfaces and water lines</h3>
+      <ul class={ul}>{surfaces.map((s) => <li>{s}</li>)}</ul>
+      <h3 class="mt-8 text-h3 md:text-h3">Biomedical waste</h3>
+      <ul class={ul}>{waste.map((s) => <li>{s}</li>)}</ul>
+      <h3 class="mt-8 text-h3 md:text-h3">Staff</h3>
+      <p class="mt-3">
+        The staff who handle instruments are vaccinated against hepatitis B and wear gloves, masks and eye protection. [CLIENT to confirm.]
+      </p>
+    </MoreDetail>
   </Container>
 
   <CtaBand />

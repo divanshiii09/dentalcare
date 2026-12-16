@@ -1,12 +1,15 @@
 ---
 /**
- * Fees & Payment (report §4), shared by /fees/ and /hi/fees/. Consultation first, then every
+ * Fees & Payment (report §4), shared by /fees/ and /hi/fees/. "Scan first" (2026-12-16): short intro,
+ * the table, payment modes as chips, insurance folded. Consultation first, then every
  * treatment: typical fee, what's included, visits. Amounts come only from site.ts and the
  * treatment frontmatter (single source of truth). Standing written-estimate line (DCI 5.7.1).
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Container from '../ui/Container.astro';
 import CtaBand from '../ui/CtaBand.astro';
+import FactChips from '../ui/FactChips.astro';
+import MoreDetail from '../ui/MoreDetail.astro';
 import Icon from '../ui/Icon.astro';
 import Note from '../ui/Note.astro';
 import PageHeader from '../ui/PageHeader.astro';
@@ -31,7 +34,7 @@ const c = hi
       title: `फ़ीस और भुगतान · ${site.name}`,
       description: `${site.name} में कंसल्टेशन और हर इलाज की सामान्य फ़ीस, उसमें क्या शामिल है और कितनी विज़िट। इलाज से पहले लिखित अनुमान।`,
       h1: 'फ़ीस और भुगतान',
-      intro: 'हर इलाज की सामान्य फ़ीस, उसमें क्या शामिल है और कितनी विज़िट लगती हैं।',
+      intro: 'सामान्य फ़ीस, उसमें क्या शामिल है, और विज़िट।',
       crumbs: [{ name: 'होम', href: '/hi/' }, { name: 'फ़ीस और भुगतान', href: '/hi/fees/' }],
       updated: 'फ़ीस आख़िरी बार अपडेट',
       th: ['इलाज', 'सामान्य फ़ीस', 'क्या शामिल है', 'विज़िट'],
@@ -43,7 +46,7 @@ const c = hi
       included: 'शामिल:',
       visits: 'विज़िट:',
       payH: 'भुगतान',
-      payText: 'हर विज़िट के बाद क्लिनिक में भुगतान करें। बुकिंग के लिए कोई एडवांस नहीं।',
+      payText: 'हर विज़िट के बाद भुगतान। बुकिंग के लिए एडवांस नहीं।',
       emi: site.emiLender ? `कुछ इलाजों पर ${site.emiLender} के ज़रिए EMI उपलब्ध; लेंडर की शर्तें लागू और योग्यता लेंडर तय करता है।` : '',
       insH: 'इंश्योरेंस',
       ins: 'ज़्यादातर हेल्थ इंश्योरेंस पॉलिसी सामान्य दांतों का इलाज कवर नहीं करतीं, सिवाय दुर्घटना या अस्पताल में भर्ती के। जहाँ पॉलिसी अनुमति दे, क्लेम के लिए हम आइटम-वार बिल और रिपोर्ट देते हैं। [क्लाइंट: TPA, CGHS या ECHS पैनल हों तो लिखें।]',
@@ -54,7 +57,7 @@ const c = hi
       title: `Fees & payment · ${site.name}, ${site.locality}`,
       description: `Consultation fee and typical fees for every treatment at ${site.name}, with what is included and the number of visits. Written estimate before treatment.`,
       h1: 'Fees & payment',
-      intro: 'Typical fees for every treatment, what each fee includes, and how many visits it usually takes.',
+      intro: "Typical fees, what's included, and visits.",
       crumbs: [{ name: 'Home', href: '/' }, { name: 'Fees & payment', href: '/fees/' }],
       updated: 'Fees last updated',
       th: ['Treatment', 'Typical fee', "What's included", 'Visits'],
@@ -66,7 +69,7 @@ const c = hi
       included: 'Included:',
       visits: 'Visits:',
       payH: 'Paying',
-      payText: 'Pay at the clinic after each visit. There is no advance payment to book.',
+      payText: 'Pay after each visit. No advance to book.',
       emi: site.emiLender ? `EMI available through ${site.emiLender} on eligible treatments; lender's terms apply and the lender decides eligibility.` : '',
       insH: 'Insurance',
       ins: 'Most health-insurance policies do not cover routine dental treatment, except after an accident or as part of a hospital stay. We give you itemised bills and reports to claim where your policy allows. [CLIENT: list any TPA, CGHS or ECHS empanelment.]',
@@ -162,26 +165,21 @@ const rows = [
       )
     }
 
-    <div class="mt-12 grid gap-6 md:grid-cols-2">
-      <section class="rounded-lg border border-line p-5" aria-labelledby="pay-title">
-        <h2 id="pay-title" class="flex items-center gap-2 text-h3 md:text-h3"><Icon name="creditCard" size={24} class="text-brand" />{c.payH}</h2>
-        <p class="mt-3">{c.payText}</p>
-        <ul class="mt-3 flex flex-wrap gap-2">
-          {site.paymentModes.map((m) => <li class="rounded-lg border border-line bg-mist px-3 py-1 text-sm text-ink">{m}</li>)}
-        </ul>
-        {c.emi && <p class="mt-3">{c.emi}</p>}
-        {site.cancellationPolicy && <p class="mt-3">{site.cancellationPolicy[lang]}</p>}
-      </section>
-      <section class="rounded-lg border border-line p-5" aria-labelledby="ins-title">
-        <h2 id="ins-title" class="flex items-center gap-2 text-h3 md:text-h3"><Icon name="fileText" size={24} class="text-brand" />{c.insH}</h2>
-        <p class="mt-3">{c.ins}</p>
-        <p class="mt-4">
-          <a href={waLink(waMessages[lang].fees())} class="inline-flex min-h-12 items-center gap-2 font-semibold">
-            <Icon name="message" size={20} class="text-whatsapp" />{c.ask}
-          </a>
-        </p>
-      </section>
-    </div>
+    <section class="mt-12 max-w-measure" aria-labelledby="pay-title">
+      <h2 id="pay-title">{c.payH}</h2>
+      <p class="mt-3">{c.payText}</p>
+      <FactChips class="mt-3" items={site.paymentModes.map((m) => ({ icon: 'creditCard' as const, text: m }))} />
+      {c.emi && <p class="mt-3 text-sm text-muted">{c.emi}</p>}
+      {site.cancellationPolicy && <p class="mt-3">{site.cancellationPolicy[lang]}</p>}
+      <p class="mt-3">
+        <a href={waLink(waMessages[lang].fees())} class="inline-flex min-h-12 items-center gap-2 font-semibold">
+          <Icon name="message" size={20} class="text-whatsapp" />{c.ask}
+        </a>
+      </p>
+      <MoreDetail class="mt-4" summary={c.insH} lang={lang} heading="h2" prose={false}>
+        <p>{c.ins}</p>
+      </MoreDetail>
+    </section>
   </Container>
 
   <CtaBand lang={lang} whatsappMessage={waMessages[lang].fees()} />

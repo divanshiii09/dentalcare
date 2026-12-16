@@ -61,3 +61,43 @@ export function problemHref(key: ProblemKey): string {
 
 /** The problems hub ("All concerns"). */
 export const problemsHub = '/problems/';
+
+/**
+ * "Scan first" (2026-12-16): one line icon per problem, for icon tiles (homepage router;
+ * V2 may reuse them). `urgent` uses the alert icon and the red tile tone.
+ */
+export const problemIcons = {
+  'tooth-pain': 'toothPain',
+  'broken-tooth': 'toothBroken',
+  'missing-teeth': 'toothMissing',
+  gums: 'gums',
+  alignment: 'braces',
+  child: 'toothChild',
+  'check-up': 'checkup',
+  urgent: 'alert',
+} as const satisfies Record<ProblemKey, string>;
+
+/** Tile labels: 1–2 words, for icon tiles. The longer `problemLabels` stay for menus and headings. */
+export const problemTileLabels: Record<Lang, Record<ProblemKey, string>> = {
+  en: {
+    'tooth-pain': 'Tooth pain',
+    'broken-tooth': 'Broken tooth',
+    'missing-teeth': 'Missing teeth',
+    gums: 'Gums',
+    alignment: 'Crooked teeth',
+    child: 'My child',
+    'check-up': 'Check-up',
+    urgent: 'Urgent',
+  },
+  // HINDI REVIEW
+  hi: {
+    'tooth-pain': 'दांत दर्द',
+    'broken-tooth': 'टूटा दांत',
+    'missing-teeth': 'दांत नहीं हैं',
+    gums: 'मसूड़े',
+    alignment: 'टेढ़े दांत',
+    child: 'मेरा बच्चा',
+    'check-up': 'जाँच',
+    urgent: 'तुरंत मदद',
+  },
+};

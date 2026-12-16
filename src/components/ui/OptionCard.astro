@@ -1,7 +1,7 @@
 ---
 /**
  * Option card ("scan first" kit): one treatment option instead of comparison prose.
- * Icon · name · when it fits (one line, ≤ 10 words) · visits chip (+ optional cost chip).
+ * Icon · name · when it fits (one line, ≤ 10 words) · visits chip (optional) + cost chip (optional).
  * With `href`, the name is a link that covers the whole card (one large target).
  * Lay several out in a list, e.g. <ul class="grid gap-3 md:grid-cols-3"><li><OptionCard …/></li>…</ul>.
  */
@@ -14,8 +14,8 @@ interface Props {
   name: string;
   /** When this option fits, in one short line. */
   fit: string;
-  /** Visits chip text, e.g. "1 visit" or "2–3 visits". */
-  visits: string;
+  /** Visits chip text, e.g. "1 visit" or "2–3 visits". Optional since 2026-12-16 (additive): left out, no chip. */
+  visits?: string;
   /** Optional cost chip, e.g. "From ₹3,000". */
   cost?: string;
   href?: string;
@@ -51,6 +51,6 @@ const { icon, name, fit, visits, cost, href, hreflang, headingTag: Tag = 'h3', c
       }
     </Tag>
     <p class="mt-1 text-sm text-copy">{fit}</p>
-    <FactChips size="sm" class="mt-3" items={[{ icon: 'calendar', text: visits }, cost && { icon: 'receipt', text: cost }]} />
+    <FactChips size="sm" class="mt-3" items={[visits && { icon: 'calendar', text: visits }, cost && { icon: 'receipt', text: cost }]} />
   </div>
 </div>

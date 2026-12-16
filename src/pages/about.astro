@@ -2,11 +2,13 @@
 /**
  * About the clinic: approach, registrations, equipment, memberships, how we communicate.
  * Facts only — no awards, no achievement lists, no patient numbers we cannot verify.
+ * "Scan first" (2026-12-16): principles as icon lines, the longer text folded.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Container from '../components/ui/Container.astro';
 import CtaBand from '../components/ui/CtaBand.astro';
 import Icon from '../components/ui/Icon.astro';
+import MoreDetail from '../components/ui/MoreDetail.astro';
 import JsonLd from '../components/ui/JsonLd.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import PhotoPlaceholder from '../components/ui/PhotoPlaceholder.astro';
@@ -32,11 +34,11 @@ const equipmentList = [
   '[Intraoral scanner / CBCT / dental microscope — CLIENT: list only what the clinic has]',
 ];
 const principles = [
-  { title: 'Registration you can check', text: 'Every dentist\'s State Dental Council registration number is on their profile and on each page they review.' },
-  { title: 'Fees before treatment', text: 'Typical fees are published, and you get a written estimate before any treatment starts.' },
-  { title: 'Every step explained', text: 'The dentist explains what they found, the options (including doing nothing) and the risks, in plain language.' },
-  { title: 'The same safety steps after every patient', text: 'Instruments are cleaned, pouched and autoclaved after each use; single-use items are used once.' },
-];
+  { icon: 'shield', title: 'Registration you can check', text: 'Every dentist\'s State Dental Council registration number is on their profile and on each page they review.' },
+  { icon: 'receipt', title: 'Fees before treatment', text: 'Typical fees are published, and you get a written estimate before any treatment starts.' },
+  { icon: 'message', title: 'Every step explained', text: 'The dentist explains what they found, the options (including doing nothing) and the risks, in plain language.' },
+  { icon: 'lock', title: 'Sterilised after every patient', text: 'Instruments are cleaned, pouched and autoclaved after each use; single-use items are used once.' },
+] as const;
 ---
 
 <BaseLayout
@@ -46,7 +48,7 @@ const principles = [
   <JsonLd slot="head" data={clinicSchema(dentists.map((d) => d.id))} />
   <PageHeader
     title={`About ${site.name}`}
-    intro={`A neighbourhood ${site.kind.toLowerCase()} in ${site.locality} that shows its working: registered dentists, published fees, and every step explained.`}
+    intro="Registered dentists, published fees, every step explained."
     crumbs={[
       { name: 'Home', href: '/' },
       { name: 'About', href: '/about/' },
@@ -57,19 +59,30 @@ const principles = [
     <div class="grid gap-10 lg:grid-cols-[1.3fr_1fr]">
       <section aria-labelledby="approach-title">
         <h2 id="approach-title">How we work</h2>
-        <ul class="mt-6 space-y-5">
+        <ul class="mt-6 space-y-3">
           {
             principles.map((p) => (
-              <li class="flex gap-4">
-                <Icon name="check" size={24} class="mt-1 text-brand" />
-                <div class="max-w-measure">
-                  <h3 class="text-h3 md:text-h3">{p.title}</h3>
-                  <p class="mt-1">{p.text}</p>
-                </div>
+              <li class="flex items-center gap-3">
+                <span class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand" aria-hidden="true">
+                  <Icon name={p.icon} size={26} />
+                </span>
+                <span class="font-semibold text-ink">{p.title}</span>
               </li>
             ))
           }
         </ul>
+        <MoreDetail class="mt-6 max-w-measure" heading="h3" prose={false}>
+          <dl class="space-y-3">
+            {
+              principles.map((p) => (
+                <div>
+                  <dt class="font-semibold text-ink">{p.title}</dt>
+                  <dd>{p.text}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </MoreDetail>
       </section>
       <PhotoPlaceholder caption="The clinic team in uniform (with written consent)" ratio="4 / 3" />
     </div>
@@ -91,24 +104,23 @@ const principles = [
       </section>
       <section aria-labelledby="equipment-title">
         <h2 id="equipment-title">Equipment</h2>
-        <ul class="prose mt-4">
+        <ul class="mt-4 list-disc space-y-2 pl-6 marker:text-brand">
           {equipmentList.map((e) => <li>{e}</li>)}
         </ul>
         <p class="mt-4"><a href="/patient-safety/" class="inline-flex min-h-11 items-center font-semibold">How instruments are sterilised</a></p>
       </section>
     </div>
 
-    <section class="mt-14" aria-labelledby="communicate-title">
-      <h2 id="communicate-title">What you will not find on this website</h2>
-      <p class="mt-3 max-w-measure">
+    <MoreDetail class="mt-14 max-w-measure" summary="What you won't find here" heading="h2" prose={false}>
+      <p>
         The Dental Council of India's code of ethics, and newer national guidance, ask dentists not to advertise. So we do not publish
         patient testimonials, before-and-after photos, special prices or claims that we are better than anyone else. You can read
         what patients say on Google, and ask us anything.
       </p>
-      <p class="mt-3 max-w-measure">
-        <a href="/editorial-policy/" class="inline-flex min-h-11 items-center font-semibold">How we write and review the information on this site</a>
+      <p class="mt-3">
+        <a href="/editorial-policy/" class="inline-flex min-h-11 items-center font-semibold">Editorial policy</a>
       </p>
-    </section>
+    </MoreDetail>
   </Container>
 
   <CtaBand />

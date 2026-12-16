@@ -8,6 +8,20 @@ summary: "A small titanium post placed in the jawbone to replace the root of a m
 concern: missing-teeth
 order: 5
 problems: [missing-teeth]
+glance:
+  line: "A titanium post in the jaw holds a new tooth in a gap."
+  forYou:
+    - "One or more missing teeth"
+    - "A tooth that is due to be removed"
+    - "A loose denture you want held firmly"
+  visits: "4–6 visits"
+  numbing: "Numbing injection"
+  time: "3–6 months in all"
+  aftercare: "Soft food on the other side for a week. A cold pack limits swelling."
+  callNow:
+    - "Bleeding that won't slow after 30 minutes' pressure"
+    - "Swelling growing after day 3, or a fever"
+    - "Lip or chin still numb the next day"
 keyFacts:
   treatedBy: dr-lead-dentist
   visits: "4–6 visits over 3–6 months"
@@ -27,12 +41,18 @@ signs:
   - "A loose denture that you would like held more firmly"
 options:
   - name: "Single implant"
+    fit: "One missing tooth; the teeth beside it untouched"
+    visits: "4–6 visits"
     text: "One post and one crown to replace one missing tooth. The teeth on either side are not touched."
   - name: "Implant-supported bridge"
+    fit: "A row of missing teeth"
+    visits: "4–6 visits"
     text: "Two or more implants holding a bridge of several teeth, to replace a row of missing teeth without one implant for every tooth."
   - name: "Implant-supported denture"
+    fit: "Holds a denture firmly in place"
     text: "Two to four implants that a denture clips onto or is fixed to, so it stays in place while you eat and talk. Estimated separately."
   - name: "Immediate implant"
+    fit: "Same day as the extraction, if the bone is healthy"
     text: "The post is placed on the same day the tooth is removed. Only possible when the bone is healthy and there is no active infection; the dentist decides after the X-ray or CBCT scan."
 alternatives:
   - option: "Dental implant"
@@ -46,16 +66,21 @@ alternatives:
     suitable: "When several teeth are missing, surgery is not advisable, or a lower cost matters most. It comes out for cleaning and can move a little when you chew."
 steps:
   - title: "Examination and scans"
+    icon: scan
     text: "The dentist checks your gums, nearby teeth and general health, and takes a digital X-ray (RVG). A CBCT scan (a 3D X-ray) may be needed to measure the height and width of the bone and find the nerves and sinus. If there is not enough bone, a bone graft may be needed, which adds a few months. You get a written estimate before treatment starts."
-  - title: "Removing the tooth, if needed"
+  - title: "Extraction, if needed"
+    icon: extraction
     text: "If a damaged tooth is still in place, it is removed before the implant. The socket usually heals for 2–3 months before the post goes in, unless the dentist plans an immediate implant."
     diagram: extraction
   - title: "Placing the implant post"
+    icon: implant
     text: "The area is numbed with local anaesthesia. The dentist opens the gum, prepares a small space in the bone and places the titanium post (implant). The gum is closed with a few stitches."
     diagram: implant-post
   - title: "Healing"
+    icon: clock
     text: "Over about 3–6 months, the bone grows around the post and holds it firmly (osseointegration). You may wear a temporary tooth during this time. Stitches are removed after 7–10 days."
   - title: "Fitting the crown"
+    icon: crown
     text: "Once the post is firm, a small connector (abutment) is attached and an impression or intraoral scan is taken. The crown is made in a dental lab and fixed at a later visit."
     diagram: implant
 comfort:

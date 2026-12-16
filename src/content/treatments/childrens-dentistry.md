@@ -8,6 +8,20 @@ summary: "Check-ups, prevention and treatment for babies, children and teenagers
 concern: child
 order: 10
 problems: [child]
+glance:
+  line: "Check-ups, prevention and treatment from the first tooth onwards."
+  forYou:
+    - "The first tooth is through, or your child is 1"
+    - "White, brown or black spots on the teeth"
+    - "Tooth pain, or chewing on one side only"
+  visits: "1–3 short visits"
+  numbing: "Numbing only for some fillings"
+  time: "20–45 min"
+  aftercare: "After numbing, stop your child biting the numb lip for 2–3 hours."
+  callNow:
+    - "Toothache that stops sleep or eating"
+    - "Swelling of the gum or face, or a fever"
+    - "A tooth knocked out or broken in a fall"
 keyFacts:
   treatedBy: dr-lead-dentist
   visits: "1 visit for a check-up; treatment may need 1–3 short visits"
@@ -28,25 +42,38 @@ signs:
   - "A tooth chipped, loosened or knocked out in a fall: call us straight away"
 options:
   - name: "Check-up"
+    fit: "Teeth, gums and bite; babies sit on your lap"
+    visits: "1 visit"
     text: "A look at your child's teeth, gums and bite. Babies and toddlers can be checked while sitting on your lap. We show you how to brush your child's teeth and talk about food, drinks and bottle feeding."
   - name: "Fluoride varnish"
+    fit: "Strengthens the enamel; no injection"
+    visits: "1 visit"
     text: "A thin coat of fluoride painted onto the teeth to help strengthen the enamel against decay. It takes a few minutes and needs no injection. For children more likely to get decay, it is usually repeated every 3–6 months."
   - name: "Fissure sealants"
+    fit: "Grooves of new back teeth, around ages 6 and 12"
+    visits: "1 visit"
     text: "A thin protective coating painted into the deep grooves on the chewing surfaces of back teeth, where food and plaque collect. Usually placed on adult back teeth soon after they come through, around ages 6 and 12. No drilling or injection is needed."
   - name: "Fillings for milk teeth"
+    fit: "Decay in milk teeth"
+    visits: "1–3 visits"
     text: "Decayed milk teeth are cleaned and filled, often with a tooth-coloured material that releases fluoride (glass ionomer). Deeper decay may need nerve treatment of the milk tooth (pulpectomy) or a cap, which the dentist will explain first."
 steps:
   - title: "Getting to know us"
+    icon: user
     text: "We talk with you and your child first. We explain each step in simple words, show your child the instrument, then use it (tell-show-do). Your child can sit on your lap if they prefer."
   - title: "Examination"
+    icon: checkup
     text: "The dentist checks the teeth, gums and bite, and looks for early signs of decay. X-rays are taken only if needed, with a protective apron."
     diagram: decay
   - title: "Prevention"
+    icon: shield
     text: "Fluoride varnish is painted on the teeth, and fissure sealants are placed on back teeth if needed. Neither needs an injection or drilling."
   - title: "Treatment, if needed"
+    icon: filling
     text: "If a tooth needs a filling, we explain why and give you a written estimate before treatment starts. Small fillings may be done the same day; otherwise we book a separate short visit."
     diagram: filling
   - title: "Brushing and food advice"
+    icon: toothbrush
     text: "We show you and your child how to brush, how much toothpaste to use for their age, and how to keep sugary snacks and drinks to mealtimes. We suggest when to come back, usually every 6 months."
 comfort:
   - "We go at your child's pace. A first visit may be only a look and a chat, with any treatment at a later visit."

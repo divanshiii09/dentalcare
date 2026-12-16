@@ -1,23 +1,29 @@
 ---
-/** Treatments hub: grouped by problem (#<key> anchors the homepage router links to) + A–Z. */
+/**
+ * Treatments hub ("scan first", 2026-12-16): problem tiles (→ V2's /problems/<key>/), then one
+ * option card per treatment (icon · name · one line · visits · from ₹). The urgent tile is red.
+ */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Container from '../../components/ui/Container.astro';
 import CtaBand from '../../components/ui/CtaBand.astro';
 import Icon from '../../components/ui/Icon.astro';
+import IconTileGrid from '../../components/ui/IconTileGrid.astro';
+import OptionCard from '../../components/ui/OptionCard.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
-import Button from '../../components/ui/Button.astro';
-import TreatmentCard from '../../components/treatment/TreatmentCard.astro';
 import { site } from '../../config/site';
-import { problemHref, problemIntros, problemKeys, problemLabels } from '../../data/problems';
-import { alphabetical, getTreatments } from '../../lib/content';
+import { problemHref, problemIcons, problemKeys, problemTileLabels } from '../../data/problems';
+import { treatmentIcon } from '../../data/treatment-icons';
+import { getTreatments, slugOf } from '../../lib/content';
 import { inr } from '../../lib/format';
 import { waLink, waMessages } from '../../lib/whatsapp';
 
 const treatments = await getTreatments('en');
-const labels = problemLabels.en;
-const groups = problemKeys
-  .filter((k) => k !== 'urgent')
-  .map((key) => ({ key, label: labels[key], intro: problemIntros[key as Exclude<typeof key, 'urgent'>], items: treatments.filter((t) => t.data.problems.includes(key)) }));
+const tiles = problemKeys.map((k) => ({
+  href: problemHref(k),
+  icon: problemIcons[k],
+  label: problemTileLabels.en[k],
+  tone: k === 'urgent' ? ('emergency' as const) : ('default' as const),
+}));
 ---
 
 <BaseLayout
@@ -26,102 +32,45 @@ const groups = problemKeys
 >
   <PageHeader
     title="Treatments"
-    intro="Start with what is bothering you, or pick a treatment from the A–Z list. Every page lists the typical fee, number of visits and recovery time."
+    intro="Start with the problem, or pick a treatment."
     crumbs={[
       { name: 'Home', href: '/' },
       { name: 'Treatments', href: '/treatments/' },
     ]}
-  >
-    <nav aria-label="Jump to a problem" class="mt-6">
-      <ul class="grid grid-cols-2 gap-2 text-sm sm:flex sm:flex-wrap sm:text-base">
-        {
-          problemKeys.map((k) => (
-            <li>
-              <a
-                href={k === 'urgent' ? '#urgent' : `#${k}`}
-                class:list={[
-                  'flex h-full min-h-12 items-center rounded-lg border bg-white px-3 py-2 [line-height:1.35] font-semibold no-underline sm:px-4',
-                  k === 'urgent'
-                    ? 'border-emergency text-emergency hover:bg-emergency-tint hover:text-emergency'
-                    : 'border-line-strong text-ink hover:border-brand hover:text-brand',
-                ]}
-              >
-                {labels[k]}
-              </a>
-            </li>
-          ))
-        }
-        <li>
-          <a href="#a-z" class="flex h-full min-h-12 items-center rounded-lg border border-line-strong bg-white px-3 py-2 [line-height:1.35] font-semibold text-ink no-underline hover:border-brand hover:text-brand sm:px-4">
-            Treatments A–Z
-          </a>
-        </li>
-      </ul>
-    </nav>
-  </PageHeader>
+  />
 
   <Container class="py-10 md:py-14">
-    <section id="urgent" class="scroll-mt-28" aria-labelledby="urgent-title">
-      <div class="flex flex-col gap-4 rounded-lg border-2 border-emergency bg-emergency-tint p-5 md:flex-row md:items-center md:justify-between">
-        <div class="max-w-measure">
-          <h2 id="urgent-title" class="flex items-center gap-2 text-h3 md:text-h3">
-            <Icon name="alert" size={24} class="text-emergency" />
-            {labels.urgent}
-          </h2>
-          <p class="mt-2 text-ink">
-            Severe pain, swelling of the face or jaw, a knocked-out tooth or bleeding that will not stop: call us now. Swelling that affects
-            breathing or swallowing needs a hospital emergency department.
-          </p>
-        </div>
-        <div class="flex flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
-          <Button href={`tel:${site.emergencyPhone.tel}`} variant="emergency">
-            <Icon name="phone" size={20} />Call {site.emergencyPhone.display}
-          </Button>
-          <Button href="/emergency/" variant="outline">What to do now</Button>
-        </div>
-      </div>
+    <section aria-labelledby="by-problem">
+      <h2 id="by-problem">By problem</h2>
+      <IconTileGrid class="mt-6" items={tiles} labelledby="by-problem" />
     </section>
 
-    {
-      groups.map((g) => (
-        <section id={g.key} class="mt-14 scroll-mt-28" aria-labelledby={`${g.key}-title`}>
-          <h2 id={`${g.key}-title`}>{g.label}</h2>
-          <p class="mt-2 max-w-measure">{g.intro}</p>
-          <p class="mt-1">
-            <a href={problemHref(g.key)} class="inline-flex min-h-11 items-center gap-2 font-semibold">
-              More about this<span class="sr-only">: {g.label}</span>
-              <Icon name="arrowRight" size={18} />
-            </a>
-          </p>
-          <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {g.items.map((t) => (
-              <li>
-                <TreatmentCard treatment={t} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))
-    }
-
-    <section id="a-z" class="mt-16 scroll-mt-28 border-t border-line pt-12" aria-labelledby="a-z-title">
-      <h2 id="a-z-title">Treatments A–Z</h2>
-      <ul class="mt-6 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+    <section id="a-z" class="mt-14 scroll-mt-28" aria-labelledby="a-z-title">
+      <h2 id="a-z-title">All treatments</h2>
+      <ul class="mt-6 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {
-          alphabetical(treatments).map((t) => (
-            <li class="border-b border-line">
-              <a href={`/treatments/${t.id}/`} class="flex min-h-12 items-center justify-between gap-3 py-2 font-semibold text-ink no-underline hover:text-brand">
-                <span>{t.data.title}</span>
-                <span class="text-sm font-normal whitespace-nowrap text-muted tabular-nums">from {inr(t.data.fee.from)}</span>
-              </a>
-            </li>
-          ))
+          treatments.map((t) => {
+            const id = slugOf(t.id);
+            return (
+              <li>
+                <OptionCard
+                  icon={treatmentIcon(id)}
+                  name={t.data.title}
+                  fit={t.data.glance?.line ?? t.data.summary}
+                  visits={t.data.glance?.visits}
+                  cost={`From ${inr(t.data.fee.from)}`}
+                  href={`/treatments/${id}/`}
+                  headingTag="h3"
+                />
+              </li>
+            );
+          })
         }
       </ul>
-      <p class="mt-6 max-w-measure">
-        Not sure which treatment you need?
-        <a href={waLink(waMessages.en.notSure())}>Describe it on WhatsApp</a> or
-        <a href="/book/">book a check-up</a>; the dentist examines you first and explains the choices.
+      <p class="mt-6">
+        <a href={waLink(waMessages.en.notSure())} class="inline-flex min-h-12 items-center gap-2 font-semibold">
+          <Icon name="message" size={20} class="text-whatsapp" />Not sure? Ask on WhatsApp
+        </a>
       </p>
     </section>
   </Container>

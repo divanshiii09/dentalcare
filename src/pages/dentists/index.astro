@@ -23,7 +23,7 @@ const names = Object.fromEntries(treatments.map((t) => [t.id, t.data.title]));
   <JsonLd slot="head" data={dentists.map(personSchema)} />
   <PageHeader
     title="Our dentists"
-    intro="Each dentist's qualifications, State Dental Council registration number, languages and consulting days, so you can choose and check."
+    intro="Qualifications and registration numbers, so you can check."
     crumbs={[
       { name: 'Home', href: '/' },
       { name: 'Our dentists', href: '/dentists/' },
@@ -43,10 +43,7 @@ const names = Object.fromEntries(treatments.map((t) => [t.id, t.data.title]));
 
     <section id="registrations" class="mt-16 scroll-mt-28" aria-labelledby="registrations-title">
       <h2 id="registrations-title">Registrations</h2>
-      <p class="mt-3 max-w-measure">
-        Every dentist who treats patients here is registered with the {site.stateDentalCouncil}. Only recognised degrees are listed
-        after a name; memberships of professional bodies are shown separately on each profile.
-      </p>
+      <p class="mt-3 max-w-measure">{`All registered with the ${site.stateDentalCouncil}.`}</p>
       <div class="mt-6 overflow-x-auto rounded-lg border border-line-strong">
         <table class="w-full min-w-[36rem] border-collapse text-left">
           <caption class="sr-only">Dentist registrations</caption>

@@ -8,6 +8,20 @@ summary: "A routine examination of your teeth and gums, followed by removing har
 concern: check-up
 order: 1
 problems: [check-up, gums]
+glance:
+  line: "An examination, then a professional clean of tartar and stains."
+  forYou:
+    - "Six months or more since your last check-up"
+    - "Gums that bleed when you brush"
+    - "Tartar, stains or bad breath"
+  visits: "1 visit"
+  numbing: "Usually no numbing"
+  time: "30–60 min"
+  aftercare: "Teeth may feel sensitive to cold for a few days."
+  callNow:
+    - "Gum bleeding that won't stop after 10 minutes"
+    - "Swelling of the gums or face"
+    - "Sensitivity that gets worse after a week"
 keyFacts:
   treatedBy: dr-lead-dentist
   visits: "1 visit"
@@ -28,23 +42,34 @@ signs:
   - "No symptoms at all: early decay and gum disease often cause no pain"
 options:
   - name: "Check-up only"
+    fit: "A look at teeth and gums, with a written plan"
+    visits: "1 visit"
     text: "An examination of your teeth, gums, tongue, cheeks and palate, with X-rays only if the dentist needs them. You get a written plan for any treatment found."
   - name: "Scaling and polishing"
+    fit: "Tartar and stains; healthy or mildly red gums"
+    visits: "1 visit"
     text: "Removing tartar and stains from above the gum line with an ultrasonic scaler and hand instruments, then polishing the teeth smooth. Suitable for healthy gums or mild gum inflammation (gingivitis)."
   - name: "Deep cleaning"
+    fit: "Gums with pockets: part of gum treatment"
+    visits: "2–4 visits"
     text: "Cleaning below the gum line when the gums have pulled away from the teeth and formed pockets. This is part of gum treatment and is planned and charged separately."
 steps:
   - title: "Questions about your health"
+    icon: message
     text: "We ask about your general health, your medicines (especially blood thinners) and any problems you have noticed. Tell us if you are pregnant, have diabetes or have a heart condition."
   - title: "Examination"
+    icon: checkup
     text: "The dentist checks each tooth for decay, measures the gum around the teeth with a thin probe, and looks at your tongue, cheeks and palate. Digital X-rays (RVG) are taken only if needed."
   - title: "Scaling"
+    icon: tooth
     text: "An ultrasonic scaler vibrates and sprays water to break up tartar (calculus). Fine hand instruments remove what is left. You will hear a buzzing sound and feel some vibration."
     diagram: tartar
   - title: "Polishing"
+    icon: whitening
     text: "The teeth are polished with a gritty paste and a soft rubber cup. This removes surface stains and leaves a smooth surface that collects less plaque."
     diagram: healthy
   - title: "Your plan"
+    icon: clipboardCheck
     text: "The dentist explains what was found and shows you any problem areas. If you need treatment, you get a written estimate before it starts. We suggest when to come back, usually in 6 months."
 comfort:
   - "Most people feel vibration, water spray and scraping rather than pain."
