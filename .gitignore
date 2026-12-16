@@ -22,3 +22,6 @@ npm-debug.log*
 
 # Claude local settings
 .claude/settings.local.json
+
+# Vercel Build Output (written by `astro build`; never committed)
+.vercel/

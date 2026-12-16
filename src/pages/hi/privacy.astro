@@ -1,5 +1,5 @@
 ---
-// HINDI REVIEW: to be checked by a fluent speaker
+// HINDI REVIEW: to be checked by a fluent speaker (2026-12-16: the Vercel hosting lines under "आपका अनुरोध कहाँ जाता है" and the Vercel / ईमेल सेवा rows in the processor table are new)
 /**
  * Hindi privacy notice (/hi/privacy/). Same facts as src/pages/privacy.astro, written as natural,
  * gender-neutral Hindi (imperatives, passive and ergative forms, so no verb ending assumes the
@@ -206,10 +206,14 @@ const otherForms = features.videoConsult || features.internationalPage || featur
 
       <h2 id="how-it-flows">आपका अनुरोध कहाँ जाता है</h2>
       <ol>
-        <li>फ़ॉर्म भेजने पर वह सुरक्षित (HTTPS) कनेक्शन से Cloudflare Pages पर चल रहे हमारे अपने छोटे सर्वर प्रोग्राम तक पहुँचता है।</li>
+        <li>
+          फ़ॉर्म भेजने पर वह सुरक्षित (HTTPS) कनेक्शन से हमारे अपने छोटे सर्वर प्रोग्राम तक पहुँचता है। यह प्रोग्राम Vercel पर, उसके मुंबई (भारत)
+          के डेटा सेंटर में चलता है।
+        </li>
         <li>
           {/* CLIENT: the clinic's email provider */}
-          यह प्रोग्राम अनुरोध को [ईमेल सेवा] के ज़रिए हमारे फ़्रंट डेस्क को ईमेल कर देता है। कोई बाहरी फ़ॉर्म सेवा इसे अपने पास नहीं रखती।
+          यह प्रोग्राम अनुरोध की कोई कॉपी अपने पास नहीं रखता। वह अनुरोध को [ईमेल सेवा] के ज़रिए हमारे फ़्रंट डेस्क को ईमेल कर देता है। कोई बाहरी
+          फ़ॉर्म सेवा इसे अपने पास नहीं रखती।
         </li>
         <li>फ़्रंट डेस्क व्हाट्सऐप बिज़नेस पर या फ़ोन करके अपॉइंटमेंट पक्का करता है।</li>
         <li>
@@ -231,13 +235,16 @@ const otherForms = features.videoConsult || features.internationalPage || featur
           </thead>
           <tbody>
             <tr>
-              <td>Cloudflare</td>
-              <td>यह वेबसाइट चलाती है और फ़ॉर्म को हम तक पहुँचाती है। जानकारी भारत के बाहर भी प्रोसेस हो सकती है।</td>
+              <td>Vercel Inc.</td>
+              <td>
+                यह वेबसाइट चलाती है, पेज आपके पास के कंप्यूटरों से खोलती है, और फ़ॉर्म का प्रोग्राम मुंबई में चलाती है। कुछ जानकारी, जैसे तकनीकी लॉग,
+                भारत के बाहर भी प्रोसेस हो सकती है।
+              </td>
               <td>रास्ते में आपका अनुरोध; आपका IP पता।</td>
             </tr>
             <tr>
-              <td>[ईमेल सेवा]{/* CLIENT */}</td>
-              <td>अनुरोध को फ़्रंट डेस्क के इनबॉक्स तक पहुँचाती है।</td>
+              <td>[ईमेल सेवा]{/* CLIENT: the HTTPS email service the form handler uses (MAIL_API_URL); add where it stores data */}</td>
+              <td>फ़ॉर्म के प्रोग्राम से अनुरोध को फ़्रंट डेस्क के इनबॉक्स तक पहुँचाती है।</td>
               <td>आपका अनुरोध।</td>
             </tr>
             <tr>
@@ -370,7 +377,7 @@ const otherForms = features.videoConsult || features.internationalPage || featur
       <p>यह वेबसाइट कोई कुकी सेट नहीं करती, इसलिए कुकी बैनर भी नहीं है।</p>
       {
         features.analytics ? (
-          <p>हम Cloudflare Web Analytics से पेज विज़िट गिनते हैं। यह कुकीज़ इस्तेमाल नहीं करता और आपका नाम, फ़ोन नंबर या सेहत से जुड़ी कोई जानकारी नहीं लेता।</p>
+          <p>हम Vercel Web Analytics से पेज विज़िट गिनते हैं। यह कुकीज़ इस्तेमाल नहीं करता और आपका नाम, फ़ोन नंबर या सेहत से जुड़ी कोई जानकारी नहीं लेता।</p>
         ) : (
           <p>हम विज़िट गिनने या ट्रैक करने के लिए कोई एनालिटिक्स टूल इस्तेमाल नहीं करते।</p>
         )
