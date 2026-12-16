@@ -12,7 +12,7 @@ import { site } from '../../config/site';
 import { problemHref, problemKeys, problemLabels, problemsHub } from '../../data/problems';
 import { treatmentsHi } from '../../data/treatments-hi';
 import { alphabetical, getTreatments } from '../../lib/content';
-import { languages, localizePath, useTranslations, type Lang } from '../../i18n/ui';
+import { languages, localizePath, stripLang, useTranslations, type Lang } from '../../i18n/ui';
 import Button from '../ui/Button.astro';
 import Container from '../ui/Container.astro';
 import Icon from '../ui/Icon.astro';
@@ -48,7 +48,8 @@ const nav = [
   return { ...item, href, current: path.startsWith(href) };
 });
 const treatmentsHref = localizePath('/treatments/', lang);
-const inTreatments = path.startsWith('/treatments/') || path.startsWith('/problems/');
+// stripLang so Hindi treatment pages (/hi/treatments/…) highlight "इलाज" too.
+const inTreatments = /^\/(treatments|problems)\//.test(stripLang(path));
 
 const extra = [
   { href: localizePath('/emergency/', lang), label: t('nav.emergency'), emergency: true },
