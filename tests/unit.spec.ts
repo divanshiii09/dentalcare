@@ -12,6 +12,7 @@ import { isIndianMobile, isPhoneIntl } from '../src/components/features/forms/va
 import { quantityKind } from '../src/components/features/cost-estimator/quantity';
 import { extrasEmailLines, normalizeIntlPhone, parseRequestExtras } from '../src/lib/scheduling/request';
 import { site } from '../src/config/site';
+import { budgetFor, countWords, measure } from '../scripts/check-budget.mjs';
 
 // Monday 1 Dec 2025, 11:00 IST
 const NOW = new Date('2025-12-01T05:30:00Z');
@@ -161,5 +162,59 @@ test.describe('form helpers', () => {
     expect(quantityKind('per jaw')).toBe('arches');
     expect(quantityKind('full course')).toBeNull();
     expect(quantityKind(undefined)).toBeNull();
+  });
+});
+
+test.describe('word budget (check:budget)', () => {
+  const page = (main: string) => `<!doctype html><html><head><title>t</title></head><body><div>Utility bar words</div><header><nav>Home Treatments Fees</nav></header><main>${main}</main><footer>Footer words here</footer><nav data-action-bar>Call WhatsApp Book</nav></body></html>`;
+
+  test('budgets by page type', () => {
+    expect(budgetFor('/')).toBe(300);
+    expect(budgetFor('/hi/')).toBe(300);
+    expect(budgetFor('/treatments/fillings/')).toBe(250);
+    expect(budgetFor('/hi/treatments/fillings/')).toBe(250);
+    expect(budgetFor('/problems/tooth-pain/')).toBe(250);
+    expect(budgetFor('/aftercare/dentures/')).toBe(250);
+    expect(budgetFor('/treatments/')).toBe(300);
+    expect(budgetFor('/privacy/')).toBeNull();
+    expect(budgetFor('/hi/privacy/')).toBeNull();
+    expect(budgetFor('/editorial-policy/')).toBeNull();
+    expect(budgetFor('/contact/')).toBe(300);
+  });
+
+  test('words: English and Hindi split on spaces; symbols alone are not words', () => {
+    expect(countWords('Call us · today — ₹500')).toBe(4);
+    expect(countWords('दांत में दर्द । अभी कॉल करें')).toBe(6);
+  });
+
+  test('counts only what a phone shows inside <main>', () => {
+    const html = page(
+      '<h1>One two</h1><p>three <strong>four</strong> fi<b>ve</b></p>' +
+        '<p class="sr-only">hidden words</p><p hidden>more hidden</p><div class="hidden md:block">desktop only</div>' +
+        '<p class="md:hidden">six</p><script>var x = "no"</script><noscript>no words</noscript>' +
+        '<details><summary>seven eight</summary><p>folded words do not count</p></details>' +
+        '<details open><summary>nine</summary><p>ten</p></details>',
+    );
+    expect(measure(html, '/about/').words).toBe(10);
+  });
+
+  test('fee tables on /fees/ only: cells and the phone card list skipped, text around counts', () => {
+    const html = page('<p>Around one</p><ul class="md:hidden"><li>Filling ₹1,000</li></ul><table><caption class="sr-only">Fees</caption><tr><th>Name</th><td>₹500</td></tr></table><p>around two</p>');
+    expect(measure(html, '/fees/').words).toBe(4);
+    expect(measure(html, '/hi/fees/').words).toBe(4);
+    expect(measure(html, '/about/').words).toBe(8);
+  });
+
+  test('long headings and red boxes with more than 3 bullets are listed; legal pages exempt', () => {
+    const html = page(
+      '<h2>Six words in this heading here</h2><h2>Seven words in this heading right here</h2>' +
+        '<div class="rounded-lg border-2 border-emergency bg-emergency-tint"><h2>Call us now</h2><ul><li>a</li><li>b</li><li>c</li><li>d</li></ul></div>' +
+        '<div class="border-emergency hover:bg-emergency-tint"><ul><li>a</li><li>b</li><li>c</li><li>d</li></ul></div>' +
+        '<div data-red-box><ul><li>a</li><li>b</li><li>c</li></ul></div>',
+    );
+    const r = measure(html, '/problems/gums/');
+    expect(r.headings.map((h: { words: number }) => h.words)).toEqual([7]);
+    expect(r.redBoxes).toEqual([{ label: 'Call us now', bullets: 4 }]);
+    expect(measure(html, '/terms/').headings).toEqual([]);
   });
 });
