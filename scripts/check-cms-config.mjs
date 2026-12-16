@@ -18,7 +18,7 @@
  *     the field's `pattern`, a select value is not one of its options, or a relation points to an
  *     entry that does not exist;
  *   - select options differ from the TypeScript lists they copy (concernKeys, diagramKeys,
- *     problemKeys, stepIconKeys, contentIcons, learn `audience`); skipped with a warning when the
+ *     problemKeys, stepIconKeys, contentIcons, firstAidIds, learn `audience`); skipped with a warning when the
  *     source is not in the tree.
  *
  * Depends only on Node 24 and the `yaml` package.
@@ -310,6 +310,8 @@ const ENUM_SOURCES = [
   { collections: ['problems', 'problems_hi'], path: ['options', 'icon'], file: 'src/collections/library.ts', list: 'contentIcons' },
   { collections: ['aftercare', 'aftercare_hi'], path: ['keyPoints', 'icon'], file: 'src/collections/library.ts', list: 'contentIcons' },
   { collections: ['learn', 'learn_hi'], path: ['inShort', 'icon'], file: 'src/collections/library.ts', list: 'contentIcons' },
+  { collections: ['problems', 'problems_hi'], path: ['doNowFrom'], file: 'src/collections/library.ts', list: 'firstAidIds' },
+  { collections: ['problems', 'problems_hi'], path: ['firstAid'], file: 'src/collections/library.ts', list: 'firstAidIds' },
   // Inline enum (no exported list): matched by its schema key.
   { collections: ['learn', 'learn_hi'], path: ['audience'], file: 'src/collections/library.ts', list: 'audience',
     match: /\baudience:\s*z\.enum\(\[([\s\S]*?)\]\)/ },

@@ -550,7 +550,13 @@ collections:
             name: includes
             widget: string
             required: false
-            hint: '≤ 10 words, e.g. X-ray and one follow-up visit.'
+            hint: 'Short fragments, at most 10 words, e.g. Scaling and polishing. Consultation and X-rays extra. Put what changes the price in "Why the fee varies".'
+            pattern: *no_claims
+          - label: Why the fee varies
+            name: note
+            widget: string
+            required: false
+            hint: 'One sentence on what puts the fee at the lower or upper end, e.g. Metal-ceramic crowns are at the lower end, zirconia at the upper end. Shown folded under the fee table on /fees/.'
             pattern: *no_claims
       # Page sections, in the order of the treatment template. One item per line, plain words.
       - &tr_glance
@@ -804,11 +810,12 @@ collections:
           }
       - &pr_doNowTitle { label: '"Do this now" heading (optional)', name: doNowTitle, widget: string, required: false, pattern: *claims_w6, hint: 'Leave empty to show "Do this now". At most 6 words.' }
       - &pr_doNow
-        label: Do this now (icon tiles, up to 6)
+        label: Do this now (icon steps, up to 5)
         name: doNow
         widget: list
         required: false
-        max: 6
+        max: 5
+        hint: Leave empty when "Do this now from first aid" below is set; first-aid steps are never typed here.
         label_singular: tile
         summary: '{{fields.label}}'
         fields:
@@ -863,12 +870,31 @@ collections:
           - { label: Label, name: label, widget: string, hint: At most 4 words., pattern: &claims_w4 ['^(?![\s\S]*(?:\b(?:[Bb][Ee][Ss][Tt]|[Nn][Oo]\.?\s?1|[Tt][Oo][Pp][\s-]?[Rr][Aa][Tt][Ee][Dd]|[Ll][Ee][Aa][Dd][Ii][Nn][Gg]|[Pp][Aa][Ii][Nn][Ll][Ee][Ss][Ss]|[Pp][Aa][Ii][Nn][\s-]?[Ff][Rr][Ee][Ee]|[Gg][Uu][Aa][Rr][Aa][Nn][Tt][Ee][Ee](?:[Dd]|[Ss])?|[Ww][Oo][Rr][Ll][Dd][\s-]?[Cc][Ll][Aa][Ss][Ss]|[Ss][Tt][Aa][Tt][Ee][\s-]?[Oo][Ff][\s-]?[Tt][Hh][Ee][\s-]?[Aa][Rr][Tt]|[Gg][Oo][Ll][Dd][\s-]?[Ss][Tt][Aa][Nn][Dd][Aa][Rr][Dd]|[Mm][Aa][Kk][Ee][Oo][Vv][Ee][Rr]|[Ff][Rr][Ee][Ee]\s+(?:[Cc][Oo][Nn][Ss][Uu][Ll][Tt][Aa][Tt][Ii][Oo][Nn]|[Cc][Hh][Ee][Cc][Kk][\s-]?[Uu][Pp][Ss]?)|[Dd][Ii][Ss][Cc][Oo][Uu][Nn][Tt](?:[Ss]|[Ee][Dd])?|[Oo][Ff][Ff][Ee][Rr][Ss]?|[Uu][Nn][Mm][Aa][Tt][Cc][Hh][Ee][Dd]|[Mm][Oo][Ss][Tt]\s+[Tt][Rr][Uu][Ss][Tt][Ee][Dd]|[Ss][Uu][Cc][Cc][Ee][Ss][Ss]\s+[Rr][Aa][Tt][Ee][Ss]?|[Aa][Ss][Ss][Uu][Rr][Ee][Dd]\s+[Rr][Ee][Ss][Uu][Ll][Tt][Ss]?|[Ss][Mm][Ii][Ll][Ee]\s+[Tt][Rr][Aa][Nn][Ss][Ff][Oo][Rr][Mm][Aa][Tt][Ii][Oo][Nn]|[Cc][Ee][Ll][Ee][Bb][Rr][Ii][Tt][Yy]\s+[Dd][Ee][Nn][Tt][Ii][Ss][Tt])\b|\b100\s?%|%\s?[Oo][Ff][Ff]\b))\s*(?:\S+(?:\s+\S+){0,3})?\s*$', 'At most 4 words (longer text would stop the website from building), and no claim words such as best, No. 1, leading, painless, guaranteed, 100%, offer or discount.'] # banned-words-ignore
               }
           - { label: One short line (optional), name: detail, widget: string, required: false, pattern: *claims_w10, hint: At most 10 words. }
-          - label: Steps (optional, folded under the tile)
-            name: steps
-            widget: list
-            required: false
-            hint: First-aid steps shown when the tile is opened. On the Urgent page they must match the Emergency page's first-aid text word for word.
-            field: { label: Step, name: step, widget: string, pattern: *no_claims }
+      # First aid is written once, in the developer's first-aid file (src/data/first-aid.ts), which the
+      # Emergency page also shows. Problem pages only pick cases by id, so the two can never disagree.
+      # Options = firstAidIds in src/collections/library.ts (checked by npm run check:cms).
+      - &pr_doNowFrom
+        label: Do this now from first aid (optional)
+        name: doNowFrom
+        widget: select
+        required: false
+        hint: 'Shows the steps of one first-aid case, the same text as the Emergency page, instead of the steps above. The first-aid text itself is changed by the developer, never here.'
+        options: &first_aid_cases
+          - { label: "Knocked-out adult tooth", value: knocked-out }
+          - { label: "Bleeding", value: bleeding }
+          - { label: "Swelling", value: swelling }
+          - { label: "Severe toothache", value: toothache }
+          - { label: "Broken tooth", value: broken }
+      - &pr_firstAidTitle { label: 'First-aid heading (optional)', name: firstAidTitle, widget: string, required: false, pattern: *claims_w6, hint: 'Leave empty to show "First aid". At most 6 words.' }
+      - &pr_firstAid
+        label: First-aid cases, folded (optional)
+        name: firstAid
+        widget: select
+        multiple: true
+        required: false
+        default: []
+        hint: Cases shown one by one under the first-aid heading, each closed until tapped. Same text as the Emergency page.
+        options: *first_aid_cases
       - &pr_causesTitle { label: '"What it might be" heading (optional)', name: causesTitle, widget: string, required: false, pattern: *claims_w6, hint: 'Leave empty to show "What it might be". At most 6 words.' }
       - &pr_causes
         label: What it might be (up to 5)
@@ -1145,6 +1171,9 @@ collections:
       - *pr_getHelpToday
       - *pr_doNowTitle
       - *pr_doNow
+      - *pr_doNowFrom
+      - *pr_firstAidTitle
+      - *pr_firstAid
       - *pr_causesTitle
       - *pr_causes
       - *pr_optionsTitle

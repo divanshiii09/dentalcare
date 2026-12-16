@@ -329,3 +329,13 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
     - Build 76 pages. `check:words` clean, `check:links --strict` (5,653) clean, grep 0 hits.
     - `check:budget --strict`: no English V1 page is flagged; `/fees/` 76, `/hi/fees/` 97. It still exits 1 on V2's English pages, which are untrimmed on this branch, and on the Hindi treatment pages (row V1-5).
     - On `/fees/` and `/hi/fees/` at 360 px: 13 cards, "Included" lines 3–10 words, no overflow. Desktop table checked.
+- **2026-12-16 (V3)** — CMS follow-up for keys that landed after ef11839. Merged V1 `d03d5ad` (e83c8cf) and V2 `ad6f713` (de4f2ee); only `progress.md` conflicted (row V1-4 keeps V1's new wording with V3's Done status, row V1-5 takes V2's Done status, both sides' Log entries kept).
+  - **Treatments:** `fee.includes` hint and the new `fee.note` ("Why the fee varies"), both taken from V1's patch note as written. Hindi treatments need nothing, because their fee texts live in `src/data/treatments-hi.ts`.
+  - **Problems** (and `problems_hi`) get three new fields:
+    - `doNowFrom`: one first-aid case as a select.
+    - `firstAidTitle`: an optional heading, ≤ 6 words.
+    - `firstAid`: a multiple select of cases, default `[]`.
+    - The options are `firstAidIds`, labelled with V1's first-aid titles. Editors only pick cases; the first-aid text stays in `src/data/first-aid.ts`.
+  - **`doNow`:** now at most 5 items, and the `steps` sub-list is gone, matching V2's schema.
+  - **`check-cms-config.mjs`:** checks `doNowFrom` and `firstAid` options against `firstAidIds`. Drift test: deleting one option from the config fails `check:cms`, naming the missing id.
+  - **Checks:** `check:cms` 0 errors (was 11; 4 warnings for folders and `clinic.json` not created yet). `astro build --force` 76 pages, `build:features` 84 pages. `check:words` clean, `check:links --strict` 5,393 links, grep 0 hits. **`check:budget --strict` passes:** 0 of 75 pages over budget, no long headings or red boxes. On port 4381: `test:smoke` 185 passed (27 skipped), `test:a11y` 150 passed (10 skipped), `test:features` 403 passed (1 skipped).
