@@ -79,7 +79,8 @@ Existing components: `layouts/BaseLayout.astro` (props: `title`, `description`, 
 ## Stack & commands
 
 - **Astro 7** (static output) + **Tailwind CSS 4** (CSS-first `@theme`), TypeScript strict, Node 24. Content in Markdown collections.
-- Planned: **Cloudflare Pages** hosting with a **Pages Function** for the booking form (V1), **Decap CMS** so the clinic edits fees/hours/dentists (V3), **Cloudflare Web Analytics** (cookieless, V3).
+- Planned: **Vercel** hosting (user's decision, 2026-12-16; was Cloudflare Pages) with one **Vercel Function** for the booking form (V1; function region Mumbai `bom1`), **Decap CMS** so the clinic edits fees/hours/dentists (V3), **Vercel Web Analytics** (cookieless, V3). Every page stays prerendered static HTML; only `/api/*` runs as a function. **No database**: the booking function emails the front desk and stores nothing.
+- Vercel's free Hobby plan is for non-commercial personal use only, so the clinic's live site needs a **Pro** plan (or the team's existing Pro team). Creating the account/project, connecting the domain and deploying all need the user's OK first.
 
 ```bash
 npm install

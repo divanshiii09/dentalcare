@@ -629,7 +629,7 @@ Measure is capped at about 70 characters. No weights below 400. No all-caps lett
 **Stack**
 - **Astro** (static output) with Tailwind CSS mapped to the tokens above.
 - Content in Markdown collections, edited by the clinic through **Decap CMS**. The clinic changes fees, hours, dentists and notices without a developer.
-- Hosted on **Cloudflare Pages**.
+- Hosted on **Cloudflare Pages**. *(Update 16 Dec 2026: the team chose **Vercel** instead (Pro plan, since Vercel's free plan excludes commercial sites). The form posts to a Vercel Function in the Mumbai region, and analytics is Vercel Web Analytics. Elsewhere in this report, read "Pages Function" as the Vercel Function and "Cloudflare Web Analytics" as Vercel Web Analytics; everything else still applies.)*
 - The form posts to a **Pages Function**. It validates the input, checks the hidden anti-spam field, rate-limits, then emails the front desk. It also pushes into the clinic's practice-management software if that has an API.
 - Enquiries are not stored by any third-party form service. Unconverted enquiries are deleted after 90 days. Patient records follow the DCI minimum of 3 years.
 
