@@ -43,6 +43,10 @@ const icon = z.enum(contentIcons);
 
 const faq = z.object({ q: short(14), a: z.string() });
 
+/** Case ids in V1's src/data/first-aid.ts (keep in step with FirstAidCase['id']). */
+export const firstAidIds = ['knocked-out', 'bleeding', 'swelling', 'toothache', 'broken'] as const;
+const firstAidId = z.enum(firstAidIds);
+
 const reviewed = {
   reviewedBy: reference('dentists'),
   /** CLIENT: the date the reviewing dentist signed off this exact text. */
@@ -71,14 +75,17 @@ export const problems = defineCollection({
     doNowTitle: heading.optional(),
     causesTitle: heading.optional(),
     optionsTitle: heading.optional(),
+    /** "Do this now" icon steps (StepStrip): label ≤ 4 words, one optional short line. */
+    doNow: z.array(z.object({ icon, label: short(4), detail: bullet.optional() })).max(5).default([]),
     /**
-     * "Do this now" icon tiles. `steps` (optional) are folded under the tile; on /problems/urgent/
-     * they MUST match V1's /emergency/ first-aid text word for word.
+     * FIRST AID COMES FROM ONE PLACE: V1's src/data/first-aid.ts, which /emergency/ also renders.
+     * Never write first-aid steps into V2 content.
+     *  - `doNowFrom`: fill "Do this now" with that case's steps (instead of `doNow`).
+     *  - `firstAid`: cases folded one by one under `firstAidTitle` (default "First aid").
      */
-    doNow: z
-      .array(z.object({ icon, label: short(4), detail: bullet.optional(), steps: z.array(z.string()).default([]) }))
-      .max(6)
-      .default([]),
+    doNowFrom: firstAidId.optional(),
+    firstAid: z.array(firstAidId).default([]),
+    firstAidTitle: heading.optional(),
     /** "What it might be": short likely causes. */
     causes: z.array(bullet).max(5).default([]),
     /** "How we fix it" option cards: name · when it fits · visits, linking to the treatment page. */

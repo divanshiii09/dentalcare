@@ -8,10 +8,9 @@ getHelpToday:
   - "Tooth knocked out"
   - "Bleeding that won't stop"
   - "Face swollen or severe pain"
-doNow:
-  - { icon: rinse, label: "Rinse", detail: "Warm water, gently" }
-  - { icon: keep-piece, label: "Keep the piece", detail: "In milk; bring it with you" }
-  - { icon: cold-pack, label: "Cold pack", detail: "On the cheek, 10–15 minutes at a time" }
+# "Do this now" and the knocked-out steps come from V1's src/data/first-aid.ts (one source with /emergency/).
+doNowFrom: broken
+firstAid: ["knocked-out"]
 options:
   - { icon: tooth-chipped, name: "Small chip: bonding", fits: "Only the edge is chipped", visits: "1 visit", treatment: fillings }
   - { icon: crown, name: "Large break: crown", fits: "A big piece of tooth is missing", visits: "2–3 visits", treatment: crowns-bridges }
@@ -39,20 +38,12 @@ signedOff: false
 
 ## More you can do
 
-- Bleeding: press folded clean gauze on it for 10 minutes.
 - A sharp edge: cover it with sugar-free gum or dental wax.
 - A crown came off: keep it and bring it. Don't glue it back yourself.
 - If you normally take a painkiller, take it as the pack directs.
+- Cold pack on the outside of the cheek for swelling, 10–15 minutes at a time.
 
-## Adult tooth knocked out
-
-- Pick the tooth up by the white crown, not the root.
-- If it is dirty, rinse it for a few seconds in milk or clean water. Do not scrub it.
-- If you can, push it back into its socket and bite gently on a clean handkerchief.
-- If not, bring it in milk, or held inside your cheek. Do not keep it in water.
-- Call now: the first 30–60 minutes matter most.
-
-Do not put a milk tooth back; it can damage the adult tooth growing underneath. The [emergency page](/emergency/) has all the first-aid steps.
+All first-aid steps are on the [emergency page](/emergency/).
 
 ## At your visit
 

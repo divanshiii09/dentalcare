@@ -8,10 +8,8 @@ getHelpToday:
   - "Swelling of the face, gum or jaw"
   - "Fever with toothache"
   - "Pain that keeps you awake"
-doNow:
-  - { icon: medicine, label: "Pain relief", detail: "Your usual painkiller, as the pack directs" }
-  - { icon: chew-other-side, label: "Chew on other side", detail: "Avoid very hot, cold or sweet food" }
-  - { icon: brush, label: "Keep brushing gently", detail: "Trapped food can make it worse" }
+# "Do this now" comes from V1's src/data/first-aid.ts (severe toothache; one source with /emergency/).
+doNowFrom: toothache
 causes:
   - "Quick twinge with cold: sensitive teeth or early decay"
   - "Lingering ache: inflamed nerve, often from deep decay"
@@ -44,7 +42,8 @@ Different causes can feel alike, so notice when the pain starts, how long it las
 
 ## Until your visit
 
-- Don't hold a tablet against the gum; it can burn it.
+- Chew on the other side; avoid very hot, cold or sweet food.
+- Keep brushing gently; trapped food can make it worse.
 - Ask a pharmacist what's safe if you're pregnant or take other medicines.
 - For sensitivity, a sensitive-teeth toothpaste twice a day often helps within weeks.
 - Antibiotics can't remove the cause; the tooth still needs treatment. Don't use leftover antibiotics.
