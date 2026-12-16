@@ -208,10 +208,13 @@ const otherForms = features.videoConsult || features.internationalPage || featur
 
       <h2 id="how-it-flows">Where your request goes</h2>
       <ol>
-        <li>When you send the form, it travels over an encrypted (HTTPS) connection to our own small server program on Cloudflare Pages.</li>
         <li>
-          That program emails your request to our front desk through [email service]{/* CLIENT: e.g. the clinic's email provider */}. No
-          third-party form service stores it.
+          When you send the form, it travels over an encrypted (HTTPS) connection to our own small server program. It runs on Vercel, in
+          Vercel's Mumbai (India) data centre.
+        </li>
+        <li>
+          That program keeps no copy. It emails your request to our front desk through [email service]{/* CLIENT: e.g. the clinic's email provider */}.
+          No third-party form service stores it.
         </li>
         <li>The front desk confirms the appointment with you on WhatsApp Business or by phone.</li>
         <li>
@@ -233,13 +236,16 @@ const otherForms = features.videoConsult || features.internationalPage || featur
           </thead>
           <tbody>
             <tr>
-              <td>Cloudflare</td>
-              <td>Hosts this website and runs the form handler. It may process data outside India.</td>
+              <td>Vercel Inc.</td>
+              <td>
+                Hosts this website, serving its pages from computers close to you, and runs the form handler in Mumbai. It may process data,
+                such as technical logs, outside India.
+              </td>
               <td>Your request while it passes through; your IP address.</td>
             </tr>
             <tr>
-              <td>[Email provider]{/* CLIENT */}</td>
-              <td>Delivers appointment requests to the front-desk inbox.</td>
+              <td>[Email provider]{/* CLIENT: the HTTPS email service the form handler uses (MAIL_API_URL); add where it stores data */}</td>
+              <td>Delivers appointment requests from the form handler to the front-desk inbox.</td>
               <td>Your request.</td>
             </tr>
             <tr>
@@ -373,7 +379,7 @@ const otherForms = features.videoConsult || features.internationalPage || featur
       {
         features.analytics ? (
           <p>
-            We count page visits with Cloudflare Web Analytics, which does not use cookies and does not collect your name, phone number or
+            We count page visits with Vercel Web Analytics, which does not use cookies and does not collect your name, phone number or
             health details.
           </p>
         ) : (

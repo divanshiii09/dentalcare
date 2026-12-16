@@ -1,58 +1,60 @@
 /**
- * Cloudflare Pages Function: POST /api/book — the appointment request handler (report §5, §9).
+ * POST /api/book — the appointment request handler (report §5, §9). The only part of the site that
+ * runs on a server: a Vercel Function in Mumbai (bom1), rendered on demand (`prerender = false`).
+ * Every page stays prerendered static HTML. Setup, env vars and the Firewall rule: docs/vercel-hosting.md.
  *
  * 1. Accepts only small form posts from our own pages.
  * 2. Drops bots quietly (hidden honeypot field, too-fast submissions) with a normal "ok".
- * 3. Rate-limits by IP (Cloudflare Rate Limiting binding if configured, else an approximate in-memory count).
+ * 3. Rate-limits by IP: an approximate in-memory count per function instance. The real limit is a
+ *    Vercel Firewall rate-limit rule on /api/book (docs/vercel-hosting.md).
  * 4. Validates with the same rules as the browser (src/lib/booking.ts), plus the fixed-list extras
  *    sent by V3's video / patients-abroad forms and slot picker (src/lib/scheduling/request.ts).
- * 5. Emails the front desk. Nothing is stored here and no third-party form service is used.
- *    Delivery options (see functions/README.md): a Cloudflare `send_email` binding, or an HTTPS
- *    email API. With neither configured the request FAILS (503) so the patient is told to call,
- *    rather than the request being silently lost.
+ * 5. Emails the front desk through an HTTPS email API (MAIL_API_URL, MAIL_API_KEY, MAIL_FROM, MAIL_TO).
+ *    Nothing is stored here and no third-party form service is used. With no delivery configured
+ *    the request FAILS (503) so the patient is told to call, rather than the request being silently lost.
  * 6. Replies with JSON for the enhanced form, or a 303 redirect for the no-JavaScript form.
  *
  * Never logs names, phone numbers or concerns.
  */
-import { concernLabels, MIN_FILL_MS, validateBooking, type BookingRequest } from '../../src/lib/booking';
-import { site } from '../../src/config/site';
-import { features } from '../../src/config/features';
-import { extrasEmailLines, parseRequestExtras, type RequestType } from '../../src/lib/scheduling/request';
+import type { APIRoute } from 'astro';
+import { concernLabels, MIN_FILL_MS, validateBooking, type BookingRequest } from '../../lib/booking';
+import { site } from '../../config/site';
+import { features } from '../../config/features';
+import { extrasEmailLines, parseRequestExtras, type RequestType } from '../../lib/scheduling/request';
 
-interface SendEmailBinding {
-  send(message: unknown): Promise<void>;
-}
-interface RateLimitBinding {
-  limit(opts: { key: string }): Promise<{ success: boolean }>;
-}
+export const prerender = false;
 
 export interface Env {
-  /** Cloudflare Email Routing binding (`[[send_email]] name = "SEND_EMAIL"`). */
-  SEND_EMAIL?: SendEmailBinding;
-  /** HTTPS email API alternative (Resend-compatible JSON: { from, to, subject, text }). */
+  /** HTTPS email API (Resend-compatible JSON: { from, to, subject, text }, Bearer key). */
   MAIL_API_URL?: string;
   MAIL_API_KEY?: string;
   /** Sender and front-desk addresses. */
   MAIL_FROM?: string;
   MAIL_TO?: string;
-  /** Cloudflare Rate Limiting binding (`[[unsafe.bindings]] type = "ratelimit"`), optional. */
-  RATE_LIMITER?: RateLimitBinding;
   /** Comma-separated origins allowed to post, e.g. "https://www.clinic.in". Unset = same origin only. */
   ALLOWED_ORIGINS?: string;
   /** Local testing only: "1" accepts requests without sending email. Never set in production. */
   DEV_ACCEPT?: string;
 }
 
-interface Context {
-  request: Request;
-  env: Env;
-  waitUntil(promise: Promise<unknown>): void;
+/** Read at request time from the function's environment (Vercel project → Settings → Environment Variables). */
+function readEnv(): Env {
+  const e = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
+  return {
+    MAIL_API_URL: e.MAIL_API_URL,
+    MAIL_API_KEY: e.MAIL_API_KEY,
+    MAIL_FROM: e.MAIL_FROM,
+    MAIL_TO: e.MAIL_TO,
+    ALLOWED_ORIGINS: e.ALLOWED_ORIGINS,
+    DEV_ACCEPT: e.DEV_ACCEPT,
+  };
 }
 
 const MAX_BODY = 8 * 1024;
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 5;
-const hits = new Map<string, number[]>(); // approximate: counts within one isolate only
+const MAIL_TIMEOUT_MS = 10_000;
+const hits = new Map<string, number[]>(); // approximate: counts within one function instance only
 
 function clinicToday(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: site.timeZone }).format(now);
@@ -72,11 +74,7 @@ function reply(request: Request, status: number, body: Record<string, unknown>, 
   return new Response(null, { status: 303, headers: { location: new URL(redirectTo, request.url).toString(), 'cache-control': 'no-store' } });
 }
 
-async function rateLimited(ip: string, env: Env): Promise<boolean> {
-  if (env.RATE_LIMITER) {
-    const { success } = await env.RATE_LIMITER.limit({ key: `book:${ip}` });
-    return !success;
-  }
+function rateLimited(ip: string): boolean {
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
   recent.push(now);
@@ -85,12 +83,25 @@ async function rateLimited(ip: string, env: Env): Promise<boolean> {
   return recent.length > MAX_PER_WINDOW;
 }
 
+/**
+ * Our own same-origin check (Astro's built-in one is off in astro.config.mjs, because it would
+ * reject ALLOWED_ORIGINS and answer with plain text instead of the form's JSON / redirect).
+ */
 function originAllowed(request: Request, env: Env): boolean {
   const origin = request.headers.get('origin');
   if (!origin) return true; // some privacy browsers omit it on same-origin form posts
   const self = new URL(request.url).origin;
   const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   return origin === self || allowed.includes(origin);
+}
+
+/** The visitor's IP, for the rate limit only (never logged or emailed). */
+function ipOf(context: { clientAddress: string }): string {
+  try {
+    return context.clientAddress || 'unknown';
+  } catch {
+    return 'unknown'; // Astro throws when the host gives no address (local tests)
+  }
 }
 
 /**
@@ -103,7 +114,7 @@ const typeOn: Record<RequestType, boolean> = { clinic: true, video: features.vid
 const timeLabels = { any: 'Any time', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' } as const;
 
 /** `extra`: lines from V3 forms (request type, chosen slot, time zone…), placed after "Preferred time". */
-export function composeEmail(b: BookingRequest, now = new Date(), extra: string[] = []): { subject: string; text: string } {
+function composeEmail(b: BookingRequest, now = new Date(), extra: string[] = []): { subject: string; text: string } {
   const when = new Intl.DateTimeFormat('en-IN', { timeZone: site.timeZone, dateStyle: 'medium', timeStyle: 'short' }).format(now);
   const day =
     b.day === 'earliest'
@@ -136,47 +147,26 @@ export function composeEmail(b: BookingRequest, now = new Date(), extra: string[
   return { subject: `Appointment request (website) - ${when}`, text: lines.join('\r\n') };
 }
 
-function base64Utf8(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return (btoa(bin).match(/.{1,76}/g) ?? []).join('\r\n');
-}
-
+/** false = no delivery configured. Throws on a network error or timeout. */
 async function deliver(env: Env, mail: { subject: string; text: string }): Promise<boolean> {
-  const from = env.MAIL_FROM;
-  const to = env.MAIL_TO;
-  if (env.SEND_EMAIL && from && to) {
-    const domain = from.split('@')[1] ?? 'localhost';
-    const raw = [
-      `From: ${site.name.replace(/[^\x20-\x7e]/g, '')} website <${from}>`,
-      `To: ${to}`,
-      `Subject: ${mail.subject}`,
-      `Date: ${new Date().toUTCString()}`,
-      `Message-ID: <${crypto.randomUUID()}@${domain}>`,
-      'MIME-Version: 1.0',
-      'Content-Type: text/plain; charset=UTF-8',
-      'Content-Transfer-Encoding: base64',
-      '',
-      base64Utf8(mail.text),
-    ].join('\r\n');
-    // @ts-expect-error — runtime module provided by the Cloudflare Workers runtime.
-    const { EmailMessage } = await import('cloudflare:email');
-    await env.SEND_EMAIL.send(new EmailMessage(from, to, raw));
-    return true;
+  const { MAIL_API_URL: url, MAIL_API_KEY: key, MAIL_FROM: from, MAIL_TO: to } = env;
+  if (!url || !key || !from || !to) return false;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ from, to: [to], subject: mail.subject, text: mail.text }),
+    signal: AbortSignal.timeout(MAIL_TIMEOUT_MS),
+  });
+  if (!res.ok) {
+    console.error('book: mail API answered', res.status);
+    throw new Error('mail API error');
   }
-  if (env.MAIL_API_URL && env.MAIL_API_KEY && from && to) {
-    const res = await fetch(env.MAIL_API_URL, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${env.MAIL_API_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], subject: mail.subject, text: mail.text }),
-    });
-    return res.ok;
-  }
-  return false;
+  return true;
 }
 
-export async function onRequestPost({ request, env }: Context): Promise<Response> {
+export const POST: APIRoute = async (context) => {
+  const { request } = context;
+  const env = readEnv();
   const lang = new URL(request.url).searchParams.get('lang') === 'hi' ? 'hi' : 'en';
   const prefix = lang === 'hi' ? '/hi' : '';
 
@@ -202,8 +192,7 @@ export async function onRequestPost({ request, env }: Context): Promise<Response
     return reply(request, 200, { ok: true }, received);
   }
 
-  const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
-  if (await rateLimited(ip, env)) return reply(request, 429, { ok: false, error: 'rate_limited' }, `${base}/book/?error=1#form`);
+  if (rateLimited(ipOf(context))) return reply(request, 429, { ok: false, error: 'rate_limited' }, `${base}/book/?error=1#form`);
 
   // V3 extras (type, slot, time zone, video topic, travel dates): fixed lists only, no free text.
   const extras = extrasOn ? parseRequestExtras(raw) : null;
@@ -217,7 +206,7 @@ export async function onRequestPost({ request, env }: Context): Promise<Response
   try {
     const sent = await deliver(env, composeEmail(result.data, undefined, extras ? extrasEmailLines(extras.data) : []));
     if (!sent && env.DEV_ACCEPT !== '1') {
-      console.error('book: no delivery configured (set SEND_EMAIL or MAIL_API_URL/MAIL_API_KEY, MAIL_FROM, MAIL_TO)');
+      console.error('book: no delivery configured (set MAIL_API_URL, MAIL_API_KEY, MAIL_FROM, MAIL_TO)');
       return reply(request, 503, { ok: false, error: 'unavailable' }, `${base}/book/?error=1#form`);
     }
   } catch (err) {
@@ -225,10 +214,10 @@ export async function onRequestPost({ request, env }: Context): Promise<Response
     return reply(request, 502, { ok: false, error: 'delivery_failed' }, `${base}/book/?error=1#form`);
   }
   return reply(request, 200, { ok: true }, received);
-}
+};
 
 /** Anything other than POST: send people to the form. */
-export function onRequest({ request }: Context): Response {
+export const ALL: APIRoute = ({ request }) => {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { allow: 'POST' } });
   return new Response(null, { status: 303, headers: { location: new URL('/book/', request.url).toString() } });
-}
+};

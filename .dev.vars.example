@@ -1,5 +1,0 @@
-# Copy to .dev.vars for `npx wrangler pages dev dist` (never commit .dev.vars).
-# DEV_ACCEPT=1 accepts booking requests locally without sending email.
-DEV_ACCEPT=1
-MAIL_FROM=website@example.com
-MAIL_TO=frontdesk@example.com

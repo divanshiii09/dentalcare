@@ -1,7 +1,7 @@
 /**
  * Booking-request rules shared by the form (src/components/booking/BookingForm.astro, in the
- * browser) and the Cloudflare Pages Function (functions/api/book.ts, on the server), so both
- * validate identically. Plain TypeScript: no Astro imports, so the function can bundle it.
+ * browser) and the booking endpoint (src/pages/api/book.ts, a Vercel Function on the server), so
+ * both validate identically. Plain TypeScript: no Astro imports, so the browser bundle stays small.
  *
  * Fields (report §5): name + mobile required; concern, day, time, dentist optional; consent
  * required (unticked by default); reminders optional (unticked). No email, no medical history.

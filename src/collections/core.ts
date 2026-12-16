@@ -49,7 +49,7 @@ export const dentists = defineCollection({
     }),
 });
 
-/** Booking-form concern values live in src/lib/booking.ts (shared with the Pages Function). */
+/** Booking-form concern values live in src/lib/booking.ts (shared with the booking endpoint, src/pages/api/book.ts). */
 export { concernKeys };
 
 /** Simplified line diagrams drawn by src/components/treatment/ProcedureDiagram.astro (DCI 8.3.1 allows diagrams). */
