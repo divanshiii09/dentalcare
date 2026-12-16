@@ -32,7 +32,8 @@ fee:
   from: 30000 # CLIENT
   to: 150000 # CLIENT
   per: "for the full course"
-  includes: "Records (photos, X-rays, impressions or scans), the braces or aligners, adjustment visits during treatment and one set of retainers. Metal braces are at the lower end, clear aligners at the upper end."
+  includes: "X-rays, scans, braces or aligners, adjustments, one set of retainers."
+  note: "Metal braces are at the lower end, clear aligners at the upper end."
 signs:
   - "Crowded, overlapping or crooked teeth"
   - "Gaps between the teeth"

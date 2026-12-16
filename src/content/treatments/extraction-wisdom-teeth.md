@@ -32,7 +32,8 @@ fee:
   from: 1000 # CLIENT
   to: 8000 # CLIENT
   per: "per tooth"
-  includes: "A simple extraction is at the lower end; surgical removal of an impacted wisdom tooth is at the upper end. Includes stitches, if needed, and one review visit. X-rays and medicines are charged separately."
+  includes: "Extraction, stitches if needed, one review visit. X-rays, medicines extra."
+  note: "A simple extraction is at the lower end; surgical removal of an impacted wisdom tooth at the upper end."
 signs:
   - "A tooth so broken or decayed that it cannot be repaired"
   - "A tooth that has become very loose because of severe gum disease"

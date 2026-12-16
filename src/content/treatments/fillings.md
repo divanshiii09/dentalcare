@@ -32,7 +32,7 @@ fee:
   from: 1000 # CLIENT
   to: 3000 # CLIENT
   per: "per tooth"
-  includes: "Removing the decay, the tooth-coloured filling, shaping and polishing. X-rays, if needed, are charged separately."
+  includes: "Removing decay, tooth-coloured filling, polishing. X-rays extra."
 signs:
   - "A tooth that is sensitive to sweet, cold or hot food, where the feeling goes away within seconds"
   - "A hole or dark spot you can see, or feel with your tongue"

@@ -32,7 +32,8 @@ fee:
   from: 6000 # CLIENT
   to: 15000 # CLIENT
   per: "per course"
-  includes: "A check of the teeth and gums before treatment, shade recording, and either in-clinic whitening or custom-made take-home trays with gel. Cleaning (scaling) and replacing old fillings or crowns are charged separately."
+  includes: "Teeth and gum check, in-clinic or take-home whitening. Cleaning extra."
+  note: "Replacing old fillings or crowns to match the new shade is charged separately."
 signs:
   - "Teeth that have turned yellow or darker with age"
   - "Stains from tea, coffee, paan, tobacco or smoking that a cleaning does not remove"

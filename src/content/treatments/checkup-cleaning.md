@@ -32,7 +32,7 @@ fee:
   from: 800 # CLIENT
   to: 1500 # CLIENT
   per: "per session"
-  includes: "Scaling (removing tartar) and polishing of all your teeth in one session. The consultation (examination) fee is charged separately, and X-rays are charged only if needed."
+  includes: "Scaling and polishing. Consultation and X-rays extra."
 signs:
   - "It has been more than 6 months since your last check-up"
   - "Gums that bleed when you brush or floss"

@@ -134,7 +134,9 @@ export const treatments = defineCollection({
         from: z.number().int(),
         to: cleared(z.number().int().optional()),
         per: cleared(z.string().optional()), // "per tooth", "per arch"
-        includes: cleared(z.string().optional()),
+        includes: cleared(z.string().optional()), // short fragments, ≤ 10 words: "Scaling and polishing. X-rays extra."
+        // Optional (2026-12-16): what puts the fee at the lower or upper end; shown in "Why fees vary" on /fees/.
+        note: cleared(z.string().optional()),
       })
       .optional(),
     /*
