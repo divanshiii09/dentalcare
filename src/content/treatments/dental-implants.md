@@ -109,6 +109,7 @@ faqs:
 related: [crowns-bridges, dentures, extraction-wisdom-teeth]
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
+signedOff: false # CLIENT: set to true once the reviewing dentist approves this page
 ---
 
 A dental implant replaces the root of a missing tooth. It is a small screw-shaped post, usually made of titanium, placed in the jawbone. Over a few months the bone heals around it and holds it firmly. A connector (abutment) and a crown are then fixed to the post, so the new tooth looks and works much like a natural one, without relying on the teeth next to it for support.

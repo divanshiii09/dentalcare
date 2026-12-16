@@ -4,7 +4,8 @@
  * 1. Accepts only small form posts from our own pages.
  * 2. Drops bots quietly (hidden honeypot field, too-fast submissions) with a normal "ok".
  * 3. Rate-limits by IP (Cloudflare Rate Limiting binding if configured, else an approximate in-memory count).
- * 4. Validates with the same rules as the browser (src/lib/booking.ts).
+ * 4. Validates with the same rules as the browser (src/lib/booking.ts), plus the fixed-list extras
+ *    sent by V3's video / patients-abroad forms and slot picker (src/lib/scheduling/request.ts).
  * 5. Emails the front desk. Nothing is stored here and no third-party form service is used.
  *    Delivery options (see functions/README.md): a Cloudflare `send_email` binding, or an HTTPS
  *    email API. With neither configured the request FAILS (503) so the patient is told to call,
@@ -15,6 +16,8 @@
  */
 import { concernLabels, MIN_FILL_MS, validateBooking, type BookingRequest } from '../../src/lib/booking';
 import { site } from '../../src/config/site';
+import { features } from '../../src/config/features';
+import { extrasEmailLines, parseRequestExtras, type RequestType } from '../../src/lib/scheduling/request';
 
 interface SendEmailBinding {
   send(message: unknown): Promise<void>;
@@ -90,9 +93,17 @@ function originAllowed(request: Request, env: Env): boolean {
   return origin === self || allowed.includes(origin);
 }
 
+/**
+ * V3 request fields are read only while a feature that sends them is on, so with every flag off this
+ * function behaves exactly as V1's did (extra fields ignored, Indian mobiles only).
+ */
+const extrasOn = features.slotPicker || features.videoConsult || features.internationalPage;
+const typeOn: Record<RequestType, boolean> = { clinic: true, video: features.videoConsult, international: features.internationalPage };
+
 const timeLabels = { any: 'Any time', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' } as const;
 
-export function composeEmail(b: BookingRequest, now = new Date()): { subject: string; text: string } {
+/** `extra`: lines from V3 forms (request type, chosen slot, time zone…), placed after "Preferred time". */
+export function composeEmail(b: BookingRequest, now = new Date(), extra: string[] = []): { subject: string; text: string } {
   const when = new Intl.DateTimeFormat('en-IN', { timeZone: site.timeZone, dateStyle: 'medium', timeStyle: 'short' }).format(now);
   const day =
     b.day === 'earliest'
@@ -100,16 +111,18 @@ export function composeEmail(b: BookingRequest, now = new Date()): { subject: st
       : new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(
           new Date(`${b.day}T00:00:00Z`),
         );
-  const phone = `+91 ${b.phone.slice(0, 5)} ${b.phone.slice(5)}`;
+  const intl = b.phone.startsWith('+'); // E.164 from a V3 video / patients-abroad request
+  const phone = intl ? b.phone : `+91 ${b.phone.slice(0, 5)} ${b.phone.slice(5)}`;
   const lines = [
     'New appointment request from the website',
     '',
     `Name:            ${b.name}`,
     `Mobile:          ${phone}`,
-    `WhatsApp:        https://wa.me/91${b.phone}`,
+    `WhatsApp:        https://wa.me/${intl ? b.phone.slice(1) : `91${b.phone}`}`,
     `Concern:         ${b.concern ? concernLabels.en[b.concern] : 'Not given'}`,
     `Preferred day:   ${day}`,
     `Preferred time:  ${timeLabels[b.time]}`,
+    ...extra,
     `Dentist:         ${b.dentist ?? 'No preference'}`,
     `Page language:   ${b.lang === 'hi' ? 'Hindi' : 'English'}`,
     '',
@@ -192,11 +205,17 @@ export async function onRequestPost({ request, env }: Context): Promise<Response
   const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
   if (await rateLimited(ip, env)) return reply(request, 429, { ok: false, error: 'rate_limited' }, `${base}/book/?error=1#form`);
 
-  const result = validateBooking(raw, clinicToday());
+  // V3 extras (type, slot, time zone, video topic, travel dates): fixed lists only, no free text.
+  const extras = extrasOn ? parseRequestExtras(raw) : null;
+  if (extras && !extras.ok) return reply(request, 400, { ok: false, errors: extras.errors }, `${base}/book/?error=1#form`);
+  const type = extras?.data.type ?? 'clinic';
+  if (!typeOn[type]) return reply(request, 400, { ok: false, errors: { type: 'invalid' } }, `${base}/book/?error=1#form`);
+  // Numbers from abroad only on the video / patients-abroad forms; the clinic form stays Indian-only.
+  const result = validateBooking(raw, clinicToday(), { allowInternational: type !== 'clinic' });
   if (!result.ok) return reply(request, 400, { ok: false, errors: result.errors }, `${base}/book/?error=1#form`);
 
   try {
-    const sent = await deliver(env, composeEmail(result.data));
+    const sent = await deliver(env, composeEmail(result.data, undefined, extras ? extrasEmailLines(extras.data) : []));
     if (!sent && env.DEV_ACCEPT !== '1') {
       console.error('book: no delivery configured (set SEND_EMAIL or MAIL_API_URL/MAIL_API_KEY, MAIL_FROM, MAIL_TO)');
       return reply(request, 503, { ok: false, error: 'unavailable' }, `${base}/book/?error=1#form`);

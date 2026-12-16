@@ -92,6 +92,7 @@ faqs:
 related: [gum-treatment, fillings, teeth-whitening]
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
+signedOff: false # CLIENT: set to true once the reviewing dentist approves this page
 ---
 
 A check-up lets the dentist find problems such as decay and gum disease early, often before they cause any pain. Even with careful brushing, some plaque is missed, and over time it hardens into tartar (calculus), which a toothbrush cannot remove. Tartar irritates the gums and makes them bleed. Scaling removes it with an ultrasonic scaler and hand instruments, and polishing leaves the teeth smooth so plaque is easier to clean off at home.

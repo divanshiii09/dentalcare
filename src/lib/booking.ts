@@ -6,6 +6,7 @@
  * Fields (report §5): name + mobile required; concern, day, time, dentist optional; consent
  * required (unticked by default); reminders optional (unticked). No email, no medical history.
  */
+import { normalizeIntlPhone } from './scheduling/request';
 
 /** "What do you need help with?" values. Treatment pages preselect one via /book/?concern=<key>. */
 export const concernKeys = [
@@ -77,7 +78,8 @@ export type BookingErrorCode = 'required' | 'invalid' | 'tooLong';
 
 export interface BookingRequest {
   name: string;
-  phone: string; // 10 digits, no country code
+  /** 10 digits, no country code; or E.164 ("+971501234567") for V3 video / patients-abroad requests only. */
+  phone: string;
   concern: Concern | null;
   day: string; // "earliest" or YYYY-MM-DD
   time: TimeKey;
@@ -93,6 +95,8 @@ export interface BookingRequest {
 export function validateBooking(
   raw: Record<string, string | undefined>,
   todayIso: string,
+  /** `allowInternational`: accept a non-Indian mobile in E.164 (V3 video / patients-abroad forms only). */
+  opts: { allowInternational?: boolean } = {},
 ): { ok: true; data: BookingRequest } | { ok: false; errors: Partial<Record<BookingField, BookingErrorCode>> } {
   const errors: Partial<Record<BookingField, BookingErrorCode>> = {};
 
@@ -101,7 +105,8 @@ export function validateBooking(
   else if (name.length > NAME_MAX) errors.name = 'tooLong';
 
   const rawPhone = (raw.phone ?? '').trim();
-  const phone = normalizeIndianMobile(rawPhone);
+  // Indian mobiles are checked exactly as before; other countries only when the caller allows them.
+  const phone = normalizeIndianMobile(rawPhone) ?? (opts.allowInternational ? normalizeIntlPhone(rawPhone) : null);
   if (!rawPhone) errors.phone = 'required';
   else if (!phone) errors.phone = 'invalid';
 

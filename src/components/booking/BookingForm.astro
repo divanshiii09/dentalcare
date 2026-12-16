@@ -17,6 +17,8 @@ import { hoursSummary, timeBands } from '../../lib/hours';
 import { waLink, waMessages } from '../../lib/whatsapp';
 import { localizePath, type Lang } from '../../i18n/ui';
 import Icon from '../ui/Icon.astro';
+import SlotPicker from '../features/SlotPicker.astro';
+import { features } from '../../config/features';
 
 interface Props {
   lang: Lang;
@@ -209,38 +211,43 @@ const err = 'mt-2 flex items-start gap-1.5 text-sm font-semibold text-emergency'
     </select>
   </div>
 
-  <fieldset>
-    <legend class={label}>{t.day}<Fragment set:html={tag(false)} /></legend>
-    <div class="mt-3 flex flex-wrap gap-2" data-day-chips>
-      <label class="chip relative">
-        <input type="radio" name="day" value="earliest" checked />
-        <span>{t.earliest}</span>
-      </label>
-    </div>
-    <noscript><p class="mt-2 text-sm">{t.noscript}</p></noscript>
-  </fieldset>
+  {/* V3 slot picker (flag `slotPicker`; renders nothing while off). The day/time chips below stay as its
+     fallback: hidden while live times are shown, revealed and re-enabled if they can't load. */}
+  <SlotPicker lang={lang} headingTag="p" />
+  <div data-slot-fallback class:list={['space-y-7', features.slotPicker && 'hidden']}>
+    <fieldset>
+      <legend class={label}>{t.day}<Fragment set:html={tag(false)} /></legend>
+      <div class="mt-3 flex flex-wrap gap-2" data-day-chips>
+        <label class="chip relative">
+          <input type="radio" name="day" value="earliest" checked />
+          <span>{t.earliest}</span>
+        </label>
+      </div>
+      <noscript><p class="mt-2 text-sm">{t.noscript}</p></noscript>
+    </fieldset>
 
-  <fieldset>
-    <legend class={label}>{t.time}<Fragment set:html={tag(false)} /></legend>
-    <div class="mt-3 flex flex-wrap gap-2">
-      <label class="chip relative">
-        <input type="radio" name="time" value="any" checked />
-        <span>{t.anyTime}</span>
-      </label>
-      {
-        bands.map((b) => (
-          <label class="chip relative">
-            <input type="radio" name="time" value={b.band} />
-            <span class="flex-col">
-              {t.bands[b.band]}
-              <small>{b.label}</small>
-            </span>
-          </label>
-        ))
-      }
-    </div>
-    <p id={id('hours')} class="mt-2 text-sm text-muted">{t.hours}</p>
-  </fieldset>
+    <fieldset>
+      <legend class={label}>{t.time}<Fragment set:html={tag(false)} /></legend>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <label class="chip relative">
+          <input type="radio" name="time" value="any" checked />
+          <span>{t.anyTime}</span>
+        </label>
+        {
+          bands.map((b) => (
+            <label class="chip relative">
+              <input type="radio" name="time" value={b.band} />
+              <span class="flex-col">
+                {t.bands[b.band]}
+                <small>{b.label}</small>
+              </span>
+            </label>
+          ))
+        }
+      </div>
+      <p id={id('hours')} class="mt-2 text-sm text-muted">{t.hours}</p>
+    </fieldset>
+  </div>
 
   <div data-dentist-field hidden>
     <label for={id('dentist')} class={label}>{t.dentist}<Fragment set:html={tag(false)} /></label>
@@ -435,8 +442,9 @@ const err = 'mt-2 flex items-start gap-1.5 text-sm font-semibold text-emergency'
           [...(el?.childNodes ?? [])].map((n) => n.textContent?.replace(/\s+/g, ' ').trim()).filter(Boolean).join(', ');
         const summaryData = {
           concern: c ? concernLabels[lang][c] : '',
-          day: chipText(dayInput?.nextElementSibling),
-          time: chipText(timeInput?.nextElementSibling),
+          // A slot from the V3 picker replaces the preferred day/time chips (which it disables).
+          day: (data.get('slot_label') as string | null) || chipText(dayInput?.nextElementSibling),
+          time: data.get('slot_label') ? '' : chipText(timeInput?.nextElementSibling),
           dentist: dentistSel && dentistSel.value !== 'any' && !form.querySelector<HTMLElement>('[data-dentist-field]')!.hidden ? dentistSel.selectedOptions[0]?.text : '',
         };
         try {
@@ -444,6 +452,8 @@ const err = 'mt-2 flex items-start gap-1.5 text-sm font-semibold text-emergency'
         } catch {
           /* storage unavailable: the received page simply shows no summary */
         }
+        // Lets V3's analytics count the send (fetch() never fires a native submit). Carries no form values.
+        form.dispatchEvent(new CustomEvent('clinic:form-sent', { bubbles: true }));
         location.assign(form.dataset.received ?? '/book/received/');
       } catch {
         sendError.textContent = msgs.send;

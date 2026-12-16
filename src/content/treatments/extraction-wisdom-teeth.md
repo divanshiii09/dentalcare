@@ -105,6 +105,7 @@ faqs:
 related: [root-canal-treatment, dental-implants, crowns-bridges]
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
+signedOff: false # CLIENT: set to true once the reviewing dentist approves this page
 ---
 
 A tooth is held in its socket in the jawbone by tiny fibres (the periodontal ligament). In an extraction, the dentist numbs the area, loosens those fibres and lifts the tooth out. Removal is advised when a tooth is too broken or loose to repair, or keeps getting infected. Wisdom teeth, the last molars at the back, usually come through in the late teens or twenties; when there is not enough room, they can get stuck under the gum or bone (impacted).

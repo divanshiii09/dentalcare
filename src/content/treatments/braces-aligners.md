@@ -104,6 +104,7 @@ faqs:
 related: [checkup-cleaning, childrens-dentistry, extraction-wisdom-teeth]
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
+signedOff: false # CLIENT: set to true once the reviewing dentist approves this page
 ---
 
 Braces and clear aligners put gentle, steady pressure on the teeth, which slowly moves them through the bone into new positions. This can straighten crowded or crooked teeth, close gaps and correct how the upper and lower teeth meet (the bite). This treatment (orthodontics) takes months, needs regular visits, and is followed by retainers that hold the teeth in their new positions.

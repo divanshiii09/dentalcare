@@ -94,6 +94,7 @@ faqs:
 related: [fillings, checkup-cleaning, braces-aligners]
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
+signedOff: false # CLIENT: set to true once the reviewing dentist approves this page
 ---
 
 Children's teeth need care from the moment the first milk tooth appears. Milk teeth (primary teeth) help your child chew, speak and smile, and they hold space for the adult teeth that follow. Regular check-ups let the dentist spot early decay, put protective coatings on the teeth, and give you practical advice on brushing and food. Visits are kept short, and we explain each step to your child before we do it.

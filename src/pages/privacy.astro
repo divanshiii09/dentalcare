@@ -8,7 +8,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Container from '../components/ui/Container.astro';
 import Note from '../components/ui/Note.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
-import { features } from '../config/features';
+import { features, featureSettings } from '../config/features';
 import { site } from '../config/site';
 import { getLangFromUrl } from '../i18n/ui';
 import { formatDate } from '../lib/format';
@@ -16,6 +16,10 @@ import { waLink, waMessages } from '../lib/whatsapp';
 
 const lang = getLangFromUrl(Astro.url);
 const address = `${site.address.line1}, ${site.address.locality}, ${site.address.city}, ${site.address.state} ${site.address.pin}, India`;
+// V3 forms (integration request V3-14): each paragraph appears only while its flag is on, so the notice
+// never describes a form that doesn't exist. Keep /hi/privacy/ in step.
+const vc = featureSettings.videoConsult;
+const otherForms = features.videoConsult || features.internationalPage || features.preVisitForm;
 ---
 
 <BaseLayout
@@ -90,6 +94,15 @@ const address = `${site.address.line1}, ${site.address.locality}, ${site.address
               <td>Optional</td>
               <td>To find a slot that suits you.</td>
             </tr>
+            {
+              features.slotPicker && (
+                <tr>
+                  <td>The appointment time you pick, when the form shows free times</td>
+                  <td>Optional</td>
+                  <td>So the front desk can check that time and confirm it with you.</td>
+                </tr>
+              )
+            }
             <tr>
               <td>Preferred dentist</td>
               <td>Optional</td>
@@ -119,6 +132,69 @@ const address = `${site.address.line1}, ${site.address.locality}, ${site.address
         We also note the date and time you sent the request, that you ticked the consent box, and which version of this notice applied, so we
         can show that you agreed.
       </p>
+
+      {
+        otherForms && (
+          <>
+            <h2 id="other-forms">Other request forms</h2>
+            <p>
+              The forms below follow the same rules as the appointment form: a short notice above the send button, one consent box that is
+              never ticked for you, and no free-text questions about your health.
+            </p>
+            {features.videoConsult && (
+              <>
+                <h3 id="video-consult-form">Video consultation request</h3>
+                <p>
+                  On the <a href="/video-consult/">video consultation</a> page we ask for your name, your mobile number (with its country code
+                  if you live outside India), your time zone, a topic chosen from a fixed list and your preferred time. We use them only to
+                  arrange the call and contact you about it. Only our front desk and the dentist on the call see them.
+                </p>
+                <p>
+                  The call takes place on {vc.platform}{/* CLIENT */}, which handles it for us as a service provider (see the table below).
+                  {!vc.recorded && ' We do not record the call.'} The dentist's notes from the call become part of your patient record.
+                </p>
+              </>
+            )}
+            {features.internationalPage && (
+              <>
+                <h3 id="abroad-form">Request from a patient living abroad</h3>
+                <p>
+                  On the <a href="/international/">patients from abroad</a> page we ask for your name, your WhatsApp number with its country
+                  code, your time zone, the dates you will be in {site.city}, a concern chosen from a fixed list, and when we should contact
+                  you. We use them only to plan your appointments around your stay and contact you about them. Only our front desk and the
+                  dentist see them.
+                </p>
+              </>
+            )}
+            {features.preVisitForm && (
+              <>
+                <h3 id="registration-form">Pre-visit registration form</h3>
+                <p>
+                  After an appointment is confirmed, we may send you a private link to a registration form so the dentist can prepare for
+                  your visit. It is the only form on this website that asks about your health. It collects the patient's name, date of birth
+                  and mobile number; for anyone under 18, a parent's or guardian's name and their consent; an emergency contact if you give
+                  one; and answers to a fixed set of health questions, such as allergies, blood thinners or diabetes. Every health question
+                  is optional.
+                </p>
+                <ul>
+                  <li>
+                    We use the answers only to treat you safely (for example, to choose a suitable anaesthetic and check bleeding risks) and
+                    to contact you about your appointment. Never for marketing.
+                  </li>
+                  <li>
+                    Only the dentist treating you and our front desk can see them. They go into the clinic's patient records system,
+                    [practice-management software]{/* CLIENT */}, and are never sent by email.
+                  </li>
+                  <li>
+                    They are kept with your patient record (see <a href="#retention">How long we keep it</a>). If you don't send the form,
+                    nothing is kept.
+                  </li>
+                </ul>
+              </>
+            )}
+          </>
+        )
+      }
 
       <h2 id="why">Why we use it</h2>
       <ul>
@@ -181,6 +257,15 @@ const address = `${site.address.line1}, ${site.address.locality}, ${site.address
               <td>Keeps appointment and clinical records if you visit.</td>
               <td>Your patient record.</td>
             </tr>
+            {
+              features.videoConsult && (
+                <tr>
+                  <td>{vc.platform}{/* CLIENT */}</td>
+                  <td>Runs video consultations, if you ask for one.</td>
+                  <td>Your name or number as shown in the call, and the call's sound and picture while it is in progress.</td>
+                </tr>
+              )
+            }
             <tr>
               <td>Google Maps</td>
               <td>Shows our location on a map, only after you tap "Show map".</td>
@@ -200,6 +285,28 @@ const address = `${site.address.line1}, ${site.address.locality}, ${site.address
           <strong>Patient records, if you visit:</strong> kept for at least 3 years after your last visit, as the Dental Council of India's
           rules require, or longer where another law requires it.
         </li>
+        {
+          features.videoConsult && (
+            <li>
+              <strong>Video consultation requests:</strong> deleted after 90 days if no consultation takes place. The dentist's notes from a
+              call become part of your patient record.
+            </li>
+          )
+        }
+        {
+          features.internationalPage && (
+            <li>
+              <strong>Requests from patients living abroad:</strong> deleted after 90 days if they do not lead to a visit.
+            </li>
+          )
+        }
+        {
+          features.preVisitForm && (
+            <li>
+              <strong>Pre-visit registration answers:</strong> kept with your patient record, for as long as that record is kept.
+            </li>
+          )
+        }
         <li><strong>Your check-up reminders choice:</strong> kept until you withdraw it.</li>
       </ul>
 

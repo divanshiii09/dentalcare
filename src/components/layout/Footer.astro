@@ -1,5 +1,6 @@
 ---
 import { site } from '../../config/site';
+import { features } from '../../config/features';
 import { weekRows } from '../../lib/hours';
 import { localizePath, useTranslations, type Lang } from '../../i18n/ui';
 import Container from '../ui/Container.astro';
@@ -17,10 +18,21 @@ const updated = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-IN', {
   year: 'numeric',
 }).format(new Date(site.lastUpdated));
 
+// Labels for V3's flagged pages. Kept here rather than in src/i18n/ui.ts because ui.ts is also bundled
+// into the browser scripts, and these strings shouldn't change the live site's JavaScript while the flags are off.
+// HINDI REVIEW: the two Hindi labels (the pages themselves are English-only).
+const v3Labels = {
+  en: { video: 'Video consultation', international: 'Patients from abroad' },
+  hi: { video: 'वीडियो कंसल्टेशन', international: 'विदेश में रहने वाले मरीज़' },
+} as const;
+
 // V2's patient-information hubs (integration request #3).
 const reading = [
   { href: '/learn/', label: t('footer.learn') },
   { href: '/aftercare/', label: t('footer.aftercare') },
+  // V3 pages (integration request V3-7): linked only while their flags are on, since the pages don't exist otherwise.
+  ...(features.videoConsult ? [{ href: '/video-consult/', label: v3Labels[lang].video }] : []),
+  ...(features.internationalPage ? [{ href: '/international/', label: v3Labels[lang].international }] : []),
 ];
 
 const legal = [

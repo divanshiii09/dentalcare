@@ -25,6 +25,9 @@ export const waMessages = {
     stop: () => 'STOP',
     siteProblem: () => `Hello ${site.name}, I had a problem using your website. Page: `,
     correction: () => `Hello ${site.name}, I think something on your website needs correcting. Page: `,
+    // V3 pages /video-consult/ and /international/ (integration request V3-8).
+    video: () => `Hello ${site.name}, I'd like to ask about a video consultation. Preferred day/time: `,
+    international: () => `Hello ${site.name}, I live outside India and would like to plan a visit. Preferred day/time: `,
   },
   hi: {
     general: () => `नमस्ते ${site.name}, मुझे अपॉइंटमेंट चाहिए। पसंदीदा दिन/समय: `,
@@ -38,5 +41,8 @@ export const waMessages = {
     stop: () => 'STOP',
     siteProblem: () => `नमस्ते ${site.name}, वेबसाइट इस्तेमाल करने में दिक़्क़त हुई। पेज: `,
     correction: () => `नमस्ते ${site.name}, वेबसाइट पर कुछ ठीक करने की ज़रूरत है। पेज: `,
+    // HINDI REVIEW (V3-8): both lines are gender-neutral on purpose ("मुझे … है"); a fluent speaker should check them.
+    video: () => `नमस्ते ${site.name}, मुझे वीडियो कंसल्टेशन के बारे में पूछना है। पसंदीदा दिन/समय: `,
+    international: () => `नमस्ते ${site.name}, मुझे विदेश से आकर क्लिनिक की विज़िट प्लान करनी है। पसंदीदा दिन/समय: `,
   },
 } satisfies Record<Lang, Record<string, (...args: string[]) => string>>;

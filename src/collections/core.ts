@@ -10,6 +10,14 @@ import { concernKeys } from '../lib/booking';
 
 const lang = z.enum(['en', 'hi']).default('en');
 
+/**
+ * Decap CMS (V3, flag `cms`) saves a cleared optional number, text or image as "" and a cleared
+ * dropdown or relation as null. `cleared()` makes both mean "not set", so the field's own
+ * `.optional()` / `.default()` applies, exactly as if the key were missing (integration request V3-13).
+ * Values typed by hand in the Markdown files parse exactly as before.
+ */
+const cleared = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === '' || v === null ? undefined : v), schema);
+
 export const dentists = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/dentists' }),
   schema: ({ image }) =>
@@ -22,9 +30,9 @@ export const dentists = defineCollection({
         .array(
           z.object({
             degree: z.string(), // "BDS", "MDS"
-            branch: z.string().optional(), // "Orthodontics"
+            branch: cleared(z.string().optional()), // "Orthodontics"
             university: z.string(),
-            year: z.number().int().optional(), // optional only while the client confirms it
+            year: cleared(z.number().int().optional()), // optional only while the client confirms it
           }),
         )
         .min(1),
@@ -34,10 +42,10 @@ export const dentists = defineCollection({
       areas: z.array(z.string()).default([]), // treatment ids this dentist performs
       languages: z.array(z.string()).default([]),
       consulting: z.string(), // "Mon, Wed, Fri · 10:00 am – 2:00 pm"
-      yearsInPractice: z.number().int().optional(),
-      photo: image().optional(), // uniform, modest portrait; client decides (CLAUDE.md → open decisions)
+      yearsInPractice: cleared(z.number().int().optional()),
+      photo: cleared(image().optional()), // uniform, modest portrait; client decides (CLAUDE.md → open decisions)
       lang,
-      order: z.number().default(100),
+      order: cleared(z.number().default(100)),
     }),
 });
 
@@ -70,13 +78,13 @@ export const treatments = defineCollection({
     shortName: z.string(),
     summary: z.string(), // one sentence: what it is
     /** Value preselected in the booking form when the patient books from this page. */
-    concern: z.enum(concernKeys).default('not-sure'),
+    concern: cleared(z.enum(concernKeys).default('not-sure')),
     lang,
-    order: z.number().default(100),
+    order: cleared(z.number().default(100)),
     /** Problem-router keys this treatment answers (tooth-pain, broken-tooth, missing-teeth, gums, alignment, child, check-up, urgent). */
     problems: z.array(z.string()).default([]),
     keyFacts: z.object({
-      treatedBy: reference('dentists').optional(),
+      treatedBy: cleared(reference('dentists').optional()),
       visits: z.string(), // "1–3 visits"
       timePerVisit: z.string(), // "45–90 minutes"
       anaesthesia: z.string(), // "Local anaesthesia"
@@ -91,9 +99,9 @@ export const treatments = defineCollection({
     fee: z
       .object({
         from: z.number().int(),
-        to: z.number().int().optional(),
-        per: z.string().optional(), // "per tooth", "per arch"
-        includes: z.string().optional(),
+        to: cleared(z.number().int().optional()),
+        per: cleared(z.string().optional()), // "per tooth", "per arch"
+        includes: cleared(z.string().optional()),
       })
       .optional(),
     /*
@@ -108,7 +116,7 @@ export const treatments = defineCollection({
       .array(z.object({ option: z.string(), what: z.string(), suitable: z.string() }))
       .default([]),
     steps: z
-      .array(z.object({ title: z.string(), text: z.string(), diagram: z.enum(diagramKeys).optional() }))
+      .array(z.object({ title: z.string(), text: z.string(), diagram: cleared(z.enum(diagramKeys).optional()) }))
       .default([]),
     comfort: z.array(z.string()).default([]), // "Comfort and anaesthesia" — describe the method; no comfort claims (CLAUDE.md banned words)
     aftercare: z.array(z.string()).default([]),

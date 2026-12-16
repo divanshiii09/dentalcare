@@ -105,6 +105,7 @@ faqs:
 related: [checkup-cleaning, dental-implants, dentures]
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
+signedOff: false # CLIENT: set to true once the reviewing dentist approves this page
 ---
 
 Plaque that is not cleaned away hardens into tartar (calculus) along and under the gum line. The gums react by becoming red, swollen and quick to bleed (gingivitis). If this continues, the gum can pull away from the tooth and form pockets where bacteria collect, and the bone that holds the tooth slowly wears away (periodontitis). Gum treatment removes the tartar and bacteria from these pockets so the gums can heal, and regular maintenance cleanings help keep the disease under control.

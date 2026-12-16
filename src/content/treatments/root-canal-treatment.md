@@ -102,6 +102,7 @@ faqs:
 related: [fillings, crowns-bridges, extraction-wisdom-teeth]
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
+signedOff: false # CLIENT: set to true once the reviewing dentist approves this page
 ---
 
 Inside every tooth is soft tissue called the pulp, which contains the tooth's nerve and blood vessels. Deep decay, a crack or an injury can let bacteria reach the pulp, which then becomes inflamed or infected. Root canal treatment removes that tissue, disinfects the narrow canals inside the roots and seals them, so the tooth can stay in your mouth and keep working normally.

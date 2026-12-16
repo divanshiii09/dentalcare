@@ -98,6 +98,7 @@ faqs:
 related: [checkup-cleaning, crowns-bridges, fillings]
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
+signedOff: false # CLIENT: set to true once the reviewing dentist approves this page
 ---
 
 Teeth whitening lightens the colour of your natural teeth. A gel containing hydrogen peroxide or carbamide peroxide is placed on the teeth, where it breaks down stains inside the enamel. It can be done in the clinic, at home with trays made for you, or both. It does not change the colour of crowns, veneers or fillings, and results vary from person to person.

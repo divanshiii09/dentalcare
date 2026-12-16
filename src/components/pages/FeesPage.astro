@@ -10,6 +10,8 @@ import CtaBand from '../ui/CtaBand.astro';
 import Icon from '../ui/Icon.astro';
 import Note from '../ui/Note.astro';
 import PageHeader from '../ui/PageHeader.astro';
+import CostEstimator from '../features/CostEstimator.astro';
+import { features } from '../../config/features';
 import { site } from '../../config/site';
 import { treatmentsHi } from '../../data/treatments-hi';
 import { getTreatments } from '../../lib/content';
@@ -149,6 +151,16 @@ const rows = [
         </tbody>
       </table>
     </div>
+
+    {
+      /* V3 fee-range estimator (flag `costEstimator`). The flag is checked here too so the page gets no
+         empty wrapper while it is off. */
+      features.costEstimator && (
+        <div class="mt-12">
+          <CostEstimator lang={lang} />
+        </div>
+      )
+    }
 
     <div class="mt-12 grid gap-6 md:grid-cols-2">
       <section class="rounded-lg border border-line p-5" aria-labelledby="pay-title">

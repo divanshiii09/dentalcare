@@ -108,6 +108,7 @@ faqs:
 related: [dental-implants, crowns-bridges, extraction-wisdom-teeth]
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
+signedOff: false # CLIENT: set to true once the reviewing dentist approves this page
 ---
 
 A denture is a set of false teeth on a gum-coloured base that you can take out. A complete denture replaces all the teeth in one jaw and rests on the gums. A partial denture replaces some teeth and is held in place by clasps around your remaining teeth. Dentures help you chew and speak clearly, and support the cheeks and lips.
