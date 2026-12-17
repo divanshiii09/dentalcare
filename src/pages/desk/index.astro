@@ -51,7 +51,8 @@ const h1 = 'focus:outline-none';
         <a href="#add" data-nav="add" class={`${pri} aria-[current=page]:bg-brand-hover`}>
           <Fragment set:html={icon('plus')} /><span>Add<span class="max-sm:sr-only"> booking</span></span>
         </a>
-        <button type="button" data-act="sign-out" data-sign-out hidden class={out}>Sign out</button>
+        <!-- Phones: Sign out and Change password are at the foot of the page -->
+        <button type="button" data-act="sign-out" data-sign-out hidden class={`${out} max-sm:hidden`}>Sign out</button>
       </div>
     </div>
   </header>
@@ -210,6 +211,13 @@ const h1 = 'focus:outline-none';
         </form>
         <div data-find-results class="mt-6 space-y-4"></div>
       </section>
+
+      <!-- Signed-in staff only (hidden in demo mode) -->
+      <div data-account hidden class="mt-12 flex flex-wrap items-center gap-x-6 border-t border-line pt-2 text-copy">
+        <p class="basis-full py-2 sm:basis-auto">Signed in as <span data-staff-name class="font-semibold text-ink"></span></p>
+        <a href="/desk/set-password/" class="inline-flex min-h-12 items-center font-semibold text-brand">Change password</a>
+        <button type="button" data-act="sign-out" class="inline-flex min-h-12 cursor-pointer items-center font-semibold text-brand underline hover:text-brand-hover">Sign out</button>
+      </div>
     </div>
   </main>
 

@@ -1,0 +1,64 @@
+---
+/**
+ * Staff password screen (/desk/set-password/ = SET_PASSWORD_PATH in src/lib/desk/auth.ts). Invite
+ * and password-reset emails land here (Supabase's Site URL); signed-in staff come here to change
+ * their password. noindex like every desk page. Filled in by src/lib/desk/client/set-password.ts.
+ */
+import DeskLayout from '../../../components/desk/DeskLayout.astro';
+import { site } from '../../../config/site';
+
+const btn =
+  'inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border px-5 py-2 text-btn font-semibold no-underline transition-colors duration-150 ease-out';
+const out = `${btn} border-brand bg-white text-brand hover:bg-brand-tint hover:text-brand-hover`;
+const control =
+  'block min-h-12 w-full min-w-0 flex-1 rounded-lg border border-line-strong bg-white px-4 text-base text-ink aria-[invalid=true]:border-2 aria-[invalid=true]:border-emergency';
+---
+
+<DeskLayout title="Password · Appointment desk" description="Set or change a staff password for the appointment desk.">
+  <main id="main" tabindex="-1" class="mx-auto max-w-md px-4 py-12 focus:outline-none">
+    <p class="font-bold text-ink">{site.name}<span class="block text-sm font-semibold text-muted">Appointment desk</span></p>
+    <h1 class="mt-6" data-heading>Password</h1>
+
+    <p data-checking class="mt-4 text-copy" role="status">Checking your link…</p>
+
+    <div data-not-configured hidden class="mt-6 rounded-lg border border-line-strong bg-mist p-4 text-ink">
+      <p>Passwords are managed once the desk is connected.</p>
+      <a href="/desk/" class={`${out} mt-3`}>Open the demo desk</a>
+    </div>
+
+    <div data-link-error hidden class="mt-6 rounded-lg border border-emergency bg-emergency-tint p-4">
+      <p data-link-error-text class="font-semibold text-ink"></p>
+      <a href="/desk/login/" class={`${out} mt-3`}>Go to sign in</a>
+    </div>
+
+    <form data-password-form hidden novalidate class="mt-6 space-y-5">
+      <div>
+        <label for="new-password" class="block font-semibold text-ink">New password</label>
+        <p id="new-password-help" class="text-sm text-copy">At least <span data-min>10</span> characters</p>
+        <div class="mt-2 flex gap-2">
+          <input
+            id="new-password"
+            name="password"
+            type="password"
+            autocomplete="new-password"
+            required
+            aria-describedby="new-password-help new-password-error"
+            class={control}
+          />
+          <button type="button" data-toggle aria-controls="new-password" class={`${out} px-4`}>
+            <span data-toggle-text>Show</span><span class="sr-only"> password</span>
+          </button>
+        </div>
+        <p id="new-password-error" data-error role="alert" hidden class="mt-2 text-sm font-semibold text-emergency"></p>
+      </div>
+      <button type="submit" class={`${btn} w-full border-brand bg-brand text-white hover:bg-brand-hover hover:text-white disabled:cursor-wait disabled:opacity-80`}>
+        Save password
+      </button>
+      <a href="/desk/" data-back hidden class="inline-flex min-h-12 items-center font-semibold text-brand">Back to the desk</a>
+    </form>
+  </main>
+</DeskLayout>
+
+<script>
+  import '../../../lib/desk/client/set-password';
+</script>

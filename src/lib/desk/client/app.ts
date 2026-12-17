@@ -844,11 +844,18 @@ async function start() {
   client = conn.client;
   $('[data-demo-banner]').hidden = client.mode !== 'demo';
   $('[data-sign-out]').hidden = client.mode === 'demo';
+  $('[data-account]').hidden = client.mode === 'demo';
+  $('[data-staff-name]').textContent = conn.staff.name;
   renderAddPicker();
   await reload().catch(fail);
   $('[data-loading]').hidden = true;
   $('[data-views]').hidden = false;
   show(false);
+  // Back from /desk/set-password/
+  if (new URLSearchParams(location.search).get('saved') === 'password') {
+    history.replaceState(history.state, '', location.pathname + location.hash);
+    toast('Password saved.');
+  }
 
   // Live desk: pick up new website requests every minute while the tab is visible.
   if (client.mode === 'live') {

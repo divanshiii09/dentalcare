@@ -31,6 +31,20 @@ const control =
       <p id="login-error" data-login-error role="alert" class="text-sm font-semibold text-emergency" hidden></p>
       <button type="submit" class={`${btn} w-full border-brand bg-brand text-white hover:bg-brand-hover hover:text-white disabled:cursor-wait disabled:opacity-80`}>Sign in</button>
     </form>
+
+    <details data-forgot class="mt-6">
+      <summary class="inline-flex min-h-12 cursor-pointer items-center font-semibold text-brand underline hover:text-brand-hover">Forgot password?</summary>
+      <form data-forgot-form novalidate class="mt-2 space-y-4 rounded-lg border border-line bg-mist p-4">
+        <p class="text-copy">We email you a link to choose a new one.</p>
+        <div>
+          <label for="forgot-email" class="block font-semibold text-ink">Email</label>
+          <input id="forgot-email" name="email" type="email" autocomplete="username" aria-describedby="forgot-error" class={control} />
+        </div>
+        <p id="forgot-error" data-forgot-error role="alert" class="text-sm font-semibold text-emergency" hidden></p>
+        <p data-forgot-sent role="status" class="font-semibold text-success" hidden></p>
+        <button type="submit" class={`${btn} border-brand bg-white text-brand hover:bg-brand-tint hover:text-brand-hover disabled:cursor-wait disabled:opacity-80`}>Send reset link</button>
+      </form>
+    </details>
   </main>
 </DeskLayout>
 
