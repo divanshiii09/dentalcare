@@ -55,8 +55,8 @@ export interface Appointment {
    * When the patient said STOP (WhatsApp, call or email). Set = send no reminders at all, not even the
    * 24-hour one; null = no STOP. It belongs to the mobile number: the database keeps it the same on every
    * appointment and patient record with this phone, so setting or clearing it on one applies to all.
-   * New appointments start with the number's STOP, unless the patient ticks the reminders box again
-   * (fresh consent), which clears it for the number. Optional so an API that doesn't store it yet still conforms.
+   * New appointments start with the number's STOP, even with the reminders box ticked: only the front
+   * desk clears it (PATCH `remindersStoppedAt: null`). Optional so an API that doesn't store it yet still conforms.
    */
   remindersStoppedAt?: string | null;
 }

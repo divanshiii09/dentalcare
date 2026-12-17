@@ -58,6 +58,7 @@ export interface Patient {
    * When this mobile number said STOP: no reminders at all, not even the 24-hour one. null = no STOP.
    * It belongs to the number: the database keeps it the same on every patient record and appointment
    * with this phone, so setting or clearing it here (or on one appointment) applies to all of them.
+   * New records start with the number's STOP; only the front desk clears it (PATCH `remindersStoppedAt: null`).
    * Optional so an API that doesn't store it yet still conforms.
    */
   remindersStoppedAt?: string | null;

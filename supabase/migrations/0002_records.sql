@@ -202,8 +202,9 @@ create trigger treatment_courses_log
 -- Reminders STOP belongs to the mobile number: every appointment and patient record with the same
 -- phone has the same reminders_stopped_at.
 --  * New rows start with the number's STOP (0001's carry trigger, extended here to patient records),
---    unless the patient ticks the reminders box (fresh consent), which clears it for the number.
---  * Setting or clearing it on one row applies it to every row with that number.
+--    even when the reminders box is ticked: only the front desk clears a STOP.
+--  * Setting it on one row (new or changed) applies it to every row with that number. Clearing it
+--    (a desk change back to null) does the same; a new row never clears it.
 --  * A patient record that moves to another number takes that number's STOP, if the number is known.
 -- ---------------------------------------------------------------------------------------------
 create or replace function public.desk_carry_reminders_stop()
@@ -212,26 +213,25 @@ language plpgsql
 set search_path = ''
 as $$
 declare
-  latest timestamptz;
+  known   bigint;
+  stopped timestamptz;
 begin
   if tg_op = 'UPDATE' then
     -- Patient records only (appointment phones never change). A STOP set in the same change wins.
     if new.phone = old.phone or new.reminders_stopped_at is distinct from old.reminders_stopped_at then
       return new;
     end if;
-  elsif new.reminders_stopped_at is not null or new.reminders_opt_in then
+  elsif new.reminders_stopped_at is not null then
     return new;
   end if;
-  select s.stopped into latest
+  select count(*), max(s.stopped) into known, stopped
     from (
-      select a.reminders_stopped_at as stopped, a.updated_at from public.appointments a where a.phone = new.phone
+      select a.reminders_stopped_at as stopped from public.appointments a where a.phone = new.phone
       union all
-      select p.reminders_stopped_at, p.updated_at from public.patients p where p.phone = new.phone and p.id <> new.id
-    ) s
-   order by s.updated_at desc, s.stopped desc nulls last  -- a tie keeps the STOP
-   limit 1;
-  if found then
-    new.reminders_stopped_at := latest;
+      select p.reminders_stopped_at from public.patients p where p.phone = new.phone and p.id <> new.id
+    ) s;
+  if known > 0 then
+    new.reminders_stopped_at := stopped;
   end if;
   return new;
 end;
@@ -255,6 +255,9 @@ begin
   end if;
   if tg_op = 'UPDATE' and new.reminders_stopped_at is not distinct from old.reminders_stopped_at then
     return null;
+  end if;
+  if tg_op = 'INSERT' and new.reminders_stopped_at is null then
+    return null;  -- a new row never clears a STOP
   end if;
   update public.appointments set reminders_stopped_at = new.reminders_stopped_at
    where phone = new.phone and reminders_stopped_at is distinct from new.reminders_stopped_at;

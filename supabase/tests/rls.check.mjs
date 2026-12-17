@@ -146,10 +146,10 @@ await db.query(`update public.appointments set reminders_stopped_at = now() wher
 await new Promise((res) => setTimeout(res, 20)); // distinct updated_at (PGlite's clock is coarse)
 await as('service_role');
 r = await db.query(`insert into public.appointments (status, source, name, phone, reminders_opt_in) values ('requested','website','Stop Patient',$1,true) returning reminders_stopped_at`, [STOP_PHONE]);
-check('stop: ticking the reminders box again on the website starts reminders on (fresh consent)', r.rows[0]?.reminders_stopped_at === null);
-await new Promise((res) => setTimeout(res, 20));
-r = await db.query(`insert into public.appointments (status, source, name, phone, reminders_opt_in) values ('requested','website','Stop Patient',$1,false) returning reminders_stopped_at`, [STOP_PHONE]);
-check('stop: the latest visit of the number decides (after fresh consent → on)', r.rows[0]?.reminders_stopped_at === null);
+check('stop: a website request with the reminders box ticked still starts stopped (only the desk clears a STOP)', r.rows[0]?.reminders_stopped_at != null);
+await as('authenticated', STAFF);
+r = await db.query(`insert into public.appointments (source, name, phone, reminders_opt_in) values ('phone','Stop Patient',$1,true) returning reminders_stopped_at`, [STOP_PHONE]);
+check('stop: a desk booking with the reminders box ticked starts stopped too', r.rows[0]?.reminders_stopped_at != null);
 await db.exec(`reset role; delete from public.appointments where phone in ('${STOP_PHONE}', '+919800000002');`);
 
 
@@ -251,7 +251,12 @@ await new Promise((res) => setTimeout(res, 20));
 await as('service_role');
 await db.query(`insert into public.appointments (status, source, name, phone, reminders_opt_in) values ('requested','website','Family Member',$1,true)`, [SP]);
 st = await stopOf(SP);
-check('records stop: a fresh tick on the website clears the STOP for the whole number', noneSet(st) && st.a.length === 2, JSON.stringify(st));
+check('records stop: a website tick does not clear the STOP for the number', allSet(st) && st.a.length === 2, JSON.stringify(st));
+await as('authenticated', STAFF);
+r = await db.query(`insert into public.patients (name, phone, reminders_opt_in) values ('Ticked Box', $1, true) returning reminders_stopped_at`, [SP]);
+check('records stop: a new record with the reminders box ticked starts stopped', r.rows[0]?.reminders_stopped_at != null);
+r = await db.query(`insert into public.patients (name, phone, reminders_stopped_at) values ('Explicit Null', $1, null) returning reminders_stopped_at`, [SP]);
+check('records stop: a new record cannot clear it, even with an explicit null', r.rows[0]?.reminders_stopped_at != null && allSet(await stopOf(SP)));
 await db.exec(`reset role;`);
 await db.query(`delete from public.appointments where phone = any($1)`, [[SP, SQ, SZ]]);
 await db.query(`delete from public.patients where phone = any($1)`, [[SP, SQ, SZ]]);

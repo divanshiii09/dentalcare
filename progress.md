@@ -477,3 +477,14 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
     - `test:desk`: 16 unit tests and 91 PGlite checks, 12 of them new.
     - `test:desk:api`: 69 checks (2 new).
     - tsc on the desk files: clean. `check:words`, `check:links --strict` (5,393) and the banned-words grep: clean.
+- **2026-12-17 (V4 desk backend)** — **Only the front desk clears a STOP** (user's decision). This replaces the "fresh tick clears it" rule from the two entries above.
+  - **Database:**
+    - New appointments and patient records always start with the number's STOP, even with the reminders box ticked, on the website or at the desk.
+    - A new row never clears a STOP, even with an explicit `null`. Only a desk change (PATCH `remindersStoppedAt: null` on any appointment or patient record of the number) clears it, and that spreads to the whole number.
+    - The carry triggers in 0001 and 0002 use the number's STOP (max) instead of its latest row.
+  - **Contract:** comments only, on `Appointment.remindersStoppedAt` (`types.ts`) and `Patient.remindersStoppedAt` (`records.ts`).
+  - **Docs:** `setup.md` and the `privacy-update.md` withdrawal line updated.
+  - **Checks:**
+    - `test:desk`: 16 unit tests and 93 PGlite checks.
+    - `test:desk:api`: 69 checks.
+    - tsc, `check:words`, `check:links --strict` and the banned-words grep: clean.
