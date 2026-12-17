@@ -17,6 +17,10 @@ const paths = {
   undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
   user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  /** The site's tooth outline (src/components/ui/Icon.astro). */
+  tooth:
+    '<path d="M7.5 2.5C5.3 2.5 4 4.3 4 6.6c0 1.9.8 3.2 1.4 4.7.6 1.5.8 3.2 1.1 4.9.3 1.7.9 3.3 2 3.3 1.2 0 1.5-1.5 1.8-3 .3-1.5.6-3 1.7-3s1.4 1.5 1.7 3c.3 1.5.6 3 1.8 3 1.1 0 1.7-1.6 2-3.3.3-1.7.5-3.4 1.1-4.9.6-1.5 1.4-2.8 1.4-4.7 0-2.3-1.3-4.1-3.5-4.1-1.7 0-2.8 1-4.5 1s-2.8-1-4.5-1z"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
 } as const;
 
 export type IconName = keyof typeof paths;
