@@ -2,59 +2,40 @@
 # CLIENT: clinical copy drafted by the web team. The clinic's dentist must review and sign off
 # before launch; then set signedOff: true and lastReviewed to the sign-off date.
 title: "Check-up and cleaning"
-summary: "It's been a while, you've noticed stains or bad breath, or you just want your teeth and gums checked. What a check-up includes and how often you need one."
+summary: "What a check-up and clean involve, and how often to come."
 order: 7
-treatments: ["checkup-cleaning", "gum-treatment", "fillings", "teeth-whitening"]
-getHelpToday: []
+doNowTitle: "What to bring"
+doNow:
+  - { icon: list, label: "Your medicines list", detail: "Including blood thinners and diabetes medicines" }
+  - { icon: xray, label: "Recent X-rays", detail: "Or reports from another dentist" }
+  - { icon: denture, label: "Dentures or retainers", detail: "If you wear them" }
+optionsTitle: "What a visit includes"
+options:
+  - { icon: exam, name: "Check-up", fits: "Teeth, gums, cheeks and tongue checked", visits: "Often every 6–12 months", treatment: checkup-cleaning }
+  - { icon: brush, name: "Scaling and polishing", fits: "Tartar, and stains from tea or tobacco", visits: "1 visit", treatment: checkup-cleaning }
+  - { icon: whitening, name: "Teeth whitening", fits: "A lighter natural colour; a separate treatment", visits: "1–2 visits", treatment: teeth-whitening }
+faqs:
+  - q: "Does scaling weaken the teeth?"
+    a: "No. Scaling removes deposits, not enamel. Teeth may feel sensitive for a few days, and small gaps can show where tartar used to be."
+  - q: "Will it hurt?"
+    a: "Most people find a routine clean comfortable. If your teeth are sensitive, tell the dentist: they can numb the area and go at your pace. You can raise your hand at any time to pause."
+  - q: "I haven't seen a dentist in years. Is that a problem?"
+    a: "Not at all. The dentist starts with a check-up and explains what they find, without judgement, and nothing is done without your agreement."
 reviewedBy: dr-lead-dentist
 lastReviewed: 2026-11-30
 signedOff: false
 ---
 
-## What a check-up includes
+## What the dentist checks
 
-- Questions about your general health, the medicines you take, and anything you have noticed in your mouth.
-- An examination of each tooth for decay, cracks and worn or broken fillings.
-- A check of your gums for bleeding, swelling and pockets.
-- A look at the inside of your cheeks, tongue, palate and throat. This matters especially if you smoke or chew tobacco, gutka or supari.
-- X-rays, only if they are needed, for example to check between back teeth.
-- A clear summary of what the dentist found, and what, if anything, needs treatment. If treatment is suggested, you get the fee for each option and a written estimate before it starts.
+Your health and medicines, each tooth for decay and worn fillings, your gums for bleeding and pockets, and the inside of your cheeks, tongue and throat. That last check matters especially if you smoke or chew tobacco, gutka or supari. X-rays are taken only when needed.
 
-## Cleaning: scaling and polishing
+## The clean
 
-A professional clean removes hardened deposits (tartar or calculus) that a toothbrush cannot shift.
+Scaling uses a fine vibrating tool with a water spray to remove tartar; you'll hear a high-pitched sound. Polishing then smooths the teeth and lifts surface stains. It usually takes 30 to 45 minutes, and teeth may feel sensitive for a day or two.
 
-- **Scaling** uses a fine vibrating instrument with a water spray, and small hand instruments, to remove tartar above and just below the gum line. You'll hear a high-pitched sound and feel vibration and water.
-- **Polishing** smooths the teeth and removes surface stains from tea, coffee, tobacco and supari.
+Cleaning doesn't change your teeth's natural colour; [teeth whitening](/treatments/teeth-whitening/) does. Bad breath most often comes from the tongue, gums, decay or a dry mouth; the dentist will say if a doctor should look too.
 
-A routine clean usually takes 30 to 45 minutes. Your teeth may feel sensitive and your gums a little tender for a day or two afterwards. If your gums are very inflamed, the dentist may suggest a deeper clean over more than one visit; see [Bleeding or swollen gums](/problems/gums/).
+## How often?
 
-## Stains and bad breath
-
-- **Surface stains** from tea, coffee, tobacco and supari usually come off with polishing.
-- **The natural colour of your teeth** doesn't change with cleaning. If you'd like your teeth lighter, [teeth whitening](/treatments/teeth-whitening/) is a separate treatment.
-- **Bad breath** most often comes from a coating on the back of the tongue, gum disease, decay or a dry mouth. Sometimes the cause is outside the mouth, such as the sinuses or the stomach. The dentist can check the mouth first and tell you if you should see a doctor.
-
-## How often should you come?
-
-It depends on your teeth and gums. Many adults are seen every six to twelve months; people with gum disease, diabetes, a dry mouth or a lot of fillings may need to come more often, and some people with very healthy mouths less often. [How often do you need a dental check-up?](/learn/how-often-dental-check-up/) explains more.
-
-## What to bring
-
-- A list of the medicines you take, including blood thinners, diabetes and blood-pressure medicines.
-- Any recent dental X-rays or reports from another dentist.
-- Your spectacles if you need them to read, and any dentures or retainers you wear.
-
-## Questions people ask
-
-### Does scaling weaken the teeth?
-
-No. Scaling removes deposits; it does not remove enamel. Teeth may feel sensitive for a few days, and you may notice small gaps where tartar used to fill the space between teeth. That is normal, and the gums are healthier without the tartar.
-
-### Will it hurt?
-
-Most people find a routine clean comfortable. If your teeth are sensitive or your gums are sore, tell the dentist: they can numb the area and go at your pace. You can raise your hand at any time to pause.
-
-### I haven't been to a dentist in years. Is that a problem?
-
-Not at all. Many people come in after a long gap. The dentist will start with a check-up and explain what they find, without judgement, and nothing is done without your agreement.
+Many adults come every 6 to 12 months; gum disease, diabetes or a dry mouth can mean more often. [How often do you need a check-up?](/learn/how-often-dental-check-up/)

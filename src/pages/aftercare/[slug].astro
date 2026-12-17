@@ -1,20 +1,23 @@
 ---
 /**
- * Aftercare guide template (/aftercare/<treatment-id>/), V2.
- * Order: what it covers → first 24 hours at a glance → when to call → full guide → review stamp.
- * V1's treatment pages link here from their "Aftercare and recovery" section (integration request).
+ * Aftercare guide template (/aftercare/<treatment-id>/), V2 — "scan first" (CLAUDE.md), on V1's
+ * shared visual kit (src/components/ui/). Order: back link → H1 + one line → "First 24 hours"
+ * StepStrip → "Avoid for now" FactChips → CallNowBox "Call us if" (≤ 3) → MoreDetail →
+ * one-line review stamp → Call / WhatsApp / Book.
+ * V1's treatment pages link here from their aftercare section.
  */
 import { getCollection, getEntry, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import CallNowBox from '../../components/ui/CallNowBox.astro';
 import Container from '../../components/ui/Container.astro';
+import FactChips from '../../components/ui/FactChips.astro';
 import Icon from '../../components/ui/Icon.astro';
-import Breadcrumbs from '../../components/content/Breadcrumbs.astro';
+import MoreDetail from '../../components/ui/MoreDetail.astro';
+import StepStrip from '../../components/ui/StepStrip.astro';
 import ContentJsonLd from '../../components/content/ContentJsonLd.astro';
 import CtaBand from '../../components/content/CtaBand.astro';
-import HelpBox from '../../components/content/HelpBox.astro';
-import OnThisPage from '../../components/content/OnThisPage.astro';
-import Prose from '../../components/content/Prose.astro';
 import ReviewStamp from '../../components/content/ReviewStamp.astro';
+import { contentIconGlyph } from '../../components/content/icons';
 import { getTreatmentName } from '../../components/content/treatments';
 import { site } from '../../config/site';
 import { waMessages } from '../../lib/whatsapp';
@@ -26,94 +29,73 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props;
 const { data } = entry;
-const { Content, headings } = await render(entry);
+const { Content } = await render(entry);
 const reviewer = await getEntry(data.reviewedBy);
 if (!reviewer) throw new Error(`aftercare/${entry.id}: reviewer not found`);
 const treatmentName = await getTreatmentName(data.treatment);
 
-const others = (await getCollection('aftercare', (e) => e.data.lang === 'en' && !e.data.draft && e.id !== entry.id)).sort(
-  (a, b) => a.data.order - b.data.order,
-);
-
 const crumbs = [{ label: 'Home', href: '/' }, { label: 'Aftercare guides', href: '/aftercare/' }, { label: data.title }];
+const h2 = 'text-h3 md:text-h3-lg';
 ---
 
-<BaseLayout title={`${data.title} · ${site.name}, ${site.locality}, ${site.city}`} description={data.summary} whatsappMessage={waMessages.en.aftercare()}>
-  <ContentJsonLd
-    slot="head"
-    name={data.title}
-    description={data.summary}
-    breadcrumbs={crumbs}
-    reviewer={reviewer}
-    lastReviewed={data.lastReviewed}
-  />
+<BaseLayout
+  title={`${data.title} · ${site.name}, ${site.locality}, ${site.city}`}
+  description={data.summary}
+  whatsappMessage={waMessages.en.aftercare()}
+>
+  <ContentJsonLd slot="head" name={data.title} description={data.summary} breadcrumbs={crumbs} reviewer={reviewer} lastReviewed={data.lastReviewed} />
 
-  <section class="border-b border-line py-8 md:py-12">
-    <Container>
-      <Breadcrumbs items={crumbs} />
-      <h1 class="mt-4 max-w-measure">{data.title}</h1>
-      <p class="mt-4 max-w-measure">{data.summary}</p>
-      <p class="mt-4 text-sm text-muted">
-        Guide for: <a href={`/treatments/${data.treatment}/`} class="font-semibold">{treatmentName}</a>
-      </p>
-    </Container>
-  </section>
+  <Container class="py-6 md:py-10">
+    <a href="/aftercare/" class="inline-flex min-h-12 items-center gap-1 text-sm font-semibold">
+      <Icon name="chevronRight" size={16} class="rotate-180" />
+      All aftercare guides
+    </a>
+    <h1 class="mt-2 max-w-measure">{data.title}</h1>
+    <p class="mt-2 max-w-measure text-ink">{data.summary}</p>
+    <p class="mt-1 text-sm text-muted">
+      For: <a href={`/treatments/${data.treatment}/`}>{treatmentName}</a> · your dentist's own instructions come first
+    </p>
 
-  <div class="py-12 md:py-16">
-    <Container>
-      <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
-        {
-          data.keyPoints.length > 0 && (
-            <section aria-labelledby="at-a-glance" class="rounded-lg border border-line bg-mist p-4 md:p-6">
-              <h2 id="at-a-glance" class="text-h3 md:text-h3-lg">The first 24 hours at a glance</h2>
-              <ul class="mt-4 space-y-3">
-                {data.keyPoints.map((point) => (
-                  <li class="flex gap-3">
-                    <Icon name="check" size={24} class="text-brand" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-              <p class="mt-4 text-sm text-muted">
-                Your dentist's instructions for your treatment come first, if they differ from this guide.
-              </p>
-            </section>
-          )
-        }
-        {data.callUsIf.length > 0 && <HelpBox title="Call the clinic if" items={data.callUsIf} tone="info" id="call-us" />}
-      </div>
+    {
+      data.keyPoints.length > 0 && (
+        <section aria-labelledby="first-24h" class="mt-8">
+          <h2 id="first-24h" class={h2}>First 24 hours</h2>
+          <StepStrip
+            class="mt-4"
+            labelledby="first-24h"
+            steps={data.keyPoints.map((p) => ({ icon: contentIconGlyph[p.icon], title: p.title, text: p.text }))}
+          />
+        </section>
+      )
+    }
 
-      <div class="mt-12">
-        <OnThisPage headings={headings} />
-      </div>
+    {
+      data.avoid.length > 0 && (
+        <section aria-labelledby="avoid" class="mt-8">
+          <h2 id="avoid" class={h2}>Avoid for now</h2>
+          <FactChips class="mt-3" items={data.avoid.map((text) => ({ text, icon: 'alert' as const }))} />
+        </section>
+      )
+    }
 
-      <Prose class="mt-8">
-        <Content />
-      </Prose>
+    {
+      data.callUsIf.length > 0 && (
+        <CallNowBox
+          id="call-us"
+          title="Call us if"
+          items={data.callUsIf}
+          note="Trouble breathing or swallowing? Nearest hospital emergency department, or 112."
+          class="mt-8 max-w-measure"
+        />
+      )
+    }
 
-      <ReviewStamp reviewedBy={data.reviewedBy} lastReviewed={data.lastReviewed} signedOff={data.signedOff} />
+    <MoreDetail class="mt-10 max-w-measure">
+      <Content />
+    </MoreDetail>
 
-      <nav aria-labelledby="other-guides" class="mt-12">
-        <h2 id="other-guides" class="text-h3 md:text-h3-lg">Other aftercare guides</h2>
-        <ul class="mt-4 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
-          {
-            others.map((g) => (
-              <li>
-                <a href={`/aftercare/${g.id}/`} class="flex min-h-12 items-center gap-2 py-1">
-                  <Icon name="chevronRight" size={20} class="text-brand" />
-                  {g.data.title}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </nav>
-    </Container>
-  </div>
+    <ReviewStamp reviewedBy={data.reviewedBy} lastReviewed={data.lastReviewed} signedOff={data.signedOff} />
+  </Container>
 
-  <CtaBand
-    title="Questions after your treatment?"
-    text="Call or WhatsApp us during clinic hours, or book your follow-up visit."
-    whatsappMessage={waMessages.en.aftercare()}
-  />
+  <CtaBand title="Questions after treatment?" whatsappMessage={waMessages.en.aftercare()} />
 </BaseLayout>
