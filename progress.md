@@ -513,3 +513,10 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
     - Smoke and a11y results are in the commit message.
     - Checked at 375 and 1280 px: home, `/hi/`, `/problems/broken-tooth/`, RCT. No overflow.
     - Before/after screenshots: `presentation/screenshots/polish-{before,after}-*.png`, in the main checkout and not committed.
+- **2026-12-17 (V1, at the user's request)** — **Visual polish merged into `main`; private preview redeployed.**
+  - **Merge:** `main` fast-forwarded from c986524 to 7c10f8e, with no merge commit. On `main`: build 79 pages; `check:words`, `check:links --strict` (5,414) and `check:budget --strict` (0 over) are clean.
+  - **Preview:** `dentalcare-fhrfkcsx3-divanshiii09s-projects.vercel.app`, from `vercel deploy --prebuilt --target=preview` in the main checkout. No alias was added.
+    - Anonymous visitors get a 302 to the Vercel sign-in.
+    - Signed-in visitors (`vercel curl`) get 200 with `X-Robots-Tag: noindex` on `/`, `/hi/`, the RCT page and `/problems/broken-tooth/`. The tinted hero and the step connectors are live.
+    - `dentalcare-kohl.vercel.app` still returns 404.
+
