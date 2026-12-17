@@ -89,7 +89,7 @@ Existing components: `layouts/BaseLayout.astro` (props: `title`, `description`, 
 ## Stack & commands
 
 - **Astro 7** (static output) + **Tailwind CSS 4** (CSS-first `@theme`), TypeScript strict, Node 24. Content in Markdown collections.
-- Planned: **Vercel** hosting (user's decision, 2026-12-16; was Cloudflare Pages) with one **Vercel Function** for the booking form (V1; function region Mumbai `bom1`), **Decap CMS** so the clinic edits fees/hours/dentists (V3), **Vercel Web Analytics** (cookieless, V3). Every page stays prerendered static HTML; only `/api/*` runs as a function. **No database**: the booking function emails the front desk and stores nothing.
+- Planned: **Vercel** hosting (user's decision, 2026-12-16; was Cloudflare Pages) with one **Vercel Function** for the booking form (V1; function region Mumbai `bom1`), **Decap CMS** so the clinic edits fees/hours/dentists (V3), **Vercel Web Analytics** (cookieless, V3). Every page stays prerendered static HTML; only `/api/*` runs as a function. The booking function emails the front desk; from V4 (2026-12-17) it also saves the request to the appointment desk's database (Supabase, Mumbai) when that is configured.
 - Vercel's free Hobby plan is for non-commercial personal use only, so the clinic's live site needs a **Pro** plan (or the team's existing Pro team). Creating the account/project, connecting the domain and deploying all need the user's OK first.
 
 ```bash
@@ -129,6 +129,10 @@ npm run dev -- --port 4321 --ignore-lock
 | **V1 — Launch** | `v1-launch` | Everything a patient needs on day one (report §8 "Must") |
 | **V2 — Content depth** | `v2-content` | The "Should (1–3 months)" content library |
 | **V3 — Advanced & hardening** | `v3-advanced` | "Later" features behind flags + CMS, analytics, quality tooling |
+| **V4 — Appointment desk** (user's request, 2026-12-17) | `v4-desk-ui` + `v4-desk-backend` (two parallel sessions) | Staff-only desk to manage appointment requests |
+
+**V4 — Appointment desk** (staff only; `/desk/`, `noindex`, out of the sitemap and robots-disallowed):
+Minimal, scan-first staff UI on the same design tokens (desktop and phone). Screens: **Requests** (new website requests → pick a time → confirm by one-tap WhatsApp), **Today** (timeline; Arrived / Done / No-show), **Week**, **Add booking** (phone, WhatsApp or walk-in), **Find patient** (by phone or name), **Tomorrow's reminders** (one-tap WhatsApp each). Data: **Supabase Postgres in Mumbai (ap-south-1)** with row-level security; staff sign in with Supabase Auth. Without the env vars the desk runs in **demo mode** (sample data kept in that browser only) and `/api/desk/*` returns 503. The booking function also saves each request when the database is configured (email still goes out). Contract: `src/lib/desk/types.ts` + `src/lib/desk/auth.ts` (coordinator-owned). No medical history or free-text symptoms anywhere in the desk. Unconfirmed, cancelled and no-show requests are deleted after 90 days.
 
 **V1 — Launch** (owns the core site; see §2–§5, §9):
 Treatments mega-menu; homepage (originally 14 sections, §3; cut to about 6 under "Scan first" above) with the "What brings you in today?" router; treatments hub + treatment template + the 11 treatment entries; dentists directory + profile template (registration numbers); Fees & Payment page; Patient Safety page; Contact & directions (photo tour, landmarks, map on tap); Book + `/book/received/` with the request form, DPDP notice and a Cloudflare Pages Function handler; Emergency page; First visit & FAQ; About; Privacy / Terms / Grievance / Accessibility statement / Editorial policy; Hindi versions of Home, Fees, Book (+ received), Contact, Emergency, Privacy; JSON-LD, sitemap, robots, 404.
@@ -162,6 +166,9 @@ Decap CMS (`public/admin/`) for all collections + `site.ts`-equivalent settings;
 | `src/pages/**` (core pages, legal pages, `/hi/` core pages, `styleguide`), `functions/`, `src/collections/core.ts`, `src/content/dentists/`, `src/content/treatments/` (English) | V1 |
 | `src/pages/{problems,aftercare,learn}/`, `src/pages/hi/treatments/` (after V1 merge), `src/collections/library.ts`, `src/content/{problems,aftercare,learn}/`, `src/content/treatments/hi/` (after V1 merge), `src/components/content/`, `docs/front-desk/` | V2 |
 | `src/config/features.ts`, `src/components/features/`, `src/lib/{scheduling,analytics}/`, `src/pages/{international,video-consult,register}/`, `public/admin/`, `tests/`, `scripts/`, `playwright.config.*`, `lighthouserc.*` | V3 |
+| `src/pages/desk/`, `src/components/desk/`, `src/lib/desk/client/` | V4 desk UI |
+| `src/pages/api/desk/`, `src/lib/desk/server/`, `supabase/`, `docs/desk/`, `vercel.json`; may also edit `src/pages/api/book.ts` (save requests) and replace the bodies in `src/lib/desk/auth.ts` | V4 desk backend |
+| `src/lib/desk/types.ts` | Coordinating session (V4 contract) |
 | `progress.md` | Everyone — your own section + append-only Log |
 | `package.json`, `package-lock.json` | Anyone may add a dependency; note it in the Log |
 | `CLAUDE.md`, `reports/`, `research_notes/`, `docs/client/` | The coordinating session / user only |

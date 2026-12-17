@@ -1,0 +1,81 @@
+/**
+ * Appointment desk (V4) — shared contract. READ-ONLY for the V4 sessions:
+ * the desk UI (`src/pages/desk/`, `src/components/desk/`) and the backend
+ * (`src/pages/api/desk/`, `src/lib/desk/server/`, `supabase/`) both build on it.
+ * Need a change? Ask the coordinating session.
+ *
+ * Privacy: no medical history, no free-text symptoms. `concern` is the booking
+ * form's category key only; `note` is a short admin note ("Prefers evenings").
+ */
+import type { BookingRequest } from '../booking';
+
+export type AppointmentStatus =
+  | 'requested' // came in from the website (or a staff-entered request) — needs a time
+  | 'confirmed' // has a time; patient told
+  | 'arrived'
+  | 'done'
+  | 'no_show'
+  | 'cancelled';
+
+export type AppointmentSource = 'website' | 'phone' | 'whatsapp' | 'walk_in';
+
+export interface Appointment {
+  id: string; // uuid
+  createdAt: string; // ISO 8601
+  updatedAt: string; // ISO 8601
+  status: AppointmentStatus;
+  source: AppointmentSource;
+  name: string;
+  /** E.164, e.g. "+919876543210". */
+  phone: string;
+  concern: BookingRequest['concern'] | null;
+  /** As the patient asked on the website: "earliest" or "YYYY-MM-DD". */
+  preferredDay: string | null;
+  /** As the patient asked: "any" | "morning" | "evening" (raw form value). */
+  preferredTime: string | null;
+  /** Set once confirmed. ISO 8601 with +05:30. */
+  start: string | null;
+  durationMin: number; // default 30
+  /** Content-collection id of the dentist, e.g. "dr-lead-dentist". */
+  dentistId: string | null;
+  remindersOptIn: boolean;
+  /** When the patient gave DPDP consent (website) or staff recorded verbal consent. */
+  consentAt: string;
+  /** Short admin note, ≤ 80 chars, never medical details. */
+  note: string | null;
+  reminderSentAt: string | null;
+}
+
+/** Fields the desk may change on an existing appointment. */
+export type AppointmentPatch = Partial<
+  Pick<Appointment, 'status' | 'start' | 'durationMin' | 'dentistId' | 'note' | 'reminderSentAt'>
+>;
+
+/** A booking entered by staff (phone call, WhatsApp, walk-in). */
+export type NewAppointment = Pick<Appointment, 'source' | 'name' | 'phone' | 'concern' | 'remindersOptIn'> &
+  Partial<Pick<Appointment, 'start' | 'durationMin' | 'dentistId' | 'note' | 'preferredDay' | 'preferredTime'>>;
+
+export type StaffRole = 'front_desk' | 'dentist' | 'admin';
+
+export interface Staff {
+  id: string;
+  email: string;
+  name: string;
+  role: StaffRole;
+}
+
+/**
+ * HTTP API (all under `/api/desk/`, JSON, trailing slash, `Authorization: Bearer <Supabase access token>`).
+ *   GET    /api/desk/me/                                  → Staff
+ *   GET    /api/desk/appointments/?from=YYYY-MM-DD&to=YYYY-MM-DD&status=requested,confirmed
+ *                                                         → Appointment[]  (status filter optional; requested ones
+ *                                                           with no `start` are returned when `status` includes them)
+ *   POST   /api/desk/appointments/        body NewAppointment → Appointment (201)
+ *   PATCH  /api/desk/appointments/<id>/   body AppointmentPatch → Appointment
+ *   GET    /api/desk/patients/?q=<phone digits or name>   → Appointment[] (newest first, max 50)
+ * Errors: { error: string } with 400 / 401 (no or bad token) / 403 (not staff) / 404 / 503 (desk not configured).
+ * 503 from /api/desk/me/ means "no database yet": the UI switches to demo mode.
+ */
+export interface DeskError {
+  error: string;
+}
