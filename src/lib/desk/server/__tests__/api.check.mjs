@@ -1,0 +1,151 @@
+// npm run test:desk:api — integration check of the BUILT function (npm run build first; build WITHOUT PUBLIC_SUPABASE_* set) against a mock Supabase + mock mail API (no network, no accounts).
+import http from 'node:http';
+
+import { fileURLToPath } from 'node:url';
+const root = process.argv[2] ?? fileURLToPath(new URL('../../../../../', import.meta.url)).replace(/\/$/, '');
+const fn = (await import(`${root}/.vercel/output/functions/_render.func/.vercel/output/server/entry.mjs`)).default;
+
+const STAFF_ID = '11111111-1111-4111-8111-111111111111';
+const OUTSIDER_ID = '22222222-2222-4222-8222-222222222222';
+const APPT_ID = '6f1c1a8e-3f8e-4d7a-9b1e-0a2b3c4d5e6f';
+const mock = { mailStatus: 200, dbStatus: 201, calls: [] };
+const row = (over = {}) => ({
+  id: APPT_ID, created_at: '2026-12-17T04:00:00+00:00', updated_at: '2026-12-17T04:00:00+00:00', status: 'requested', source: 'website',
+  name: 'Test Patient', phone: '+919876543210', concern: null, preferred_day: 'earliest', preferred_time: 'any', start: null,
+  duration_min: 30, dentist_id: null, reminders_opt_in: false, consent_at: '2026-12-17T04:00:00+00:00', note: null, reminder_sent_at: null, ...over,
+});
+
+const server = http.createServer(async (req, res) => {
+  let body = '';
+  for await (const c of req) body += c;
+  const url = new URL(req.url, 'http://x');
+  const auth = req.headers.authorization ?? '';
+  const call = { method: req.method, path: url.pathname, query: url.search, auth, body: body ? JSON.parse(body) : null, accept: req.headers.accept, prefer: req.headers.prefer };
+  mock.calls.push(call);
+  const send = (status, obj) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(obj === undefined ? '' : JSON.stringify(obj)); };
+  const single = (req.headers.accept ?? '').includes('vnd.pgrst.object');
+  if (url.pathname === '/mail') return send(mock.mailStatus, { id: 'm1' });
+  if (url.pathname === '/auth/v1/user') {
+    if (auth === 'Bearer good') return send(200, { id: STAFF_ID, aud: 'authenticated', role: 'authenticated', email: 'desk@example.com' });
+    if (auth === 'Bearer outsider') return send(200, { id: OUTSIDER_ID, aud: 'authenticated', role: 'authenticated', email: 'x@example.com' });
+    return send(401, { code: 401, error_code: 'bad_jwt', msg: 'invalid JWT' });
+  }
+  if (url.pathname === '/rest/v1/staff') {
+    if (auth === 'Bearer good') return send(200, [{ id: STAFF_ID, email: 'desk@example.com', name: 'Front Desk', role: 'front_desk' }]);
+    if (auth === 'Bearer outsider') return send(200, []);
+    return send(401, { code: 'PGRST301', message: 'JWT invalid' });
+  }
+  if (url.pathname === '/rest/v1/appointments') {
+    if (req.method === 'POST' && auth === 'Bearer service-key') {
+      if (mock.dbStatus >= 400) return send(mock.dbStatus, { code: 'XX000', message: 'boom', details: 'Failing row contains (Test Patient, +919876543210)' });
+      return send(201);
+    }
+    if (req.method === 'POST') { const r = row({ ...call.body, id: APPT_ID }); return send(201, single ? r : [r]); }
+    if (req.method === 'PATCH') {
+      if (call.body.status === 'confirmed' && !call.body.start) return send(400, { code: '23514', message: 'new row for relation "appointments" violates check constraint "appointments_confirmed_has_start"', details: 'Failing row contains (secret)' });
+      if (!url.search.includes(APPT_ID)) return send(single ? 406 : 200, single ? { code: 'PGRST116', message: 'no rows' } : []);
+      const r = row({ ...call.body }); return send(200, single ? r : [r]);
+    }
+    if (req.method === 'GET') {
+      if (url.searchParams.get('start') === 'is.null') return send(200, [row()]);
+      return send(200, [row({ status: 'confirmed', start: '2026-12-18T05:00:00+00:00' })]);
+    }
+  }
+  send(404, { message: 'mock: unknown ' + url.pathname });
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const BASE = `http://127.0.0.1:${server.address().port}`;
+
+function setEnv(e) {
+  for (const k of ['MAIL_API_URL', 'MAIL_API_KEY', 'MAIL_FROM', 'MAIL_TO', 'DEV_ACCEPT', 'PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY']) delete process.env[k];
+  Object.assign(process.env, e);
+}
+const MAIL = { MAIL_API_URL: `${BASE}/mail`, MAIL_API_KEY: 'k', MAIL_FROM: 'a@example.com', MAIL_TO: 'b@example.com' };
+const DB = { PUBLIC_SUPABASE_URL: BASE, PUBLIC_SUPABASE_ANON_KEY: 'anon-key', SUPABASE_SERVICE_ROLE_KEY: 'service-key' };
+
+let ip = 0;
+async function book() {
+  mock.calls = [];
+  const res = await fn.fetch(new Request('https://clinic.example/api/book/', {
+    method: 'POST',
+    headers: { accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': `10.0.0.${++ip}`, 'x-real-ip': `10.0.0.${ip}` },
+    body: 'name=Test+Patient&phone=98765+43210&consent=yes&elapsed=9000&reminders=yes&time=evening&concern=gums',
+  }));
+  return { status: res.status, body: await res.json(), mailCalls: mock.calls.filter((c) => c.path === '/mail').length, db: mock.calls.find((c) => c.path === '/rest/v1/appointments') };
+}
+
+const results = [];
+const check = (label, cond, info = '') => { results.push([cond ? 'PASS' : 'FAIL', label, info]); };
+
+// ---- /api/book/ ----
+setEnv({}); let r = await book(); check('book: nothing configured → 503 (as before)', r.status === 503 && r.mailCalls === 0 && !r.db, r.status);
+setEnv({ DEV_ACCEPT: '1' }); r = await book(); check('book: DEV_ACCEPT only → 200 (as before)', r.status === 200 && !r.db, r.status);
+setEnv(MAIL); mock.mailStatus = 200; r = await book(); check('book: mail only, ok → 200, no DB call', r.status === 200 && r.mailCalls === 1 && !r.db, r.status);
+setEnv(MAIL); mock.mailStatus = 500; r = await book(); check('book: mail only, fails → 502 (as before)', r.status === 502, r.status);
+setEnv({ ...MAIL, ...DB }); mock.mailStatus = 200; mock.dbStatus = 201; r = await book();
+check('book: mail ok + db ok → 200, both called', r.status === 200 && r.mailCalls === 1 && !!r.db, r.status);
+check('book: saved row is requested/website/+91, service key, no select', r.db && r.db.body.status === 'requested' && r.db.body.source === 'website' && r.db.body.phone === '+919876543210' && r.db.body.reminders_opt_in === true && r.db.body.preferred_time === 'evening' && r.db.body.concern === 'gums' && r.db.auth === 'Bearer service-key' && !!r.db.body.consent_at, JSON.stringify(r.db?.body));
+mock.mailStatus = 200; mock.dbStatus = 500; r = await book(); check('book: mail ok + db fails → 200', r.status === 200, r.status);
+mock.mailStatus = 500; mock.dbStatus = 201; r = await book(); check('book: mail fails + db ok → 200', r.status === 200, r.status);
+mock.mailStatus = 500; mock.dbStatus = 500; r = await book(); check('book: both fail → 502', r.status === 502, r.status);
+setEnv(DB); mock.dbStatus = 201; r = await book(); check('book: db only, ok → 200', r.status === 200 && !!r.db && r.mailCalls === 0, r.status);
+setEnv(DB); mock.dbStatus = 500; r = await book(); check('book: db only, fails → 502', r.status === 502, r.status);
+
+// ---- /api/desk/* ----
+async function desk(method, path, { token, body } = {}) {
+  mock.calls = [];
+  const headers = { accept: 'application/json' };
+  if (token) headers.authorization = `Bearer ${token}`;
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  const res = await fn.fetch(new Request(`https://clinic.example${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }));
+  const text = await res.text();
+  return { status: res.status, body: text ? JSON.parse(text) : null, headers: res.headers, calls: mock.calls };
+}
+setEnv({});
+for (const [m, p] of [['GET', '/api/desk/me/'], ['GET', '/api/desk/appointments/'], ['POST', '/api/desk/appointments/'], ['PATCH', `/api/desk/appointments/${APPT_ID}/`], ['GET', '/api/desk/patients/?q=987']]) {
+  const d = await desk(m, p, { token: 'good', body: m === 'GET' ? undefined : {} });
+  check(`desk unconfigured: ${m} ${p} → 503 {error}`, d.status === 503 && typeof d.body.error === 'string' && d.calls.length === 0, d.status);
+}
+setEnv(DB);
+let d = await desk('GET', '/api/desk/me/'); check('me: no token → 401', d.status === 401 && d.body.error, d.status);
+d = await desk('GET', '/api/desk/me/', { token: 'junk' }); check('me: bad token → 401', d.status === 401, d.status);
+d = await desk('GET', '/api/desk/me/', { token: 'outsider' }); check('me: not staff → 403', d.status === 403, d.status);
+d = await desk('GET', '/api/desk/me/', { token: 'good' }); check('me: staff → 200 Staff', d.status === 200 && d.body.id === STAFF_ID && d.body.role === 'front_desk' && d.headers.get('cache-control') === 'no-store', JSON.stringify(d.body));
+check('me: staff query uses the caller token (RLS)', d.calls.find((c) => c.path === '/rest/v1/staff')?.auth === 'Bearer good');
+d = await desk('PUT', '/api/desk/me/', { token: 'good', body: {} }); check('me: PUT → 405', d.status === 405, d.status);
+
+d = await desk('GET', '/api/desk/appointments/?from=2026-12-14&to=2026-12-20&status=requested,confirmed', { token: 'good' });
+const q = d.calls.filter((c) => c.path === '/rest/v1/appointments').map((c) => decodeURIComponent(c.query));
+check('list: 200, unscheduled requests first, then by start', d.status === 200 && d.body.length === 2 && d.body[0].start === null && d.body[1].start === '2026-12-18T10:30:00+05:30', JSON.stringify(d.body.map((a) => a.start)));
+check('list: range query uses IST midnights + status filter', q.some((s) => s.includes('start=gte.2026-12-13T18:30:00.000Z') && s.includes('start=lt.2026-12-20T18:30:00.000Z') && s.includes('status=in.(requested,confirmed)')), q.join(' | '));
+d = await desk('GET', '/api/desk/appointments/?status=confirmed', { token: 'good' });
+check('list: status without requested → no unscheduled query', d.status === 200 && d.calls.filter((c) => c.path === '/rest/v1/appointments').length === 1, d.status);
+d = await desk('GET', '/api/desk/appointments/?status=lost', { token: 'good' }); check('list: bad status → 400', d.status === 400, d.status);
+
+d = await desk('POST', '/api/desk/appointments/', { token: 'good', body: { source: 'walk_in', name: 'Asha Devi', phone: '98765-43210', concern: 'check-up', remindersOptIn: false, start: '2026-12-17T17:00' } });
+const ins = d.calls.find((c) => c.path === '/rest/v1/appointments');
+check('create: 201 Appointment, confirmed, +91, IST start', d.status === 201 && d.body.status === 'confirmed' && d.body.phone === '+919876543210' && d.body.start === '2026-12-17T17:00:00+05:30', JSON.stringify(d.body));
+check('create: insert as the caller (RLS), not service key', ins?.auth === 'Bearer good', ins?.auth);
+d = await desk('POST', '/api/desk/appointments/', { token: 'good', body: { source: 'walk_in', name: 'A', phone: '1' } }); check('create: invalid → 400 {error}', d.status === 400 && /Name/.test(d.body.error), d.body?.error);
+
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { status: 'confirmed', start: '2026-12-18T10:30+05:30' } });
+check('patch: 200 Appointment', d.status === 200 && d.body.status === 'confirmed' && d.body.start === '2026-12-18T10:30:00+05:30', JSON.stringify(d.body));
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { status: 'confirmed' } });
+check('patch: DB check "confirmed needs start" → 400, no row details leaked', d.status === 400 && d.body.error === 'A confirmed appointment needs a start time' && !JSON.stringify(d.body).includes('secret'), JSON.stringify(d.body));
+d = await desk('PATCH', '/api/desk/appointments/not-a-uuid/', { token: 'good', body: { status: 'done' } }); check('patch: bad id → 404', d.status === 404, d.status);
+d = await desk('PATCH', '/api/desk/appointments/33333333-3333-4333-8333-333333333333/', { token: 'good', body: { status: 'done' } }); check('patch: unknown id → 404', d.status === 404, d.status);
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { name: 'x' } }); check('patch: non-patch field → 400', d.status === 400, d.body?.error);
+
+d = await desk('GET', '/api/desk/patients/?q=98765%2043210', { token: 'good' });
+const pq = decodeURIComponent(d.calls.find((c) => c.path === '/rest/v1/appointments')?.query ?? '');
+check('patients: phone digits → like filter, newest first, limit 50', d.status === 200 && pq.includes('phone=like.%9876543210%') && pq.includes('order=created_at.desc') && pq.includes('limit=50'), pq);
+d = await desk('GET', '/api/desk/patients/?q=asha', { token: 'good' });
+const nq = decodeURIComponent(d.calls.find((c) => c.path === '/rest/v1/appointments')?.query ?? '');
+check('patients: name → ilike filter', nq.includes('name=ilike.%asha%'), nq);
+d = await desk('GET', '/api/desk/patients/?q=', { token: 'good' }); check('patients: empty q → 400', d.status === 400, d.status);
+
+server.close();
+for (const [s, l, i] of results) console.log(s, l, s === 'FAIL' ? `[${i}]` : '');
+const failed = results.filter((x) => x[0] === 'FAIL').length;
+console.log(`\n${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);

@@ -1,0 +1,215 @@
+/**
+ * Unit tests for the desk backend's validation and mapping. Run: `npm run test:desk`
+ * (plain `node --test`; Node 24 strips the TypeScript types).
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  concerns,
+  istMidnightUtc,
+  istToday,
+  normalizePhone,
+  parseAppointmentPatch,
+  parseIsoDateTime,
+  parseListQuery,
+  parseNewAppointment,
+  parsePatientQuery,
+  toIstIso,
+} from '../validate.ts';
+import { rowToAppointment, websiteRequestRow, type AppointmentRow } from '../mapping.ts';
+
+test('phone: Indian numbers in any common format → +91 E.164', () => {
+  for (const s of ['9876543210', '98765 43210', '98765-43210', '098765 43210', '+91 98765 43210', '(+91) 98765-43210', '0091 9876543210', '919876543210']) {
+    assert.equal(normalizePhone(s), '+919876543210', s);
+  }
+  assert.equal(normalizePhone('0191-245 6789'), '+911912456789'); // Jammu landline
+});
+
+test('phone: other countries and bad input', () => {
+  assert.equal(normalizePhone('+971 50 123 4567'), '+971501234567');
+  assert.equal(normalizePhone('00971501234567'), '+971501234567');
+  for (const s of ['', '12345', '+91 98765', '+91 0876543210', '98765432101', 'abc', '+0123456789', '0876543210']) {
+    assert.equal(normalizePhone(s), null, s);
+  }
+});
+
+test('concerns mirror concernKeys in src/lib/booking.ts', () => {
+  const src = readFileSync(new URL('../../../booking.ts', import.meta.url), 'utf8');
+  const block = /export const concernKeys = \[([\s\S]*?)\] as const/.exec(src)?.[1] ?? '';
+  const keys = [...block.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual([...concerns], keys);
+});
+
+test('ISO date-times: offsets, Z, and clinic time when no offset', () => {
+  assert.equal(parseIsoDateTime('2026-12-18T10:30+05:30'), '2026-12-18T05:00:00.000Z');
+  assert.equal(parseIsoDateTime('2026-12-18T10:30'), '2026-12-18T05:00:00.000Z');
+  assert.equal(parseIsoDateTime('2026-12-18T05:00:00Z'), '2026-12-18T05:00:00.000Z');
+  assert.equal(parseIsoDateTime('2026-12-18T05:00:00.123456Z'), '2026-12-18T05:00:00.123Z');
+  for (const s of ['2026-12-18', '2026-02-30T10:00', '18/12/2026 10:30', '2026-12-18T25:00', 'tomorrow']) {
+    assert.equal(parseIsoDateTime(s), null, s);
+  }
+  assert.equal(toIstIso('2026-12-18T05:00:00+00:00'), '2026-12-18T10:30:00+05:30');
+  assert.equal(istMidnightUtc('2026-12-18'), '2026-12-17T18:30:00.000Z');
+  assert.equal(istToday(new Date('2026-12-17T19:00:00Z')), '2026-12-18');
+});
+
+test('new appointment: staff booking with a time is confirmed; without one, requested', () => {
+  const now = new Date('2026-12-17T10:00:00Z');
+  const r = parseNewAppointment(
+    { source: 'phone', name: '  Asha   Devi ', phone: '98765 43210', concern: 'tooth-pain', remindersOptIn: true, start: '2026-12-18T10:30+05:30', note: 'Prefers evenings' },
+    now,
+  );
+  assert.ok(r.ok);
+  assert.deepEqual(r.value, {
+    status: 'confirmed',
+    source: 'phone',
+    name: 'Asha Devi',
+    phone: '+919876543210',
+    concern: 'tooth-pain',
+    preferred_day: null,
+    preferred_time: null,
+    start: '2026-12-18T05:00:00.000Z',
+    duration_min: 30,
+    dentist_id: null,
+    reminders_opt_in: true,
+    consent_at: '2026-12-17T10:00:00.000Z',
+    note: 'Prefers evenings',
+  });
+  const walkInLater = parseNewAppointment({ source: 'walk_in', name: 'Ravi', phone: '9876543210', concern: null, remindersOptIn: false });
+  assert.ok(walkInLater.ok && walkInLater.value.status === 'requested' && walkInLater.value.start === null);
+});
+
+test('new appointment: rejects bad input with a readable message', () => {
+  const base = { source: 'phone', name: 'Asha', phone: '9876543210', concern: null, remindersOptIn: false };
+  const bad: [Record<string, unknown>, RegExp][] = [
+    [{ ...base, source: 'email' }, /Source/],
+    [{ ...base, name: 'A' }, /Name/],
+    [{ ...base, name: 'x'.repeat(81) }, /Name/],
+    [{ ...base, phone: '123' }, /Phone/],
+    [{ ...base, concern: 'toothache' }, /Concern/],
+    [{ ...base, note: 'x'.repeat(81) }, /Note/],
+    [{ ...base, start: '18 Dec 10:30' }, /Start/],
+    [{ ...base, durationMin: 0 }, /Duration/],
+    [{ ...base, durationMin: 30.5 }, /Duration/],
+    [{ ...base, dentistId: 'Dr X' }, /Dentist/],
+    [{ ...base, preferredDay: 'monday' }, /Preferred day/],
+    [{ ...base, preferredTime: 'night' }, /Preferred time/],
+    [{ ...base, remindersOptIn: 'yes' }, /remindersOptIn/],
+    [{ ...base, status: 'done' }, /Unknown field: status/],
+    [{ ...base, symptoms: 'pain' }, /Unknown field: symptoms/],
+  ];
+  for (const [body, re] of bad) {
+    const r = parseNewAppointment(body);
+    assert.ok(!r.ok, JSON.stringify(body));
+    assert.match(r.error, re);
+  }
+  assert.ok(!parseNewAppointment(null).ok);
+  assert.ok(!parseNewAppointment([]).ok);
+});
+
+test('patch: only AppointmentPatch fields; null clears; confirmed needs a time', () => {
+  const r = parseAppointmentPatch({ status: 'confirmed', start: '2026-12-18T10:30', note: '', dentistId: null });
+  assert.ok(r.ok);
+  assert.deepEqual(r.value, { status: 'confirmed', start: '2026-12-18T05:00:00.000Z', note: null, dentist_id: null });
+  assert.deepEqual(parseAppointmentPatch({ status: 'arrived' }), { ok: true, value: { status: 'arrived' } });
+  assert.deepEqual(parseAppointmentPatch({ reminderSentAt: '2026-12-17T18:00:00+05:30' }), {
+    ok: true,
+    value: { reminder_sent_at: '2026-12-17T12:30:00.000Z' },
+  });
+  const errors: [unknown, RegExp][] = [
+    [{}, /Nothing to change/],
+    [{ status: 'confirmed', start: null }, /needs a start time/],
+    [{ status: 'gone' }, /Status/],
+    [{ name: 'New name' }, /Unknown field: name/],
+    [{ phone: '+919876543210' }, /Unknown field: phone/],
+    [{ durationMin: null }, /Duration/],
+    [{ note: 'x'.repeat(81) }, /Note/],
+  ];
+  for (const [body, re] of errors) {
+    const p = parseAppointmentPatch(body);
+    assert.ok(!p.ok, JSON.stringify(body));
+    assert.match(p.error, re);
+  }
+});
+
+test('list query: clinic days → UTC range; status filter; unscheduled requests', () => {
+  const now = new Date('2026-12-17T10:00:00Z');
+  const q = parseListQuery(new URLSearchParams('from=2026-12-14&to=2026-12-20&status=confirmed,arrived'), now);
+  assert.ok(q.ok);
+  assert.equal(q.value.fromUtc, '2026-12-13T18:30:00.000Z');
+  assert.equal(q.value.toUtc, '2026-12-20T18:30:00.000Z');
+  assert.deepEqual(q.value.statuses, ['confirmed', 'arrived']);
+  assert.equal(q.value.includeUnscheduled, false);
+  const today = parseListQuery(new URLSearchParams(''), now);
+  assert.ok(today.ok && today.value.from === '2026-12-17' && today.value.to === '2026-12-17' && today.value.statuses === null && today.value.includeUnscheduled);
+  const req = parseListQuery(new URLSearchParams('status=requested'), now);
+  assert.ok(req.ok && req.value.includeUnscheduled);
+  for (const qs of ['from=2026-12-20&to=2026-12-14', 'from=17-12-2026', 'status=lost', 'from=2026-01-01&to=2026-12-31']) {
+    assert.ok(!parseListQuery(new URLSearchParams(qs), now).ok, qs);
+  }
+});
+
+test('patient search: digits search the phone, text searches the name', () => {
+  assert.deepEqual(parsePatientQuery('98765 43210'), { ok: true, value: { kind: 'phone', digits: '9876543210' } });
+  assert.deepEqual(parsePatientQuery('098765-43210'), { ok: true, value: { kind: 'phone', digits: '9876543210' } });
+  assert.deepEqual(parsePatientQuery('+91 98765'), { ok: true, value: { kind: 'phone', digits: '9198765' } });
+  assert.deepEqual(parsePatientQuery('  asha  devi '), { ok: true, value: { kind: 'name', text: 'asha devi' } });
+  assert.deepEqual(parsePatientQuery('a%_*(b)'), { ok: true, value: { kind: 'name', text: 'a b' } });
+  for (const q of [null, '', '12', 'a', '%%']) assert.ok(!parsePatientQuery(q).ok, String(q));
+});
+
+test('row → Appointment: camelCase, clinic-time timestamps, defaults', () => {
+  const row: AppointmentRow = {
+    id: '6f1c1a8e-3f8e-4d7a-9b1e-0a2b3c4d5e6f',
+    created_at: '2026-12-17T04:00:00.123+00:00',
+    updated_at: '2026-12-17T04:05:00+00:00',
+    status: 'confirmed',
+    source: 'website',
+    name: 'Asha Devi',
+    phone: '+919876543210',
+    concern: 'tooth-pain',
+    preferred_day: 'earliest',
+    preferred_time: 'morning',
+    start: '2026-12-18T05:00:00+00:00',
+    duration_min: null,
+    dentist_id: 'dr-lead-dentist',
+    reminders_opt_in: true,
+    consent_at: '2026-12-17T04:00:00+00:00',
+    note: null,
+    reminder_sent_at: null,
+  };
+  assert.deepEqual(rowToAppointment(row), {
+    id: row.id,
+    createdAt: '2026-12-17T09:30:00+05:30',
+    updatedAt: '2026-12-17T09:35:00+05:30',
+    status: 'confirmed',
+    source: 'website',
+    name: 'Asha Devi',
+    phone: '+919876543210',
+    concern: 'tooth-pain',
+    preferredDay: 'earliest',
+    preferredTime: 'morning',
+    start: '2026-12-18T10:30:00+05:30',
+    durationMin: 30,
+    dentistId: 'dr-lead-dentist',
+    remindersOptIn: true,
+    consentAt: '2026-12-17T09:30:00+05:30',
+    note: null,
+    reminderSentAt: null,
+  });
+  assert.equal(rowToAppointment({ ...row, concern: 'retired-key' }).concern, null);
+});
+
+test('website request → row: requested, website, +91, consent now', () => {
+  const now = new Date('2026-12-17T10:00:00Z');
+  const row = websiteRequestRow({ name: 'Asha', phone: '9876543210', concern: null, day: '2026-12-19', time: 'evening', dentist: null, reminders: false }, now);
+  assert.equal(row.status, 'requested');
+  assert.equal(row.source, 'website');
+  assert.equal(row.phone, '+919876543210');
+  assert.equal(row.preferred_day, '2026-12-19');
+  assert.equal(row.preferred_time, 'evening');
+  assert.equal(row.start, null);
+  assert.equal(row.consent_at, '2026-12-17T10:00:00.000Z');
+  assert.equal(websiteRequestRow({ name: 'A B', phone: '+971501234567', concern: null, day: 'earliest', time: 'any', dentist: null, reminders: true }, now).phone, '+971501234567');
+});

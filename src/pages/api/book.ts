@@ -9,9 +9,13 @@
  *    Vercel Firewall rate-limit rule on /api/book (docs/vercel-hosting.md).
  * 4. Validates with the same rules as the browser (src/lib/booking.ts), plus the fixed-list extras
  *    sent by V3's video / patients-abroad forms and slot picker (src/lib/scheduling/request.ts).
- * 5. Emails the front desk through an HTTPS email API (MAIL_API_URL, MAIL_API_KEY, MAIL_FROM, MAIL_TO).
- *    Nothing is stored here and no third-party form service is used. With no delivery configured
- *    the request FAILS (503) so the patient is told to call, rather than the request being silently lost.
+ * 5. Emails the front desk through an HTTPS email API (MAIL_API_URL, MAIL_API_KEY, MAIL_FROM, MAIL_TO)
+ *    and, from V4, saves the request to the appointment desk's database (Supabase, Mumbai) when
+ *    PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are set (src/lib/desk/server/, docs/desk/setup.md).
+ *    Both run side by side: the request succeeds if EITHER the email or the database took it, so one
+ *    failing never loses a request the other accepted. No third-party form service is used. With
+ *    neither configured the request FAILS (503) so the patient is told to call, rather than the request
+ *    being silently lost.
  * 6. Replies with JSON for the enhanced form, or a 303 redirect for the no-JavaScript form.
  *
  * Never logs names, phone numbers or concerns.
@@ -20,7 +24,9 @@ import type { APIRoute } from 'astro';
 import { concernLabels, MIN_FILL_MS, validateBooking, type BookingRequest } from '../../lib/booking';
 import { site } from '../../config/site';
 import { features } from '../../config/features';
-import { extrasEmailLines, parseRequestExtras, type RequestType } from '../../lib/scheduling/request';
+import { extrasEmailLines, parseRequestExtras, type RequestExtras, type RequestType } from '../../lib/scheduling/request';
+import { readDeskEnv } from '../../lib/desk/server/env.ts';
+import { saveWebsiteRequest } from '../../lib/desk/server/save.ts';
 
 export const prerender = false;
 
@@ -164,6 +170,21 @@ async function deliver(env: Env, mail: { subject: string; text: string }): Promi
   return true;
 }
 
+/** Error name (or our own code-only message) for the log: never the request's contents. */
+function errName(err: unknown): string {
+  if (!(err instanceof Error)) return 'unknown';
+  return err.message.startsWith('desk save failed') ? err.message : err.name;
+}
+
+/** Short admin note for the desk from V3's fixed-list extras (request type, chosen slot). Never health details. */
+function deskNote(x: RequestExtras): string | null {
+  const parts = [
+    x.type === 'video' ? 'Video consultation' : x.type === 'international' ? 'Patient abroad' : null,
+    x.slotLabel ? `Asked for ${x.slotLabel}` : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ').slice(0, 80) : null;
+}
+
 export const POST: APIRoute = async (context) => {
   const { request } = context;
   const env = readEnv();
@@ -203,15 +224,31 @@ export const POST: APIRoute = async (context) => {
   const result = validateBooking(raw, clinicToday(), { allowInternational: type !== 'clinic' });
   if (!result.ok) return reply(request, 400, { ok: false, errors: result.errors }, `${base}/book/?error=1#form`);
 
-  try {
-    const sent = await deliver(env, composeEmail(result.data, undefined, extras ? extrasEmailLines(extras.data) : []));
-    if (!sent && env.DEV_ACCEPT !== '1') {
-      console.error('book: no delivery configured (set MAIL_API_URL, MAIL_API_KEY, MAIL_FROM, MAIL_TO)');
-      return reply(request, 503, { ok: false, error: 'unavailable' }, `${base}/book/?error=1#form`);
-    }
-  } catch (err) {
-    console.error('book: delivery failed', err instanceof Error ? err.name : 'unknown');
+  // Email and database side by side; either one taking the request is enough.
+  const b = result.data;
+  const [mail, saved] = await Promise.allSettled([
+    deliver(env, composeEmail(b, undefined, extras ? extrasEmailLines(extras.data) : [])),
+    saveWebsiteRequest(readDeskEnv(), {
+      name: b.name,
+      phone: b.phone,
+      concern: b.concern,
+      day: b.day,
+      time: b.time,
+      dentist: b.dentist,
+      reminders: b.reminders,
+      note: extras ? deskNote(extras.data) : null,
+    }),
+  ]);
+  if (mail.status === 'rejected') console.error('book: delivery failed', errName(mail.reason));
+  if (saved.status === 'rejected') console.error('book: saving to the desk failed', errName(saved.reason));
+  const accepted = (mail.status === 'fulfilled' && mail.value) || (saved.status === 'fulfilled' && saved.value === 'saved');
+  if (accepted) return reply(request, 200, { ok: true }, received);
+  if (mail.status === 'rejected' || saved.status === 'rejected') {
     return reply(request, 502, { ok: false, error: 'delivery_failed' }, `${base}/book/?error=1#form`);
+  }
+  if (env.DEV_ACCEPT !== '1') {
+    console.error('book: no delivery configured (set MAIL_API_URL, MAIL_API_KEY, MAIL_FROM, MAIL_TO)');
+    return reply(request, 503, { ok: false, error: 'unavailable' }, `${base}/book/?error=1#form`);
   }
   return reply(request, 200, { ok: true }, received);
 };

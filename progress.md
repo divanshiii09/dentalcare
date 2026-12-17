@@ -178,6 +178,9 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
 | V3-18 | V3 | `src/pages/privacy.astro`, `src/pages/hi/privacy.astro` | Replace the flag-gated "Cloudflare Web Analytics" paragraph with the Vercel Web Analytics text (EN + HI draft in `docs/v3/integration.md`) | Analytics moved to Vercel; the notice must name the tool and what it records. Only before `analytics` goes on | Open |
 | V1-4 | V1 → V3 | `src/components/features/cms/config.yml` | Declare the new optional treatment fields: a `&tr_glance` object (`line`, `forYou` ≤ 3, `visits`, `numbing`, `time`, `aftercare`, `callNow` ≤ 3) before `&tr_signs`, used in `treatments` and `treatments_hi`; `fit` + `visits` in `&tr_options`; an `icon` select in `&tr_steps` (options = `stepIconKeys` in `core.ts`); a new `fee.note` field and a ≤ 10-word hint on `fee.includes`. Exact YAML in the shared notes (`v1-scan-first-phase2-cms-patch.md`) | Round 6 phase 2 added these fields to `core.ts` and the 11 English entries; `check:cms` reports 139 "not declared" errors (no others) until the CMS config has them | Done (V3, 2026-12-16): V1's YAML applied as written, `*tr_glance` also in `treatments_hi`; `steps.icon` options checked against `stepIconKeys`; `fee.note` added in the follow-up round; `check:cms` 0 errors |
 | V1-5 | V1 → V2 | `src/content/treatments/hi/*.md` | Add in Hindi: `glance.line`, `glance.forYou` (3), `glance.visits`, `glance.numbing`, `glance.time`, `glance.aftercare`, `glance.callNow` (3), and `options[].fit` + `options[].visits` (no `steps[].icon`: Hindi pages use the English icons). Shorten two option names that become card headings (> 6 words): gum-treatment "मसूड़ों की गहरी सफ़ाई (स्केलिंग और रूट प्लेनिंग)", teeth-whitening "किसी एक गहरे पड़े दांत को सफ़ेद करना" | The new treatment template shows these first; without them it falls back to the long fields, and the 11 Hindi pages are 372–550 words (budget 250). All fields are optional, so the entries build today. English entries show the pattern (e.g. `root-canal-treatment.md`) | ✅ Done (V2, 2026-12-16): all 11 Hindi pages 238–244 words on `check:budget` |
+| V4B-1 | V4 desk backend | `src/pages/privacy.astro`, `src/pages/hi/privacy.astro`, `site.lastUpdated` in `src/config/site.ts` | Apply `docs/desk/privacy-update.md` (EN + HI): Supabase as a processor (Mumbai), the "where your request goes" step, the 90-day deletion bullet, and the attended-appointments bullet. Bump `site.lastUpdated`. The Hindi needs a fluent review. | From the deploy that sets `SUPABASE_SERVICE_ROLE_KEY`, website requests are also stored in Supabase (a new DPDP processor). Apply in the same deploy, not before. | Open |
+| V4B-2 | V4 desk backend | `docs/vercel-hosting.md`, `.env.example` | Add `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` (Sensitive) to the variables table and `.env.example`. Change "No database. The function emails the front desk and stores nothing." to point at `docs/desk/setup.md`. Add `/api/desk/*` to "What runs where". | The hosting doc and example env are V1's; the desk adds three variables and four routes to the same function. | Open |
+| V4B-3 | V4 desk backend → coordinating session | `src/lib/desk/types.ts` (contract), `src/lib/desk/auth.ts` | (a) Add `remindersOptIn` to `AppointmentPatch` so the desk can record a WhatsApp STOP (DPDP withdrawal). The backend then needs one validator line and `reminders_opt_in` in the column grant. (b) Optional: `setPassword(password)` in `auth.ts` plus a "set your password" screen, so Supabase "Invite user" and password-reset links work. Until then, setup creates users with a temporary password. | Gaps found while building the backend. Neither blocks tonight's demo. | Open: coordinator decision |
 
 ---
 
@@ -354,3 +357,30 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
     - The older deployment's addresses also return 302. `dentalcare-kohl.vercel.app` still returns 404.
     - The only difference from `dist/` is Vercel's preview feedback-toolbar script, which Vercel adds to previews for signed-in team members. It is not in our build and not on production.
     - Still no production deployment of the redesign; don't use `--prod` before launch.
+- **2026-12-17 (V4 desk backend, branch `claude/v4-desk-backend-1f2812`)** — **Appointment desk backend.** Nothing created, deployed or pushed.
+  - **Database** (`supabase/migrations/0001_desk.sql`):
+    - Tables `staff`, `appointments` (columns = `Appointment` in snake_case) and `appointment_events` (status audit, written by trigger, `actor = auth.uid()`). Plus an `updated_at` trigger.
+    - Checks: status and source lists, E.164 phone, note ≤ 80, and "confirmed needs a start".
+    - RLS on every table, through `is_staff()`. Column grants: staff may change only the `AppointmentPatch` fields. No anon access, no deletes.
+    - `desk_retention()` deletes `requested` / `cancelled` / `no_show` rows 90 days after their last change. pg_cron job `desk-retention` runs at 02:00 IST (20:30 UTC). If pg_cron is off, the migration prints a notice instead.
+  - **API** (`src/pages/api/desk/`, `src/lib/desk/server/`): `GET me/`, `GET`/`POST appointments/`, `PATCH appointments/<id>/`, `GET patients/`, exactly as `types.ts`.
+    - Each call uses a per-request Supabase client with the caller's token, so RLS applies.
+    - Errors: 503 when not configured, 401 for no or bad token, 403 for no staff row, 400 with a readable `{error}`, 404, 405.
+    - Phone → E.164 (+91 default). Start times without an offset are read as IST. Every timestamp goes out as `…+05:30`.
+    - Logs hold error codes only.
+    - `.vercel/output/config.json` routes all four paths to the `bom1` function.
+  - **`src/lib/desk/auth.ts`:** Supabase Auth (`signInWithPassword`, `signOut({scope:'local'})`, `getSession` token). supabase-js loads lazily, so demo mode never downloads it. Bad credentials throw `Wrong email or password`.
+  - **`/api/book/`:** email and database save run side by side (`Promise.allSettled`). The request succeeds if either took it. With neither configured, the behaviour is unchanged (503, or `DEV_ACCEPT`).
+  - **Docs:** `docs/desk/setup.md` (project in Mumbai, pg_cron, migration, staff, Vercel vars, checks) and `docs/desk/privacy-update.md` (EN + HI).
+  - **Integration requests:**
+    - V4B-1: privacy notice (V1).
+    - V4B-2: hosting doc and `.env.example` (V1).
+    - V4B-3: `remindersOptIn` in `AppointmentPatch` and an optional `setPassword` (coordinator).
+  - **Dependencies:** `@supabase/supabase-js` ^2.120.1; dev `@electric-sql/pglite` 0.6.3. Scripts `test:desk` and `test:desk:api`.
+  - **Checks:**
+    - `astro build --force`: 76 pages.
+    - `check:words` and the CLAUDE.md grep: clean.
+    - `check:links --strict`: 5,393 links, none broken.
+    - `test:desk`: 11 unit tests, plus 33 PGlite checks of RLS, grants, triggers, constraints and retention.
+    - `test:desk:api`: 37 checks of the built function against a mock Supabase and mail API (every email × database outcome, 503/401/403, list/create/patch/search).
+    - Dev server on port 4521 with no env vars: every desk route answers 503 `{error}`. `/api/book/` answers as before: 503 JSON, 303 to `/book/?error=1#form`, 400 field errors, 200 for bots.

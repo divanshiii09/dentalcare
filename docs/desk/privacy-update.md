@@ -1,0 +1,102 @@
+# Privacy notice update for the appointment desk (proposed)
+
+Owner: V4 desk backend proposes; **V1 applies it** to `src/pages/privacy.astro` and `src/pages/hi/privacy.astro` (integration request V4B-1 in progress.md). It goes live **with** the desk, meaning the deploy that first sets `SUPABASE_SERVICE_ROLE_KEY`, not before. Until then the current notice is accurate: requests are only emailed.
+
+Supabase stores booking requests from then on, so under the DPDP Act it is a new **Data Processor**. The notice has to say:
+
+- who Supabase is;
+- where the data is kept (Mumbai);
+- what is stored;
+- who can see it;
+- how long it is kept.
+
+The Hindi text below is a natural rewrite, not a literal translation. **It needs a fluent speaker's review**, like the rest of the Hindi pages.
+
+When it is applied, also bump `site.lastUpdated` in `src/config/site.ts`. The footer shows it, and the booking email quotes it as the notice version.
+
+---
+
+## 1. "Where your request goes" (`#how-it-flows`): replace step 2
+
+**English**
+
+> That program emails your request to our front desk through [email service], and saves it in our appointment system, a database run for us by Supabase in its Mumbai (India) data centre. Only clinic staff who sign in can see it there. No third-party form service stores it.
+
+**Hindi**
+
+> यह प्रोग्राम आपका अनुरोध [ईमेल सेवा] के ज़रिए हमारे फ़्रंट डेस्क को ईमेल करता है, और उसे हमारे अपॉइंटमेंट सिस्टम में सेव करता है। यह सिस्टम एक डेटाबेस है, जिसे Supabase हमारे लिए अपने मुंबई (भारत) के डेटा सेंटर में चलाता है। वहाँ इसे सिर्फ़ क्लिनिक के वे कर्मचारी देख सकते हैं जो साइन इन करते हैं। कोई बाहरी फ़ॉर्म सेवा इसे अपने पास नहीं रखती।
+
+(Keep the `{/* CLIENT */}` comment on `[email service]` / `[ईमेल सेवा]`.)
+
+## 2. "Companies that handle data for us" (`#processors`): add a row after the email service
+
+| Service | What it does for us | What it handles |
+|---|---|---|
+| Supabase, Inc. | Runs our appointment system: the database where your request and appointment time are kept, and the clinic staff's sign-in. Data is stored in Mumbai (India). Support and technical logs may be handled outside India. | Your request (name, mobile number, the concern you chose from the list, preferred day and time, reminders choice), and the appointment time and status. |
+
+**Hindi**
+
+| सेवा | हमारे लिए क्या करती है | कौन-सी जानकारी संभालती है |
+|---|---|---|
+| Supabase, Inc. | हमारा अपॉइंटमेंट सिस्टम चलाती है: वह डेटाबेस जिसमें आपका अनुरोध और अपॉइंटमेंट का समय रखा जाता है, और क्लिनिक कर्मचारियों का साइन-इन। जानकारी मुंबई (भारत) में रखी जाती है। सहायता और तकनीकी लॉग भारत के बाहर भी प्रोसेस हो सकते हैं। | आपका अनुरोध (नाम, मोबाइल नंबर, सूची से चुनी गई परेशानी, पसंद का दिन और समय, रिमाइंडर की आपकी पसंद), और अपॉइंटमेंट का समय व स्थिति। |
+
+Astro markup, for the English table:
+
+```astro
+<tr>
+  <td>Supabase, Inc.</td>
+  <td>
+    Runs our appointment system: the database where your request and appointment time are kept, and the clinic staff's sign-in. Data is
+    stored in Mumbai (India). Support and technical logs may be handled outside India.
+  </td>
+  <td>
+    Your request (name, mobile number, the concern you chose from the list, preferred day and time, reminders choice), and the
+    appointment time and status.
+  </td>
+</tr>
+```
+
+## 3. "How long we keep it" (`#retention`): replace the first bullet
+
+**English**
+
+> **Appointment requests that do not lead to a visit** (not confirmed, cancelled, or missed): deleted automatically from our appointment system 90 days after the last change, and the copy emailed to the front desk is deleted after 90 days too.
+
+**Hindi**
+
+> **जिन अनुरोधों से क्लिनिक आना नहीं हुआ** (पक्का नहीं हुआ, रद्द हुआ, या आप नहीं आ पाए): आख़िरी बदलाव के 90 दिन बाद हमारे अपॉइंटमेंट सिस्टम से अपने-आप मिट जाते हैं, और फ़्रंट डेस्क को भेजी गई ईमेल कॉपी भी 90 दिन बाद मिटा दी जाती है।
+
+Add one bullet after it:
+
+**English**
+
+> **Appointments you attend:** the date, time and status are kept in our appointment system as part of your visit history, for as long as your patient record is kept.
+
+**Hindi**
+
+> **जिन अपॉइंटमेंट पर आप आए:** तारीख़, समय और स्थिति हमारे अपॉइंटमेंट सिस्टम में आपके क्लिनिक आने के रिकॉर्ड के तौर पर रखी जाती है, तब तक जब तक आपका मरीज़ रिकॉर्ड रखा जाता है।
+
+## 4. Optional: "Who can see it" (one sentence, under `#why` or `#how-it-flows`)
+
+**English**
+
+> Inside the clinic, only staff with their own sign-in can see appointment requests, and every change of status is recorded with who made it.
+
+**Hindi**
+
+> क्लिनिक में अपॉइंटमेंट के अनुरोध सिर्फ़ वही कर्मचारी देख सकते हैं जिनका अपना साइन-इन है, और स्थिति में हर बदलाव इस जानकारी के साथ दर्ज होता है कि वह किसने किया।
+
+## What is NOT changing
+
+- The form collects exactly the same fields. Nothing new is asked.
+- There is still no medical history or free-text symptom field anywhere.
+- Consent wording and the consent checkbox stay the same. The database stores the time consent was given, as the email already does.
+- Withdrawal and the grievance officer stay the same.
+  - Gap: the desk cannot yet switch reminders off on an existing appointment, because `remindersOptIn` is not in `AppointmentPatch`, the V4 contract.
+  - Until the coordinating session adds it, the front desk writes "No reminders (STOP)" in the appointment's note and does not send any. Reminders are sent by hand, one tap per patient, so nothing goes out automatically.
+
+## Client / legal checks before go-live
+
+- Sign Supabase's DPA (Data Processing Addendum) for the clinic's organisation, and file it with the other processor agreements.
+- Check that the project region shows **ap-south-1** under Project Settings → General.
+- The clinic decides how long attended-appointment rows are kept. The default is "as long as the patient record": at least 3 years under the DCI rules. The migration never deletes them.
