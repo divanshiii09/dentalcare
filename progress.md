@@ -487,3 +487,10 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
     - `test:desk`: 16 unit tests and 79 PGlite checks, 10 of them new for STOP (carry-over, Undo, fresh consent, other numbers, grants).
     - `test:desk:api`: 67 checks (3 new).
     - tsc on the desk files: clean.
+- **2026-12-17 (coordinating session, at the user's request)** — **Reminders STOP update merged** (desk UI `67a1cad` → a4f7f99, desk backend `04bfcbd` → c92abfb). `progress.md` was the only conflict: the newer V4U-2 and V4B-3 rows were kept, along with all Log entries. With both V4 branches now on `main`, V4U-2 is effectively done.
+  - **Checks on `main`:**
+    - `astro build --force` passes.
+    - `check:words`, `check:links --strict`, `check:budget --strict` and `check:cms`: clean.
+    - `test:desk` and `test:desk:api` (67/67) pass.
+    - After a clean rebuild: `test:smoke` 191 and `test:a11y` 156 passed, 0 failed.
+  - **Preview:** `dentalcare-xt33dkm41-divanshiii09s-projects.vercel.app`, private (302 for anonymous visitors), `noindex`, no alias, desk in demo mode.
