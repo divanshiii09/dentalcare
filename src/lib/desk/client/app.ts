@@ -11,7 +11,7 @@ import { signOut } from '../auth';
 import type { Appointment, AppointmentPatch, AppointmentSource, AppointmentStatus, NewAppointment } from '../types';
 import { connect, DemoClient, DeskHttpError, type DeskClient } from './data';
 import { icon, type IconName } from './icons';
-import { messages, waTo } from './messages';
+import { messages, msgLangLabel, msgLangs, waTo, type MsgLang } from './messages';
 import * as t from './time';
 
 type View = 'today' | 'requests' | 'week' | 'add' | 'find';
@@ -38,6 +38,27 @@ let picker: { id: string; ctx: Ctx; mode: 'confirm' | 'reschedule'; day: string;
 const addPick = { day: '', time: null as string | null };
 let dialogId: string | null = null;
 let undoFn: (() => Promise<void>) | null = null;
+
+/** Language of the WhatsApp messages; saved in this browser only when staff change it. */
+const LANG_KEY = 'desk-wa-lang';
+let waLang: MsgLang = (() => {
+  try {
+    return localStorage.getItem(LANG_KEY) === 'hi' ? 'hi' : 'en';
+  } catch {
+    return 'en';
+  }
+})();
+function setLang(l: MsgLang) {
+  waLang = l;
+  try {
+    localStorage.setItem(LANG_KEY, l);
+  } catch {
+    /* private mode: keep it for this visit */
+  }
+  for (const i of document.querySelectorAll<HTMLInputElement>('[data-lang-switch] input')) i.checked = i.value === l;
+}
+/** Current language first. */
+const langOrder = (): MsgLang[] => [waLang, ...msgLangs.filter((l) => l !== waLang)];
 let toastAt = 0;
 
 // ---------------------------------------------------------------------------------------------
@@ -76,8 +97,6 @@ const button = (act: string, a: Appointment | null, label: string, cls = PRI, ic
   } ${extra}>${ic ? icon(ic) : ''}${esc(label)}</button>`;
 const callLink = (a: Appointment, cls = OUT) =>
   `<a class="${cls}" href="tel:${esc(a.phone)}" aria-label="${esc(`Call ${a.name}`)}">${icon('phone')}Call</a>`;
-const waLink = (href: string, label: string, cls = OUT) =>
-  `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${icon('message')}${esc(label)}</a>`;
 
 /** "More" menu: a native disclosure, closed by default. In the dialog everything is shown flat. */
 function more(a: Appointment, ctx: Ctx, items: string[]): string {
@@ -176,6 +195,18 @@ function pickerFields(name: string, day: string, time: string | null, exceptId: 
   }`;
 }
 
+/** "WhatsApp in: English | हिंदी" — every copy shows and sets the same setting. */
+function langSwitch(name: string): string {
+  return `<div class="flex flex-wrap items-center gap-2" role="radiogroup" aria-labelledby="${name}-label" data-lang-switch><span id="${name}-label" class="basis-full font-semibold text-ink">WhatsApp in</span>${msgLangs
+    .map(
+      (l) =>
+        `<label class="chip"><input type="radio" name="${name}" value="${l}"${l === waLang ? ' checked' : ''}><span class="min-w-28"${
+          l === 'hi' ? ' lang="hi"' : ''
+        }>${msgLangLabel[l]}</span></label>`,
+    )
+    .join('')}</div>`;
+}
+
 function rowPicker(a: Appointment): string {
   const p = picker!;
   const label = p.time ? `${p.mode === 'confirm' ? 'Confirm' : 'Move to'} ${t.fmtDay(p.day)}, ${t.fmtTime(p.time)}` : 'Pick a time';
@@ -185,7 +216,7 @@ function rowPicker(a: Appointment): string {
     p.time,
     a.id,
     false,
-  )}<div class="mt-4 flex flex-wrap gap-2">${button('pick-save', a, label, PRI, 'message', p.time ? '' : 'disabled')}${button(
+  )}<div class="mt-4">${langSwitch('pk-lang')}</div><div class="mt-3 flex flex-wrap gap-2">${button('pick-save', a, label, PRI, 'message', p.time ? '' : 'disabled')}${button(
     'pick-close',
     null,
     'Close',
@@ -323,6 +354,7 @@ function renderToday() {
   const toSend = rlist.filter((a) => !a.reminderSentAt).length;
   $('[data-reminders-title]').textContent = rday === t.addDays(today, 1) ? "Tomorrow's reminders" : `Reminders · ${t.fmtDay(rday)}`;
   $('[data-reminders-count]').innerHTML = rlist.length ? badge(`${toSend} to send`, toSend ? 'border-brand bg-brand-tint text-brand-hover' : 'border-success bg-success-tint text-success') : '';
+  $('[data-reminders-lang]').innerHTML = rlist.length ? langSwitch('rem-lang') : '';
   $('[data-reminders-list]').innerHTML = rlist.length
     ? `<ul class="space-y-3">${rlist.map((a) => row(a, 'reminders')).join('')}</ul>`
     : empty('bell', `No booked appointments on ${t.fmtDay(rday)}.`);
@@ -454,15 +486,24 @@ function show(focus: boolean) {
 // ---------------------------------------------------------------------------------------------
 // Toast (one at a time, polite live region)
 // ---------------------------------------------------------------------------------------------
-function toast(text: string, opts: { wa?: string; waLabel?: string; undo?: () => Promise<void>; error?: boolean } = {}) {
+function toast(text: string, opts: { wa?: (l: MsgLang) => string; waLabel?: string; undo?: () => Promise<void>; error?: boolean } = {}) {
   undoFn = opts.undo ?? null;
   toastAt = Date.now();
   const box = $('[data-toast]');
   box.innerHTML = `<div class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border ${
     opts.error ? 'border-emergency bg-emergency-tint' : 'border-success bg-success-tint'
   } p-3"><p class="min-w-0 flex-1 basis-56 font-semibold text-ink">${esc(text)}</p><div class="flex flex-wrap gap-2">${
-    opts.wa ? waLink(opts.wa, opts.waLabel ?? 'WhatsApp message') : ''
-  }${opts.undo ? button('undo', null, 'Undo', OUT, 'undo') : ''}${button('toast-close', null, 'Close', OUT, undefined, 'aria-label="Close message"')}</div></div>`;
+    opts.wa
+      ? langOrder()
+          .map(
+            (l) =>
+              `<a class="${OUT}" href="${esc(opts.wa!(l))}" target="_blank" rel="noopener" aria-label="${esc(`${opts.waLabel ?? 'WhatsApp message'}: ${msgLangLabel[l]}`)}">${icon('message')}<span${
+                l === 'hi' ? ' lang="hi"' : ''
+              }>${msgLangLabel[l]}</span></a>`,
+          )
+          .join('')
+      : ''
+  }${opts.undo ? button('undo', null, 'Undo', OUT, 'undo') : ''}<button type="button" class="${OUT} px-3" data-act="toast-close" aria-label="Close message">${icon('close')}</button></div></div>`;
 }
 
 function fail(e: unknown) {
@@ -485,11 +526,11 @@ function remember(a: Appointment) {
  * Saves a patch. A WhatsApp message (when given) opens straight away, inside the tap, so browsers
  * don't block it; the toast keeps a link to it and an Undo.
  */
-async function change(a: Appointment, patch: AppointmentPatch, text: string, wa?: { text: string; open: boolean; label?: string }) {
+async function change(a: Appointment, patch: AppointmentPatch, text: string, wa?: { text: (l: MsgLang) => string; open: boolean; label?: string }) {
   const prev: AppointmentPatch = {};
   for (const k of Object.keys(patch) as (keyof AppointmentPatch)[]) (prev as Record<string, unknown>)[k] = a[k];
-  const link = wa ? waTo(a.phone, wa.text) : undefined;
-  if (link && wa?.open) window.open(link, '_blank', 'noopener');
+  const link = wa ? (l: MsgLang) => waTo(a.phone, wa.text(l)) : undefined;
+  if (link && wa?.open) window.open(link(waLang), '_blank', 'noopener');
   try {
     const u = await client.update(a.id, patch);
     remember(u);
@@ -529,8 +570,8 @@ async function onAction(act: string, el: HTMLElement) {
       const start = t.startIso(picker.day, picker.time);
       const next = { ...a, start, status: 'confirmed' as const };
       if (picker.mode === 'confirm')
-        return change(a, { status: 'confirmed', start }, `Confirmed: ${a.name}, ${t.fmtWhen(start)}.`, { text: messages.confirm(next), open: true });
-      return change(a, { status: 'confirmed', start }, `Moved: ${a.name} to ${t.fmtWhen(start)}.`, { text: messages.reschedule(next, a.start!), open: true });
+        return change(a, { status: 'confirmed', start }, `Confirmed: ${a.name}, ${t.fmtWhen(start)}.`, { text: (l) => messages[l].confirm(next), open: true });
+      return change(a, { status: 'confirmed', start }, `Moved: ${a.name} to ${t.fmtWhen(start)}.`, { text: (l) => messages[l].reschedule(next, a.start!), open: true });
     }
     case 'arrived':
       return a && change(a, { status: 'arrived' }, `${a.name} has arrived.`);
@@ -542,19 +583,19 @@ async function onAction(act: string, el: HTMLElement) {
       return (
         a &&
         change(a, { status: 'cancelled' }, `Cancelled: ${a.name}.`, {
-          text: messages.cancel(a),
+          text: (l) => messages[l].cancel(a),
           open: false,
           label: 'Send cancellation',
         })
       );
     case 'resend':
-      if (a?.start) window.open(waTo(a.phone, messages.confirm(a)), '_blank', 'noopener');
+      if (a?.start) window.open(waTo(a.phone, messages[waLang].confirm(a)), '_blank', 'noopener');
       return;
     case 'remind':
       return (
         a &&
         change(a, { reminderSentAt: new Date().toISOString() }, `Reminder opened in WhatsApp for ${a.name}.`, {
-          text: messages.remind(a),
+          text: (l) => messages[l].remind(a),
           open: true,
         })
       );
@@ -674,7 +715,7 @@ async function onAddSubmit(form: HTMLFormElement) {
     renderAll();
     location.hash = !day ? '#requests' : day === t.todayYmd() ? '#today' : '#week';
     toast(`Saved: ${a.name}${a.start ? `, ${t.fmtWhen(a.start)}` : '. It waits in Requests for a time'}.`, {
-      wa: a.start ? waTo(a.phone, messages.confirm(a)) : undefined,
+      wa: a.start ? (l) => waTo(a.phone, messages[l].confirm(a)) : undefined,
       waLabel: 'Send confirmation',
     });
   } catch (e) {
@@ -790,7 +831,9 @@ document.addEventListener('keydown', (ev) => {
 
 document.addEventListener('change', (ev) => {
   const el = ev.target as HTMLInputElement;
-  if (el.name === 'pk-day' && picker) {
+  if (el.name === 'pk-lang' || el.name === 'rem-lang') {
+    setLang(el.value === 'hi' ? 'hi' : 'en');
+  } else if (el.name === 'pk-day' && picker) {
     picker.day = el.value;
     picker.time = null;
     renderAll();
