@@ -22,6 +22,9 @@ const VIEWS: View[] = ['today', 'requests', 'week', 'add', 'patients', 'patient'
 const TITLES: Record<View, string> = { today: 'Today', requests: 'Requests', week: 'Week', add: 'Add booking', patients: 'Patients', patient: 'Patient' };
 
 const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel)!;
+const qs = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
+const qsa = <T extends Element = HTMLElement>(sel: string) => document.querySelectorAll<T>(sel);
+const field = (form: HTMLFormElement, name: string) => form.elements.namedItem(name) as HTMLInputElement;
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ESC[c]);
 
@@ -32,7 +35,6 @@ let client: DeskClient;
 const appts = new Map<string, Appointment>();
 let weekStart = t.mondayOf(t.todayYmd());
 const loadedWeeks = new Set<string>();
-let found: Appointment[] | null = null;
 let foundQuery = '';
 /** The open time picker on a row (Set time / Reschedule) or a course card (Book next sitting; id = course id). */
 let picker: { id: string; ctx: Ctx; mode: 'confirm' | 'reschedule' | 'sitting'; day: string; time: string | null; lang: MsgLang } | null = null;
@@ -398,7 +400,7 @@ const countChip = (n: number | string, label: string) =>
 // ---------------------------------------------------------------------------------------------
 function renderNav() {
   const n = all().filter((a) => a.status === 'requested').length;
-  for (const el of document.querySelectorAll<HTMLElement>('[data-request-count]')) {
+  for (const el of qsa<HTMLElement>('[data-request-count]')) {
     el.textContent = String(n);
     el.hidden = n === 0;
   }
@@ -522,15 +524,16 @@ function renderPatients() {
 /** Puts a patient's details into a New patient / Edit details form (static markup in index.astro). */
 function fillPatientForm(form: HTMLFormElement, p: Partial<Patient>) {
   form.reset();
-  const set = (n: string, v: string) => ((form.elements.namedItem(n) as HTMLInputElement).value = v);
+  const set = (n: string, v: string) => (field(form, n).value = v);
   set('name', p.name ?? '');
   set('phone', p.phone ? t.fmtPhone(p.phone).replace(/^\+91 /, '') : '');
   set('birthYear', p.birthYear ? String(p.birthYear) : '');
   for (const r of form.querySelectorAll<HTMLInputElement>('input[name="sex"]')) r.checked = r.value === p.sex;
   for (const r of form.querySelectorAll<HTMLInputElement>('input[name="lang"]')) r.checked = r.value === (p.lang === 'hi' ? 'hi' : 'en');
   for (const r of form.querySelectorAll<HTMLInputElement>('input[name="alerts"]')) r.checked = !!p.alerts?.includes(r.value as MedicalAlert);
-  (form.elements.namedItem('reminders') as HTMLInputElement).checked = !!p.remindersOptIn;
+  field(form, 'reminders').checked = !!p.remindersOptIn;
   for (const k of ['name', 'phone', 'birthYear', 'consent']) fieldError(form, k, null);
+  void stopNote(form);
 }
 
 function courseCard(c: TreatmentCourse, p: Patient, visits: Appointment[]): string {
@@ -589,12 +592,13 @@ function renderPatient() {
   const other = r.courses.filter((c) => !active.includes(c));
   const facts = [t.fmtPhone(p.phone), age ? `${age} yrs` : '', p.sex ? SEX[p.sex] : ''].filter(Boolean).join(' · ');
   const history = visits.filter((a) => a.start || a.status === 'requested');
-  // The patient record has no STOP field: the newest visit's says it (the server carries it to new ones).
-  const stop = [...visits].sort((x, y) => y.updatedAt.localeCompare(x.updatedAt))[0]?.remindersStoppedAt ?? null;
+  const stop = p.remindersStoppedAt ?? null; // the mobile number's STOP (records.ts)
   box.innerHTML = `<h1 id="h-patient" tabindex="-1" class="focus:outline-none">${esc(p.name)}</h1>
   <p class="mt-1 text-copy">${esc(facts)}</p>
   ${p.alerts.length || p.lang === 'hi' || stop ? `<div class="mt-3 flex flex-wrap gap-2">${alertChips(p)}${langBadge(p)}${remindersOffBadge({ remindersStoppedAt: stop })}</div>` : ''}
-  <div class="mt-4 grid grid-cols-2 gap-2 sm:flex">${callLink({ phone: p.phone, name: p.name } as Appointment)}<a class="${OUT}" href="https://wa.me/${esc(p.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener" aria-label="${esc(`WhatsApp ${p.name}`)}">${icon('message')}WhatsApp</a><button type="button" class="${PRI} col-span-2" data-act="book-visit" data-patient="${esc(p.id)}">${icon('plus')}Book a visit</button></div>`;
+  <div class="mt-4 grid grid-cols-2 gap-2 sm:flex">${callLink({ phone: p.phone, name: p.name } as Appointment)}<a class="${OUT}" href="https://wa.me/${esc(p.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener" aria-label="${esc(`WhatsApp ${p.name}`)}">${icon('message')}WhatsApp</a><button type="button" class="${PRI} col-span-2" data-act="book-visit" data-patient="${esc(p.id)}">${icon('plus')}Book a visit</button>${
+    stop ? `<button type="button" class="${OUT} col-span-2" data-act="patient-reminders-on" data-patient="${esc(p.id)}">${icon('bell')}Turn reminders on</button>` : ''
+  }</div>`;
   $('[data-patient-courses]').innerHTML = r.courses.length
     ? `<ul class="space-y-3">${[...active, ...other].map((c) => courseCard(c, p, visits)).join('')}</ul>`
     : empty('calendar', 'No treatments yet.');
@@ -614,13 +618,13 @@ function renderPatient() {
     const course = $<HTMLFormElement>('[data-course-form]');
     course.reset();
     setSittingsDefault($<HTMLSelectElement>('#course-treatment'));
-    for (const d of document.querySelectorAll<HTMLDetailsElement>('[data-add-course], [data-edit-patient]')) d.open = false;
+    for (const d of qsa<HTMLDetailsElement>('[data-add-course], [data-edit-patient]')) d.open = false;
   }
 }
 
 function setSittingsDefault(sel: HTMLSelectElement) {
   const n = TREATMENT[sel.value as TreatmentId]?.[2] ?? 1;
-  const s = document.querySelector<HTMLSelectElement>('#course-sittings');
+  const s = qs<HTMLSelectElement>('#course-sittings');
   if (s) s.value = String(n);
 }
 
@@ -659,7 +663,7 @@ const currentPatientId = () => (location.hash.startsWith('#patient/') ? decodeUR
 function show(focus: boolean) {
   const v = currentView();
   for (const name of VIEWS) $(`#view-${name}`).hidden = name !== v;
-  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-nav]')) {
+  for (const a of qsa<HTMLAnchorElement>('[data-nav]')) {
     if (a.dataset.nav === v || (v === 'patient' && a.dataset.nav === 'patients')) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
@@ -667,7 +671,7 @@ function show(focus: boolean) {
   document.title = `${v === 'patient' && pid && records.get(pid) ? records.get(pid)!.patient.name : TITLES[v]} · Appointment desk`;
   if (focus) {
     window.scrollTo(0, 0);
-    document.querySelector<HTMLElement>(`#view-${v} h1`)?.focus({ preventScroll: true });
+    qs<HTMLElement>(`#view-${v} h1`)?.focus({ preventScroll: true });
   }
 }
 
@@ -707,7 +711,13 @@ function fail(e: unknown) {
 // ---------------------------------------------------------------------------------------------
 function remember(a: Appointment) {
   appts.set(a.id, a);
-  if (found) found = found.map((f) => (f.id === a.id ? a : f));
+}
+
+/** A STOP belongs to the mobile number (the server keeps it the same on every row with it): match that here. */
+function syncStop(phone: string, v: string | null | undefined) {
+  if (v === undefined) return;
+  for (const a of all()) if (a.phone === phone && (a.remindersStoppedAt ?? null) !== v) remember({ ...a, remindersStoppedAt: v });
+  for (const p of [...patients.values(), ...[...records.values()].map((r) => r.patient)]) if (p.phone === phone) p.remindersStoppedAt = v;
 }
 
 /**
@@ -753,13 +763,14 @@ async function refreshRecord(id: string) {
 /** Puts a patient into the Add booking form (name, mobile, language, link). */
 function fillAddForm(p: Pick<Patient, 'name' | 'phone' | 'lang'> & { id?: string }) {
   const form = $<HTMLFormElement>('[data-add-form]');
-  (form.elements.namedItem('name') as HTMLInputElement).value = p.name;
-  (form.elements.namedItem('phone') as HTMLInputElement).value = t.fmtPhone(p.phone).replace(/^\+91 /, '');
-  (form.elements.namedItem('patientId') as HTMLInputElement).value = p.id ?? '';
+  field(form, 'name').value = p.name;
+  field(form, 'phone').value = t.fmtPhone(p.phone).replace(/^\+91 /, '');
+  field(form, 'patientId').value = p.id ?? '';
   for (const r of form.querySelectorAll<HTMLInputElement>('input[name="lang"]')) r.checked = r.value === (p.lang === 'hi' ? 'hi' : 'en');
   const note = $('[data-add-patient]');
   note.textContent = p.id ? `For ${p.name}'s record` : '';
   note.hidden = !p.id;
+  void stopNote(form);
 }
 
 function openNewPatient(prefill: Partial<Patient>, forRequest: string | null) {
@@ -775,39 +786,57 @@ function openNewPatient(prefill: Partial<Patient>, forRequest: string | null) {
 }
 
 /**
- * Turns WhatsApp reminders on or off for the patient, i.e. on every appointment with this mobile
- * number (searched, so older visits change too). Off records a STOP (`remindersStoppedAt`), which also
- * stops the 24-hour reminder; the toast offers the opt-out reply. `remindersOptIn` (check-up reminders) stays as it is.
+ * Turns WhatsApp reminders on or off for a mobile number, through one appointment or patient record
+ * (`save`). A STOP belongs to the number: the server spreads it to every appointment and record with
+ * it, and syncStop does the same here. Only the desk clears a STOP. Off also stops the 24-hour
+ * reminder; the toast offers the opt-out reply. `remindersOptIn` (check-up reminders) stays as it is.
  */
-async function setReminders(a: Appointment, on: boolean) {
-  const done: { id: string; prev: string | null }[] = [];
-  const at = new Date().toISOString();
+async function setReminders(
+  a: Pick<Appointment, 'phone' | 'name' | 'lang' | 'remindersStoppedAt'>,
+  on: boolean,
+  save: (v: string | null) => Promise<Pick<Appointment, 'remindersStoppedAt'>>,
+) {
+  const run = async (v: string | null) => {
+    const r = await save(v);
+    if (stopped(r) === (v === null)) throw new DeskHttpError(400, 'the desk server does not record STOP yet');
+    syncStop(a.phone, r.remindersStoppedAt ?? null);
+    for (const n of qsa('[data-stop-note]')) void stopNote(n.closest('form')!);
+    renderAll();
+  };
+  const prev = a.remindersStoppedAt ?? null;
   try {
-    const visits = (await client.search(a.phone.slice(-10))).filter((r) => r.phone === a.phone);
-    const rows = new Map<string, Appointment>([[a.id, a]]);
-    for (const r of [...visits, ...all()]) if (r.phone === a.phone) rows.set(r.id, appts.get(r.id) ?? r);
-    for (const r of rows.values()) {
-      if (stopped(r) === !on) continue;
-      const u = await client.update(r.id, { remindersStoppedAt: on ? null : at });
-      if (on ? stopped(u) : !stopped(u)) throw new DeskHttpError(400, 'the desk server does not record STOP yet');
-      remember(u);
-      done.push({ id: r.id, prev: r.remindersStoppedAt ?? null });
-    }
+    await run(on ? null : new Date().toISOString());
   } catch (e) {
     renderAll();
     return fail(e);
   }
-  renderAll();
   toast(on ? `Reminders on: ${a.name}.` : `Reminders off: ${a.name}. Opt-out reply on WhatsApp:`, {
     wa: on ? undefined : (l) => waTo(a.phone, messages[l].stop()),
     waFirst: langOf(a),
     waLabel: 'Opt-out reply',
     undo: async () => {
-      for (const r of done) remember(await client.update(r.id, { remindersStoppedAt: r.prev }));
-      renderAll();
+      await run(prev);
       toast(`Undone: ${a.name} is back as it was.`);
     },
   });
+}
+
+/**
+ * The note under a form's reminders box when its mobile number said STOP: ticking the box doesn't
+ * clear a STOP, only Turn reminders on does. Looks at what's loaded first, then asks the server.
+ */
+async function stopNote(form: HTMLFormElement) {
+  const note = form.querySelector<HTMLElement>('[data-stop-note]')!;
+  const box = field(form, 'reminders');
+  const typed = () => normalizeIndianMobile(field(form, 'phone').value);
+  const digits = typed();
+  const has = (rows: Iterable<Pick<Patient, 'phone' | 'remindersStoppedAt'>>) => [...rows].some((r) => r.phone === `+91${digits}` && r.remindersStoppedAt);
+  let stop = !!digits && (has(all()) || has(patients.values()));
+  if (digits && !stop) stop = await Promise.all([client.search(digits), client.searchPatients(digits)]).then(([x, y]) => has(x) || has(y), () => false);
+  if (typed() !== digits) return; // the number changed meanwhile
+  note.hidden = !stop;
+  if (stop) box.setAttribute('aria-describedby', note.id);
+  else box.removeAttribute('aria-describedby');
 }
 
 async function onAction(act: string, el: HTMLElement) {
@@ -819,7 +848,7 @@ async function onAction(act: string, el: HTMLElement) {
       if (!a) return;
       picker = picker?.id === a.id && picker.ctx === ctx ? null : { id: a.id, ctx, mode: act === 'set-time' ? 'confirm' : 'reschedule', day: defaultDay(a), time: null, lang: langOf(a) };
       renderAll();
-      if (picker) document.querySelector<HTMLInputElement>('[data-picker] input[name="pk-day"]:checked')?.focus();
+      if (picker) qs<HTMLInputElement>('[data-picker] input[name="pk-day"]:checked')?.focus();
       return;
     case 'pick-close':
       picker = null;
@@ -831,7 +860,7 @@ async function onAction(act: string, el: HTMLElement) {
       if (!c || !p) return;
       picker = picker?.id === c.id ? null : { id: c.id, ctx: 'patient', mode: 'sitting', day: t.nextClinicDays(7)[0], time: null, lang: langOf(p) };
       renderAll();
-      if (picker) document.querySelector<HTMLInputElement>('[data-picker] input[name="pk-day"]:checked')?.focus();
+      if (picker) qs<HTMLInputElement>('[data-picker] input[name="pk-day"]:checked')?.focus();
       return;
     }
     case 'pick-save': {
@@ -900,7 +929,11 @@ async function onAction(act: string, el: HTMLElement) {
       return;
     case 'reminders-off':
     case 'reminders-on':
-      return a && setReminders(a, act === 'reminders-on');
+      return a && setReminders(a, act === 'reminders-on', (v) => client.update(a.id, { remindersStoppedAt: v }));
+    case 'patient-reminders-on': {
+      const p = patients.get(el.dataset.patient ?? '');
+      return p && setReminders(p, true, (v) => client.updatePatient(p.id, { remindersStoppedAt: v }));
+    }
     case 'remind':
       return (
         a &&
@@ -940,7 +973,7 @@ async function onAction(act: string, el: HTMLElement) {
         for (const p of ms) patients.set(p.id, p);
         linker = { id: a.id, matches: ms };
         renderAll();
-        document.querySelector<HTMLElement>('[data-link-panel] button')?.focus();
+        qs<HTMLElement>('[data-link-panel] button')?.focus();
       } catch (e) {
         fail(e);
       }
@@ -989,7 +1022,6 @@ async function onAction(act: string, el: HTMLElement) {
       if (client.reset) {
         client.reset();
         picker = null;
-        found = null;
         await reload();
         toast('Demo data reset.');
       }
@@ -1060,6 +1092,7 @@ async function onAddSubmit(form: HTMLFormElement) {
   try {
     const a = await client.create(input);
     remember(a);
+    syncStop(a.phone, a.remindersStoppedAt); // the number's STOP, as the server has it now
     if (a.patientId) await refreshRecord(a.patientId).catch(() => undefined);
     form.reset();
     fillAddForm({ name: '', phone: '', lang: 'en' });
@@ -1137,6 +1170,7 @@ async function onPatientSubmit(form: HTMLFormElement) {
     if (isNew) {
       const p = await client.createPatient(input);
       patients.set(p.id, p);
+      syncStop(p.phone, p.remindersStoppedAt);
       const req = newPatientFor ? appts.get(newPatientFor) : undefined;
       newPatientFor = null;
       if (req) remember(await client.update(req.id, { patientId: p.id }));
@@ -1146,7 +1180,8 @@ async function onPatientSubmit(form: HTMLFormElement) {
       toast(req ? `Saved: ${p.name}, and linked the request.` : `Saved: ${p.name}.`);
     } else {
       const id = currentPatientId()!;
-      await client.updatePatient(id, input);
+      const u = await client.updatePatient(id, input);
+      syncStop(u.phone, u.remindersStoppedAt); // a new number brings its own STOP
       await refreshRecord(id);
       editFor = null; // refill from what was saved
       renderAll();
@@ -1205,7 +1240,7 @@ async function reload() {
 
 /** Nothing open, nothing being typed: safe to redraw. */
 const idle = () =>
-  !picker && !linker && !dialogId && currentView() !== 'patient' && !document.querySelector('details[data-more][open]') && !document.activeElement?.closest('form');
+  !picker && !linker && !dialogId && currentView() !== 'patient' && !qs('details[data-more][open]') && !document.activeElement?.closest('form');
 
 async function start() {
   show(false);
@@ -1265,7 +1300,7 @@ window.addEventListener('hashchange', () => {
 
 document.addEventListener('click', (ev) => {
   const target = ev.target as Element;
-  for (const d of document.querySelectorAll<HTMLDetailsElement>('details[data-more][open]')) if (!d.contains(target)) d.open = false;
+  for (const d of qsa<HTMLDetailsElement>('details[data-more][open]')) if (!d.contains(target)) d.open = false;
   const el = target.closest<HTMLElement>('[data-act]');
   if (!el || (el as HTMLButtonElement).disabled) return;
   el.closest('details')?.removeAttribute('open');
@@ -1274,7 +1309,7 @@ document.addEventListener('click', (ev) => {
 
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
-  const open = document.querySelector<HTMLDetailsElement>('details[data-more][open]');
+  const open = qs<HTMLDetailsElement>('details[data-more][open]');
   if (open) {
     open.open = false;
     open.querySelector('summary')?.focus();
@@ -1289,21 +1324,23 @@ document.addEventListener('change', (ev) => {
     picker.day = el.value;
     picker.time = null;
     renderAll();
-    document.querySelector<HTMLInputElement>(`[data-picker] input[name="pk-day"][value="${el.value}"]`)?.focus();
+    qs<HTMLInputElement>(`[data-picker] input[name="pk-day"][value="${el.value}"]`)?.focus();
   } else if (el.name === 'pk-time' && picker) {
     picker.time = el.value;
-    const save = document.querySelector<HTMLButtonElement>('[data-picker] [data-act="pick-save"]');
+    const save = qs<HTMLButtonElement>('[data-picker] [data-act="pick-save"]');
     if (save) {
       save.disabled = false;
       save.lastChild!.textContent = `${picker.mode === 'confirm' ? 'Confirm' : picker.mode === 'sitting' ? 'Book' : 'Move to'} ${t.fmtDay(picker.day)}, ${t.fmtTime(picker.time)}`;
     }
   } else if (el.id === 'course-treatment') {
     setSittingsDefault(el as unknown as HTMLSelectElement);
+  } else if (el.name === 'phone' && el.form?.querySelector('[data-stop-note]')) {
+    void stopNote(el.form);
   } else if (el.name === 'add-day') {
     addPick.day = el.value;
     addPick.time = null;
     renderAddPicker();
-    document.querySelector<HTMLInputElement>(`[data-add-picker] input[name="add-day"][value="${el.value}"]`)?.focus();
+    qs<HTMLInputElement>(`[data-add-picker] input[name="add-day"][value="${el.value}"]`)?.focus();
   } else if (el.name === 'add-time') {
     addPick.time = el.value;
     fieldError($<HTMLFormElement>('[data-add-form]'), 'when', null);

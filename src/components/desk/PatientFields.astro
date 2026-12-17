@@ -59,8 +59,12 @@ const opt = '<span class="ml-2 text-sm font-normal text-muted">(Optional)</span>
       {medicalAlerts.map((x) => <label class="chip"><input type="checkbox" name="alerts" value={x} /><span class="w-full">{ALERT[x]}</span></label>)}
     </div>
   </fieldset>
-  <label class="flex cursor-pointer items-start gap-3 text-ink">
-    <input type="checkbox" name="reminders" value="yes" class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand" />
-    <span>Patient wants check-up reminders on WhatsApp<Fragment set:html={opt} /></span>
-  </label>
+  <div>
+    <label class="flex cursor-pointer items-start gap-3 text-ink">
+      <input type="checkbox" name="reminders" value="yes" class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand" />
+      <span>Patient wants check-up reminders on WhatsApp<Fragment set:html={opt} /></span>
+    </label>
+    <!-- Shown by stopNote (app.ts) when this mobile number said STOP. -->
+    <p id={`${prefix}-stop-note`} data-stop-note hidden class="mt-2 ml-9 rounded-lg bg-brand-tint px-3 py-2 text-sm text-ink">This number said STOP. Use Turn reminders on if the patient asks.</p>
+  </div>
 </div>

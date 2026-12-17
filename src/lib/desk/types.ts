@@ -53,9 +53,10 @@ export interface Appointment {
   lang?: BookingRequest['lang'] | null;
   /**
    * When the patient said STOP (WhatsApp, call or email). Set = send no reminders at all, not even the
-   * 24-hour one; null = no STOP. A new appointment for the same mobile number starts with the STOP of
-   * that number's latest appointment, unless the patient ticked the reminders box again.
-   * Optional so an API that doesn't store it yet still conforms.
+   * 24-hour one; null = no STOP. It belongs to the mobile number: the database keeps it the same on every
+   * appointment and patient record with this phone, so setting or clearing it on one applies to all.
+   * New appointments start with the number's STOP, even with the reminders box ticked: only the front
+   * desk clears it (PATCH `remindersStoppedAt: null`). Optional so an API that doesn't store it yet still conforms.
    */
   remindersStoppedAt?: string | null;
 }

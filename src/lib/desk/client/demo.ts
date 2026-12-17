@@ -11,7 +11,6 @@ import { addDays, nextClinicDays, startIso, todayYmd } from './time';
 
 /** v4: patients, courses and a STOP (`remindersStoppedAt`) on Kiran (2026-12-17). Older saved demo data is dropped. */
 const KEY = 'desk-demo-v4';
-const OLD_KEYS = ['desk-demo-v1', 'desk-demo-v2', 'desk-demo-v3'];
 
 /** Demo data: one shape for appointments, patients and courses. */
 export interface DemoData {
@@ -67,6 +66,7 @@ export function demoSeed(now = new Date()): DemoData {
     alerts: [],
     note: null,
     remindersOptIn: false,
+    remindersStoppedAt: null,
     consentAt: old,
     ...p,
   });
@@ -131,6 +131,13 @@ function recount(d: DemoData): DemoData {
   return d;
 }
 
+/** Search: 3+ digits of the number, or 2+ letters of the name. */
+function matches(q: string) {
+  const digits = q.replace(/\D/g, '');
+  const text = q.trim().toLowerCase();
+  return (r: { phone: string; name: string }) => (digits.length >= 3 ? r.phone.includes(digits) : text.length >= 2 && r.name.toLowerCase().includes(text));
+}
+
 export class DemoClient implements DeskClient {
   readonly mode = 'demo' as const;
   private d: DemoData;
@@ -141,7 +148,7 @@ export class DemoClient implements DeskClient {
 
   private static load(): DemoData | null {
     try {
-      for (const k of OLD_KEYS) if (localStorage.getItem(k) !== null) localStorage.removeItem(k);
+      for (let v = 1; v < 4; v++) localStorage.removeItem(`desk-demo-v${v}`); // older sample sets
       const raw = localStorage.getItem(KEY);
       const data = raw ? (JSON.parse(raw) as Partial<DemoData>) : null;
       return data && Array.isArray(data.appointments) && Array.isArray(data.patients) && Array.isArray(data.courses) ? (data as DemoData) : null;
@@ -203,10 +210,8 @@ export class DemoClient implements DeskClient {
       note: input.note ?? null,
       reminderSentAt: null,
       lang: input.lang ?? null,
-      // Like the database: a STOP carries over from this number's most recently updated appointment.
-      remindersStoppedAt:
-        [...this.d.appointments].filter((r) => r.phone === input.phone).sort((x, y) => y.updatedAt.localeCompare(x.updatedAt))[0]?.remindersStoppedAt ??
-        null,
+      // Like the database: the number's STOP, whatever the reminders box says (only the desk clears it).
+      remindersStoppedAt: this.stopOf(input.phone) ?? null,
       patientId: input.patientId ?? null,
       courseId: input.courseId ?? null,
       sittingNo: input.sittingNo ?? null,
@@ -220,28 +225,38 @@ export class DemoClient implements DeskClient {
     const a = this.d.appointments.find((r) => r.id === id);
     if (!a) throw new DeskHttpError(404, 'Appointment not found');
     Object.assign(a, patch, { updatedAt: new Date().toISOString() });
+    if (patch.remindersStoppedAt !== undefined) this.setStop(a.phone, patch.remindersStoppedAt);
     this.save();
     return { ...a };
   }
 
   async search(q: string) {
-    const digits = q.replace(/\D/g, '');
-    const text = q.trim().toLowerCase();
     return this.d.appointments
-      .filter((a) => (digits.length >= 3 ? a.phone.includes(digits) : text.length >= 2 && a.name.toLowerCase().includes(text)))
+      .filter(matches(q))
       .sort((a, b) => (b.start ?? b.createdAt).localeCompare(a.start ?? a.createdAt))
       .slice(0, 50)
       .map((a) => ({ ...a }));
   }
 
   async searchPatients(q: string) {
-    const digits = q.replace(/\D/g, '');
-    const text = q.trim().toLowerCase();
     return this.d.patients
-      .filter((p) => (digits.length >= 3 ? p.phone.includes(digits) : text.length >= 2 && p.name.toLowerCase().includes(text)))
+      .filter(matches(q))
       .sort((a, b) => a.name.localeCompare(b.name))
       .slice(0, 50)
       .map((p) => ({ ...p }));
+  }
+
+  /**
+   * A STOP belongs to the mobile number and is the same on every row with it, as in the database.
+   * stopOf gives undefined when the clinic doesn't know the number.
+   */
+  private stopOf(phone: string, not?: string) {
+    const r = [...this.d.appointments, ...this.d.patients].find((r) => r.phone === phone && r.id !== not);
+    return r && (r.remindersStoppedAt ?? null);
+  }
+
+  private setStop(phone: string, v: string | null) {
+    for (const r of [...this.d.appointments, ...this.d.patients]) if (r.phone === phone) r.remindersStoppedAt = v;
   }
 
   async createPatient(input: NewPatient) {
@@ -258,6 +273,7 @@ export class DemoClient implements DeskClient {
       alerts: input.alerts ?? [],
       note: input.note ?? null,
       remindersOptIn: input.remindersOptIn ?? false,
+      remindersStoppedAt: this.stopOf(input.phone) ?? null, // the number's STOP, whatever the box or input says
       consentAt: now,
     };
     this.d.patients.push(p);
@@ -268,7 +284,14 @@ export class DemoClient implements DeskClient {
   async updatePatient(id: string, patch: PatientPatch) {
     const p = this.d.patients.find((r) => r.id === id);
     if (!p) throw new DeskHttpError(404, 'Patient not found');
+    const moved = patch.phone !== undefined && patch.phone !== p.phone;
     Object.assign(p, patch, { updatedAt: new Date().toISOString() });
+    if (patch.remindersStoppedAt !== undefined) this.setStop(p.phone, patch.remindersStoppedAt);
+    else if (moved) {
+      // The new number's STOP when the clinic knows the number; otherwise the record keeps its own.
+      const s = this.stopOf(p.phone, p.id);
+      if (s !== undefined) p.remindersStoppedAt = s;
+    }
     this.save();
     return { ...p };
   }

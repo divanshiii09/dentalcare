@@ -192,10 +192,14 @@ const deskClinic = JSON.stringify({
           </div>
 
           <div class="space-y-4">
-            <label class="flex cursor-pointer items-start gap-3 text-ink">
-              <input type="checkbox" name="reminders" value="yes" class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand" />
-              <span>Patient wants check-up reminders on WhatsApp<Fragment set:html={optional} /></span>
-            </label>
+            <div>
+              <label class="flex cursor-pointer items-start gap-3 text-ink">
+                <input type="checkbox" name="reminders" value="yes" class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand" />
+                <span>Patient wants check-up reminders on WhatsApp<Fragment set:html={optional} /></span>
+              </label>
+              <!-- Shown by stopNote (app.ts) when this mobile number said STOP. -->
+              <p id="add-stop-note" data-stop-note hidden class="mt-2 ml-9 rounded-lg bg-brand-tint px-3 py-2 text-sm text-ink">This number said STOP. Use Turn reminders on if the patient asks.</p>
+            </div>
             <div>
               <label class="flex cursor-pointer items-start gap-3 font-semibold text-ink">
                 <input type="checkbox" name="consent" value="yes" data-field="consent" aria-describedby="add-consent-error" class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand" />
