@@ -52,7 +52,7 @@ create table public.appointments (
   reminder_sent_at timestamptz,
   -- When the patient said STOP (WhatsApp, call or email). Set = send no reminders at all, not even the
   -- 24-hour one. reminders_opt_in is only the optional consent to check-up reminders (recalls).
-  -- null = no STOP; clearing it (Undo, or the patient asks again) turns reminders back on.
+  -- null = no STOP. Only the front desk clears it (Undo, or the patient asks the clinic again).
   reminders_stopped_at timestamptz,
   -- Language for the patient's WhatsApp messages: the website page they booked on, or the desk's choice.
   -- null = not known (the desk writes in English).
@@ -98,22 +98,18 @@ create trigger appointments_touch_updated_at
   before update on public.appointments
   for each row execute function public.desk_touch_updated_at();
 
--- A STOP sticks to the mobile number: a new appointment for a phone whose latest appointment has
--- reminders stopped starts stopped too, unless the patient has just ticked the reminders box again
--- (fresh consent). Covers website requests and staff-entered bookings alike.
+-- A STOP sticks to the mobile number: a new appointment for a phone with a STOP starts stopped too.
+-- This covers website requests (even with the reminders box ticked) and staff-entered bookings alike:
+-- only the front desk clears a STOP, by changing reminders_stopped_at back to null.
 create function public.desk_carry_reminders_stop()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  if new.reminders_stopped_at is null and not new.reminders_opt_in then
+  if new.reminders_stopped_at is null then
     new.reminders_stopped_at := (
-      select a.reminders_stopped_at
-      from public.appointments a
-      where a.phone = new.phone
-      order by a.updated_at desc, a.reminders_stopped_at desc nulls last  -- a tie keeps the STOP
-      limit 1
+      select max(a.reminders_stopped_at) from public.appointments a where a.phone = new.phone
     );
   end if;
   return new;

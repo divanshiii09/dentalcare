@@ -1,11 +1,14 @@
 // npm run test:desk — runs supabase/migrations/0001_desk.sql in PGlite (Postgres 17, WASM) with a stub of Supabase's auth
 // schema and roles, then checks RLS, grants, triggers, constraints and retention.
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 import { readFileSync } from 'node:fs';
 
 const sql = readFileSync(process.argv[2] ?? new URL('../migrations/0001_desk.sql', import.meta.url), 'utf8');
 const recordsSql = readFileSync(new URL('../migrations/0002_records.sql', import.meta.url), 'utf8');
-const db = new PGlite();
+const lockSql = readFileSync(new URL('../migrations/0003_no_double_booking.sql', import.meta.url), 'utf8');
+const unassignedSql = readFileSync(new URL('../migrations/0004_unassigned_blocks_all.sql', import.meta.url), 'utf8');
+const db = new PGlite({ extensions: { btree_gist } });
 const out = [];
 const check = (label, cond, info = '') => out.push([cond ? 'PASS' : 'FAIL', label, info]);
 async function fails(q, params) {
@@ -15,6 +18,7 @@ async function fails(q, params) {
 await db.exec(`
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth;
+  create schema extensions;
   create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to anon, authenticated, service_role;
@@ -28,6 +32,10 @@ await db.exec(sql);
 check('migration runs (pg_cron absent → notice only)', true);
 await db.exec(recordsSql);
 check('records migration 0002 runs', true);
+await db.exec(lockSql);
+check('double-booking migration 0003 runs', true);
+await db.exec(unassignedSql);
+check('no-dentist migration 0004 runs', true);
 
 const STAFF = '11111111-1111-4111-8111-111111111111';
 const STAFF2 = '33333333-3333-4333-8333-333333333333';
@@ -146,12 +154,40 @@ await db.query(`update public.appointments set reminders_stopped_at = now() wher
 await new Promise((res) => setTimeout(res, 20)); // distinct updated_at (PGlite's clock is coarse)
 await as('service_role');
 r = await db.query(`insert into public.appointments (status, source, name, phone, reminders_opt_in) values ('requested','website','Stop Patient',$1,true) returning reminders_stopped_at`, [STOP_PHONE]);
-check('stop: ticking the reminders box again on the website starts reminders on (fresh consent)', r.rows[0]?.reminders_stopped_at === null);
-await new Promise((res) => setTimeout(res, 20));
-r = await db.query(`insert into public.appointments (status, source, name, phone, reminders_opt_in) values ('requested','website','Stop Patient',$1,false) returning reminders_stopped_at`, [STOP_PHONE]);
-check('stop: the latest visit of the number decides (after fresh consent → on)', r.rows[0]?.reminders_stopped_at === null);
+check('stop: a website request with the reminders box ticked still starts stopped (only the desk clears a STOP)', r.rows[0]?.reminders_stopped_at != null);
+await as('authenticated', STAFF);
+r = await db.query(`insert into public.appointments (source, name, phone, reminders_opt_in) values ('phone','Stop Patient',$1,true) returning reminders_stopped_at`, [STOP_PHONE]);
+check('stop: a desk booking with the reminders box ticked starts stopped too', r.rows[0]?.reminders_stopped_at != null);
 await db.exec(`reset role; delete from public.appointments where phone in ('${STOP_PHONE}', '+919800000002');`);
 
+
+// ---------------- no double booking (0003) ----------------
+const codeOf = async (q, params) => { try { await db.query(q, params); return null; } catch (e) { return e.code ?? e.message; } };
+const LOCK = '+919800000021';
+const slot = (hm) => `2030-01-07 ${hm}:00+05:30`;
+const book = (status, hm, dentist = null) => codeOf(`insert into public.appointments (source, name, phone, status, start, dentist_id) values ('phone','Lock Patient',$1,$2,$3,$4)`, [LOCK, status, slot(hm), dentist]);
+await as('authenticated', STAFF);
+check('lock: the first confirm of a slot succeeds', (await book('confirmed', '10:00')) === null);
+check('lock: a second confirm of the same slot fails (23P01)', (await book('confirmed', '10:00')) === '23P01');
+check('lock: an overlapping time fails too', (await book('confirmed', '10:15')) === '23P01');
+check('lock: back-to-back visits are fine (10:30 after 10:00–10:30)', (await book('confirmed', '10:30')) === null);
+check('lock: a dentist visit clashes with a no-dentist visit', (await book('confirmed', '10:00', 'dr-lead-dentist')) === '23P01');
+check('lock: a no-dentist visit clashes with a dentist visit', (await book('confirmed', '14:00', 'dr-a')) === null && (await book('confirmed', '14:10')) === '23P01');
+check('lock: two different dentists can share a time', (await book('confirmed', '14:00', 'dr-b')) === null);
+check('lock: the same dentist cannot', (await book('confirmed', '14:00', 'dr-a')) === '23P01');
+check('lock: a requested row with that time does not hold the slot', (await book('requested', '10:00')) === null);
+const lockRow = async (status, hm) => (await db.query(`select id from public.appointments where phone = $1 and status = $2 and start = $3 and dentist_id is null`, [LOCK, status, slot(hm)])).rows[0].id;
+const pending = await lockRow('requested', '10:00');
+check('lock: confirming it while the slot is taken fails', (await codeOf(`update public.appointments set status = 'confirmed' where id = $1`, [pending])) === '23P01');
+const later = await lockRow('confirmed', '10:30');
+check('lock: moving a booking onto a taken time fails', (await codeOf(`update public.appointments set start = $2 where id = $1`, [later, slot('10:10')])) === '23P01');
+check('lock: an arrived visit still holds the slot', (await codeOf(`update public.appointments set status = 'arrived' where id = $1`, [later])) === null && (await book('confirmed', '10:45')) === '23P01');
+await db.query(`update public.appointments set status = 'cancelled' where id = $1`, [await lockRow('confirmed', '10:00')]);
+check('lock: cancelling frees the slot', (await codeOf(`update public.appointments set status = 'confirmed' where id = $1`, [pending])) === null);
+await db.query(`update public.appointments set status = 'no_show' where id = $1`, [pending]);
+check('lock: a no-show frees the slot', (await book('confirmed', '10:00')) === null);
+await db.exec(`reset role;`);
+await db.query(`delete from public.appointments where phone = $1`, [LOCK]);
 
 // ---------------- patient records (0002) ----------------
 await as('authenticated', STAFF);
@@ -169,7 +205,7 @@ check('records: sittings 1–12', /check constraint/.test(await fails(`update pu
 check('records: unknown treatment rejected', /check constraint/.test(await fails(`insert into public.treatment_courses (patient_id, treatment, sittings_planned) values ($1, 'botox', 1)`, [P.id]) ?? ''));
 check('records: staff cannot write sittings_done', /permission denied/.test(await fails(`update public.treatment_courses set sittings_done = 5 where id = $1`, [C.id]) ?? ''));
 const course = async () => (await db.query(`select status, sittings_done from public.treatment_courses where id = $1`, [C.id])).rows[0];
-const visit = async (n) => (await db.query(`insert into public.appointments (source, name, phone, patient_id, course_id, sitting_no, status, start) values ('phone','Record Patient','+919800000001',$1,$2,$3::int,'confirmed', now() + make_interval(days => $3::int)) returning id`, [P.id, C.id, n])).rows[0].id;
+const visit = async (n) => (await db.query(`insert into public.appointments (source, name, phone, patient_id, course_id, sitting_no, status, start) values ('phone','Record Patient','+919800000001',$1,$2,$3::int,'confirmed', now() + make_interval(days => $3::int, hours => 5)) returning id`, [P.id, C.id, n])).rows[0].id;
 const v1 = await visit(1), v2 = await visit(2), v3 = await visit(3);
 await db.query(`update public.appointments set status = 'done' where id = $1`, [v1]);
 let c = await course();
@@ -211,6 +247,56 @@ check('records: anon cannot read courses', /permission denied/.test(await fails(
 await as('service_role');
 r = await db.query(`select id from public.patients where phone = '+919800000001' limit 2`);
 check('records: booking function can find a patient by phone', r.rows.length === 1);
+
+// ---------------- reminders STOP on patient records (0002) ----------------
+const SP = '+919800000011', SQ = '+919800000012', SZ = '+919800000013';
+const stopOf = async (phone) => (await db.query(`select (select array_agg(reminders_stopped_at is not null) from public.patients where phone = $1) p, (select array_agg(reminders_stopped_at is not null) from public.appointments where phone = $1) a`, [phone])).rows[0];
+const allSet = (x) => (x.p ?? []).every(Boolean) && (x.a ?? []).every(Boolean);
+const noneSet = (x) => (x.p ?? []).every((v) => !v) && (x.a ?? []).every((v) => !v);
+await as('authenticated', STAFF);
+const S1 = (await db.query(`insert into public.patients (name, phone) values ('Stop Record', $1) returning id, reminders_stopped_at`, [SP])).rows[0];
+check('records stop: a new number starts with reminders on', S1.reminders_stopped_at === null);
+const sv = (await db.query(`insert into public.appointments (source, name, phone, patient_id) values ('phone','Stop Record',$1,$2) returning id`, [SP, S1.id])).rows[0].id;
+await db.query(`update public.appointments set reminders_stopped_at = now() where id = $1`, [sv]);
+let st = await stopOf(SP);
+check('records stop: a STOP on a visit reaches the patient record', allSet(st) && st.p.length === 1, JSON.stringify(st));
+r = await db.query(`select fields, actor from public.record_events where row_id = $1 and action = 'update' order by id desc limit 1`, [S1.id]);
+check('records stop: the records audit notes it (field name only, who did it)', JSON.stringify(r.rows[0]?.fields) === '["reminders_stopped_at"]' && r.rows[0]?.actor === STAFF, JSON.stringify(r.rows));
+const S2 = (await db.query(`insert into public.patients (name, phone) values ('Family Member', $1) returning reminders_stopped_at`, [SP])).rows[0];
+check('records stop: a new record on that number starts stopped', S2.reminders_stopped_at !== null);
+await new Promise((res) => setTimeout(res, 20));
+await db.query(`update public.patients set reminders_stopped_at = null where id = $1`, [S1.id]);
+st = await stopOf(SP);
+check('records stop: reminders on from the patient page clears every record and visit of the number', noneSet(st) && st.p.length === 2, JSON.stringify(st));
+await new Promise((res) => setTimeout(res, 20));
+await db.query(`update public.patients set reminders_stopped_at = now() where id = $1`, [S1.id]);
+st = await stopOf(SP);
+check('records stop: a STOP from the patient page reaches visits and family records', allSet(st), JSON.stringify(st));
+const other = (await db.query(`insert into public.patients (name, phone) values ('Unrelated', $1) returning id, reminders_stopped_at`, [SQ])).rows[0];
+check('records stop: other numbers are not affected', other.reminders_stopped_at === null);
+r = await db.query(`update public.patients set phone = $2 where id = $1 returning reminders_stopped_at`, [S1.id, SQ]);
+check("records stop: moving to a known number takes that number's state", r.rows[0]?.reminders_stopped_at === null, JSON.stringify(r.rows));
+await db.query(`update public.patients set reminders_stopped_at = now() where id = $1`, [S1.id]);
+check('records stop: a STOP reaches a family record on the new number', (await db.query(`select reminders_stopped_at from public.patients where id = $1`, [other.id])).rows[0].reminders_stopped_at !== null);
+r = await db.query(`update public.patients set phone = $2 where id = $1 returning reminders_stopped_at`, [S1.id, SZ]);
+check("records stop: moving to a number the clinic doesn't know keeps the patient's STOP", r.rows[0]?.reminders_stopped_at !== null, JSON.stringify(r.rows));
+r = await db.query(`update public.patients set phone = $2, reminders_stopped_at = null where id = $1 returning reminders_stopped_at`, [S1.id, SP]);
+check('records stop: a STOP change in the same edit as the phone wins', r.rows[0]?.reminders_stopped_at === null && noneSet(await stopOf(SP)), JSON.stringify(await stopOf(SP)));
+await db.query(`update public.patients set reminders_stopped_at = now() where id = $1`, [S1.id]);
+await new Promise((res) => setTimeout(res, 20));
+await as('service_role');
+await db.query(`insert into public.appointments (status, source, name, phone, reminders_opt_in) values ('requested','website','Family Member',$1,true)`, [SP]);
+st = await stopOf(SP);
+check('records stop: a website tick does not clear the STOP for the number', allSet(st) && st.a.length === 2, JSON.stringify(st));
+await as('authenticated', STAFF);
+r = await db.query(`insert into public.patients (name, phone, reminders_opt_in) values ('Ticked Box', $1, true) returning reminders_stopped_at`, [SP]);
+check('records stop: a new record with the reminders box ticked starts stopped', r.rows[0]?.reminders_stopped_at != null);
+r = await db.query(`insert into public.patients (name, phone, reminders_stopped_at) values ('Explicit Null', $1, null) returning reminders_stopped_at`, [SP]);
+check('records stop: a new record cannot clear it, even with an explicit null', r.rows[0]?.reminders_stopped_at != null && allSet(await stopOf(SP)));
+await db.exec(`reset role;`);
+await db.query(`delete from public.appointments where phone = any($1)`, [[SP, SQ, SZ]]);
+await db.query(`delete from public.patients where phone = any($1)`, [[SP, SQ, SZ]]);
+await as('service_role');
 await db.exec(`reset role;`);
 await db.query(`delete from public.patients where id = $1`, [P.id]);
 const left = (await db.query(`select (select count(*)::int from public.treatment_courses where patient_id = $1) c, (select count(*)::int from public.appointments where id = any($2)) a, (select count(*)::int from public.record_events where row_id = $1) e`, [P.id, [v1, v2, v3]])).rows[0];

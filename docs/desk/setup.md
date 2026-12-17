@@ -44,7 +44,7 @@ Until these steps are done the desk runs in **demo mode**: `/api/desk/*` answers
 
 ## 3. Run the migrations
 
-**SQL Editor → New query →** paste the whole of `supabase/migrations/0001_desk.sql` **→ Run.** Then do the same with `supabase/migrations/0002_records.sql` (patient records). Run them in that order; the desk API needs both.
+**SQL Editor → New query →** paste the whole of `supabase/migrations/0001_desk.sql` **→ Run.** Then do the same with `supabase/migrations/0002_records.sql` (patient records) `supabase/migrations/0003_no_double_booking.sql` and `supabase/migrations/0004_unassigned_blocks_all.sql`. Run them in that order; the desk API needs all four.
 (With the Supabase CLI instead: `supabase link --project-ref <ref>` then `supabase db push`.)
 
 It creates:
@@ -56,7 +56,7 @@ It creates:
 - Reminders have two fields:
   - `reminders_opt_in` is consent to check-up reminders (recalls): the booking form's optional box, or agreed at the desk.
   - `reminders_stopped_at` is when the patient said STOP. While it is set, no reminders go out, not even the 24-hour one.
-- A STOP sticks to the mobile number. A trigger starts each new appointment with the STOP of that number's latest appointment, unless the patient ticked the reminders box again on the website.
+- A STOP sticks to the mobile number. A trigger starts each new appointment with the number's STOP, even when the reminders box was ticked on the website. Only the front desk clears a STOP, by turning reminders back on in the desk. With `0002` applied, the STOP is also kept on patient records (below).
 - A daily job `desk-retention` at **02:00 IST**. It deletes `requested`, `cancelled` and `no_show` rows 90 days after their last change. Confirmed, arrived and done visits stay.
 
 Check it worked:
@@ -69,7 +69,10 @@ If the migration printed "pg_cron is not enabled", do step 2 and run only the la
 
 `0002_records.sql` adds patient records:
 
-- `patients`: name, phone, birth year, sex, language, an admin note and the reminders choice.
+- `patients`: name, phone, birth year, sex, language, an admin note, the check-up reminders choice and the STOP (`reminders_stopped_at`).
+  - The STOP belongs to the mobile number. Triggers keep it the same on every patient record and appointment with that phone. Setting or clearing it on one row (a visit or a patient record) applies it to all of them, family members sharing the phone included.
+  - New records and visits start with the number's STOP, even with the reminders box ticked. A new row never clears it: only a desk change back to empty does.
+  - A patient record moved to another number takes that number's STOP if the clinic knows the number, and keeps its own if not.
   - Medical alerts come from a fixed list only: diabetes, blood thinners, heart condition, high blood pressure, pregnancy, local-anaesthetic allergy, penicillin allergy.
   - There are no free-text clinical notes, diagnoses or X-rays.
   - Phone numbers are not unique, because family members share phones.
@@ -82,6 +85,8 @@ If the migration printed "pg_cron is not enabled", do step 2 and run only the la
 - **No automatic deletion:** see "Patient records: keeping and deleting" below.
 
 A website request is linked to a patient automatically when its phone matches **exactly one** patient. With several matches (a shared family phone) or none, the front desk links it by hand.
+
+`0003_no_double_booking.sql` turns on `btree_gist` and stops two confirmed, arrived or done visits from overlapping for the same dentist, and `0004` stops a visit with no dentist from overlapping any visit, even when two people confirm at the same moment; the desk then answers 409 "That time was just taken. Pick another time." Requested, cancelled and no-show rows don't hold a slot.
 
 ## 4. Add staff
 

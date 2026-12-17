@@ -80,10 +80,11 @@ export interface PatientRow {
   alerts: string[] | null;
   note: string | null;
   reminders_opt_in: boolean | null;
+  reminders_stopped_at?: string | null;
   consent_at: string;
 }
 
-export const PATIENT_COLUMNS = 'id,created_at,updated_at,name,phone,birth_year,sex,lang,alerts,note,reminders_opt_in,consent_at';
+export const PATIENT_COLUMNS = 'id,created_at,updated_at,name,phone,birth_year,sex,lang,alerts,note,reminders_opt_in,reminders_stopped_at,consent_at';
 
 export function rowToPatient(r: PatientRow): Patient {
   return {
@@ -98,6 +99,7 @@ export function rowToPatient(r: PatientRow): Patient {
     alerts: (r.alerts ?? []).filter((a): a is MedicalAlert => (medicalAlerts as readonly string[]).includes(a)),
     note: r.note,
     remindersOptIn: r.reminders_opt_in === true,
+    remindersStoppedAt: ts(r.reminders_stopped_at ?? null),
     consentAt: toIstIso(r.consent_at),
   };
 }

@@ -472,9 +472,11 @@ export interface PatientRowInput {
   alerts: MedicalAlert[];
   note: string | null;
   reminders_opt_in: boolean;
+  /** Only when the body has remindersStoppedAt; otherwise the database gives the number's STOP. */
+  reminders_stopped_at?: string | null;
 }
 
-const patientKeys = ['name', 'phone', 'birthYear', 'sex', 'lang', 'alerts', 'note', 'remindersOptIn'] as const;
+const patientKeys = ['name', 'phone', 'birthYear', 'sex', 'lang', 'alerts', 'note', 'remindersOptIn', 'remindersStoppedAt'] as const;
 
 /** POST /api/desk/records/ body (NewPatient). consentAt = now: the patient agreed to the clinic keeping a record. */
 export function parseNewPatient(body: unknown, now = new Date()): Result<PatientRowInput & { consent_at: string }> {
@@ -493,6 +495,8 @@ export function parseNewPatient(body: unknown, now = new Date()): Result<Patient
   ] as const;
   for (const r of parts) if (!r.ok) return fail(r.error);
   const [nm, ph, by, sx, lg, al, nt, ro] = parts.map((r) => (r as { ok: true; value: unknown }).value);
+  const stop = dateTime('remindersStoppedAt', body.remindersStoppedAt);
+  if (!stop.ok) return fail(stop.error);
   return ok({
     name: nm as string,
     phone: ph as string,
@@ -502,6 +506,7 @@ export function parseNewPatient(body: unknown, now = new Date()): Result<Patient
     alerts: al as MedicalAlert[],
     note: nt as string | null,
     reminders_opt_in: ro as boolean,
+    ...('remindersStoppedAt' in body ? { reminders_stopped_at: stop.value } : {}),
     consent_at: now.toISOString(),
   });
 }
@@ -527,6 +532,7 @@ export function parsePatientPatch(body: unknown, now = new Date()): Result<Parti
     take('alerts', body.alerts === null ? fail<MedicalAlert[]>('alerts must be a list') : alerts(body.alerts), (v) => (row.alerts = v)),
     take('note', note(body.note), (v) => (row.note = v)),
     take('remindersOptIn', bool('remindersOptIn', body.remindersOptIn ?? null, false), (v) => (row.reminders_opt_in = v)),
+    take('remindersStoppedAt', dateTime('remindersStoppedAt', body.remindersStoppedAt), (v) => (row.reminders_stopped_at = v)),
   ].filter(Boolean);
   if (errors.length) return fail(errors[0] as string);
   if (Object.keys(row).length === 0) return fail('Nothing to change');

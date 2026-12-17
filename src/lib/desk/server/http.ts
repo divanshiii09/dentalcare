@@ -130,6 +130,9 @@ export function dbError(error: PgError, notFound = 'Appointment not found'): Res
       return deskError(401, 'Your sign-in has expired. Please sign in again.');
     case '42501':
       return deskError(403, 'This account is not on the clinic staff list');
+    case '23P01':
+      // appointments_no_double_booking (0003): another confirmed visit holds this time.
+      return deskError(409, 'That time was just taken. Pick another time.');
     case '23514':
       return deskError(400, 'One of the values is not allowed');
     case '23503':

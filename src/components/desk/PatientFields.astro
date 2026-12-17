@@ -1,0 +1,70 @@
+---
+/**
+ * Patient fields for the desk's New patient and Edit details forms (records.ts `NewPatient`).
+ * Rendered at build time so the desk script only fills in values (fillPatientForm in app.ts).
+ * `prefix` keeps the ids unique when both forms are on the page.
+ */
+import { medicalAlerts } from '../../lib/desk/records';
+import { ALERT, SEX } from '../../lib/desk/client/labels';
+
+interface Props {
+  prefix: string;
+}
+const { prefix } = Astro.props;
+const L = 'block font-semibold text-ink';
+const C =
+  'mt-2 block min-h-12 w-full rounded-lg border border-line-strong bg-white px-4 text-base text-ink aria-[invalid=true]:border-2 aria-[invalid=true]:border-emergency';
+const E = 'mt-2 text-sm font-semibold text-emergency';
+const opt = '<span class="ml-2 text-sm font-normal text-muted">(Optional)</span>';
+---
+
+<div class="space-y-5">
+  <div>
+    <label for={`${prefix}-name`} class={L}>Name</label>
+    <input id={`${prefix}-name`} name="name" type="text" autocomplete="off" maxlength="100" data-field="name" aria-describedby={`${prefix}-name-error`} class={C} />
+    <p id={`${prefix}-name-error`} data-error-for="name" class={E} hidden></p>
+  </div>
+  <div>
+    <label for={`${prefix}-phone`} class={L}>Mobile</label>
+    <div class="mt-2 flex items-stretch">
+      <span class="inline-flex items-center rounded-l-lg border border-r-0 border-line-strong bg-mist px-3 text-ink">+91</span>
+      <input id={`${prefix}-phone`} name="phone" type="tel" inputmode="tel" autocomplete="off" data-field="phone" aria-describedby={`${prefix}-phone-error`} class={`${C} mt-0 rounded-l-none`} />
+    </div>
+    <p id={`${prefix}-phone-error`} data-error-for="phone" class={E} hidden></p>
+  </div>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div>
+      <label for={`${prefix}-birth`} class={L}>Birth year<Fragment set:html={opt} /></label>
+      <input id={`${prefix}-birth`} name="birthYear" type="text" inputmode="numeric" maxlength="4" autocomplete="off" data-field="birthYear" aria-describedby={`${prefix}-birth-error`} class={C} />
+      <p id={`${prefix}-birth-error`} data-error-for="birthYear" class={E} hidden></p>
+    </div>
+    <fieldset>
+      <legend class={L}>Sex<Fragment set:html={opt} /></legend>
+      <div class="mt-2 grid grid-cols-3 gap-2">
+        {Object.entries(SEX).map(([v, l]) => <label class="chip"><input type="radio" name="sex" value={v} /><span class="w-full">{l}</span></label>)}
+      </div>
+    </fieldset>
+  </div>
+  <fieldset>
+    <legend class={L}>WhatsApp language</legend>
+    <div class="mt-2 grid max-w-xs grid-cols-2 gap-2">
+      <label class="chip"><input type="radio" name="lang" value="en" checked /><span class="w-full">English</span></label>
+      <label class="chip"><input type="radio" name="lang" value="hi" /><span class="w-full" lang="hi">हिंदी</span></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend class={L}>Medical alerts<Fragment set:html={opt} /></legend>
+    <p class="text-sm text-copy">Only what the dentist must know first.</p>
+    <div class="mt-2 flex flex-wrap gap-2">
+      {medicalAlerts.map((x) => <label class="chip"><input type="checkbox" name="alerts" value={x} /><span class="w-full">{ALERT[x]}</span></label>)}
+    </div>
+  </fieldset>
+  <div>
+    <label class="flex cursor-pointer items-start gap-3 text-ink">
+      <input type="checkbox" name="reminders" value="yes" class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand" />
+      <span>Patient wants check-up reminders on WhatsApp<Fragment set:html={opt} /></span>
+    </label>
+    <!-- Shown by stopNote (app.ts) when this mobile number said STOP. -->
+    <p id={`${prefix}-stop-note`} data-stop-note hidden class="mt-2 ml-9 rounded-lg bg-brand-tint px-3 py-2 text-sm text-ink">This number said STOP. Use Turn reminders on if the patient asks.</p>
+  </div>
+</div>
