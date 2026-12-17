@@ -33,32 +33,16 @@ const loadedWeeks = new Set<string>();
 let found: Appointment[] | null = null;
 let foundQuery = '';
 /** The open time picker on a row (Set time / Reschedule). */
-let picker: { id: string; ctx: Ctx; mode: 'confirm' | 'reschedule'; day: string; time: string | null } | null = null;
+let picker: { id: string; ctx: Ctx; mode: 'confirm' | 'reschedule'; day: string; time: string | null; lang: MsgLang } | null = null;
 /** The Add booking form's picker; day '' = no time yet. */
 const addPick = { day: '', time: null as string | null };
 let dialogId: string | null = null;
 let undoFn: (() => Promise<void>) | null = null;
 
-/** Language of the WhatsApp messages; saved in this browser only when staff change it. */
-const LANG_KEY = 'desk-wa-lang';
-let waLang: MsgLang = (() => {
-  try {
-    return localStorage.getItem(LANG_KEY) === 'hi' ? 'hi' : 'en';
-  } catch {
-    return 'en';
-  }
-})();
-function setLang(l: MsgLang) {
-  waLang = l;
-  try {
-    localStorage.setItem(LANG_KEY, l);
-  } catch {
-    /* private mode: keep it for this visit */
-  }
-  for (const i of document.querySelectorAll<HTMLInputElement>('[data-lang-switch] input')) i.checked = i.value === l;
-}
-/** Current language first. */
-const langOrder = (): MsgLang[] => [waLang, ...msgLangs.filter((l) => l !== waLang)];
+/** The patient's language for WhatsApp messages (`Appointment.lang`; not known → English). */
+const langOf = (a: Pick<Appointment, 'lang'>): MsgLang => (a.lang === 'hi' ? 'hi' : 'en');
+/** The given language first, then the other one. */
+const langOrder = (first: MsgLang): MsgLang[] => [first, ...msgLangs.filter((l) => l !== first)];
 let toastAt = 0;
 
 // ---------------------------------------------------------------------------------------------
@@ -86,6 +70,11 @@ const ITEM =
 const badge = (label: string, cls: string) =>
   `<span class="inline-flex items-center rounded-lg border px-2 text-sm py-0.5 font-semibold ${cls}">${esc(label)}</span>`;
 const statusBadge = (s: AppointmentStatus) => badge(STATUS[s].label, STATUS[s].cls);
+/** Shown only for Hindi: English is the default. */
+const langBadge = (a: Pick<Appointment, 'lang'>) =>
+  langOf(a) === 'hi'
+    ? `<span class="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-white px-2 py-0.5 text-sm font-semibold text-ink">${icon('message', 16)}<span lang="hi">हिंदी</span></span>`
+    : '';
 const concernBadge = (c: string | null) => {
   const l = concernLabel(c);
   return l ? badge(l, 'border-line bg-mist text-ink') : '';
@@ -195,12 +184,12 @@ function pickerFields(name: string, day: string, time: string | null, exceptId: 
   }`;
 }
 
-/** "WhatsApp in: English | हिंदी" — every copy shows and sets the same setting. */
-function langSwitch(name: string): string {
+/** "WhatsApp in: English | हिंदी" for one patient (preselected from their language). */
+function langSwitch(name: string, current: MsgLang): string {
   return `<div class="flex flex-wrap items-center gap-2" role="radiogroup" aria-labelledby="${name}-label" data-lang-switch><span id="${name}-label" class="basis-full font-semibold text-ink">WhatsApp in</span>${msgLangs
     .map(
       (l) =>
-        `<label class="chip"><input type="radio" name="${name}" value="${l}"${l === waLang ? ' checked' : ''}><span class="min-w-28"${
+        `<label class="chip"><input type="radio" name="${name}" value="${l}"${l === current ? ' checked' : ''}><span class="min-w-28"${
           l === 'hi' ? ' lang="hi"' : ''
         }>${msgLangLabel[l]}</span></label>`,
     )
@@ -216,7 +205,7 @@ function rowPicker(a: Appointment): string {
     p.time,
     a.id,
     false,
-  )}<div class="mt-4">${langSwitch('pk-lang')}</div><div class="mt-3 flex flex-wrap gap-2">${button('pick-save', a, label, PRI, 'message', p.time ? '' : 'disabled')}${button(
+  )}<div class="mt-4">${langSwitch('pk-lang', p.lang)}</div><div class="mt-3 flex flex-wrap gap-2">${button('pick-save', a, label, PRI, 'message', p.time ? '' : 'disabled')}${button(
     'pick-close',
     null,
     'Close',
@@ -279,7 +268,7 @@ function row(a: Appointment, ctx: Ctx): string {
     lines.push(`<p class="text-sm text-copy">${esc(t.fmtPhone(a.phone))} · ${SOURCE[a.source]}</p>`);
   }
   if (a.note) lines.push(`<p class="text-sm text-copy">Note: ${esc(a.note)}</p>`);
-  const badges = [ctx === 'requests' || ctx === 'reminders' ? '' : statusBadge(a.status), concernBadge(a.concern)].join('');
+  const badges = [ctx === 'requests' || ctx === 'reminders' ? '' : statusBadge(a.status), concernBadge(a.concern), langBadge(a)].join('');
   const showName = ctx !== 'find' && ctx !== 'dialog';
   if (ctx === 'dialog') lines.unshift(`<p class="text-copy">${esc(t.fmtPhone(a.phone))}</p>`);
   const acts = actions(a, ctx).filter(Boolean);
@@ -354,7 +343,6 @@ function renderToday() {
   const toSend = rlist.filter((a) => !a.reminderSentAt).length;
   $('[data-reminders-title]').textContent = rday === t.addDays(today, 1) ? "Tomorrow's reminders" : `Reminders · ${t.fmtDay(rday)}`;
   $('[data-reminders-count]').innerHTML = rlist.length ? badge(`${toSend} to send`, toSend ? 'border-brand bg-brand-tint text-brand-hover' : 'border-success bg-success-tint text-success') : '';
-  $('[data-reminders-lang]').innerHTML = rlist.length ? langSwitch('rem-lang') : '';
   $('[data-reminders-list]').innerHTML = rlist.length
     ? `<ul class="space-y-3">${rlist.map((a) => row(a, 'reminders')).join('')}</ul>`
     : empty('bell', `No booked appointments on ${t.fmtDay(rday)}.`);
@@ -486,7 +474,7 @@ function show(focus: boolean) {
 // ---------------------------------------------------------------------------------------------
 // Toast (one at a time, polite live region)
 // ---------------------------------------------------------------------------------------------
-function toast(text: string, opts: { wa?: (l: MsgLang) => string; waLabel?: string; undo?: () => Promise<void>; error?: boolean } = {}) {
+function toast(text: string, opts: { wa?: (l: MsgLang) => string; waFirst?: MsgLang; waLabel?: string; undo?: () => Promise<void>; error?: boolean } = {}) {
   undoFn = opts.undo ?? null;
   toastAt = Date.now();
   const box = $('[data-toast]');
@@ -494,7 +482,7 @@ function toast(text: string, opts: { wa?: (l: MsgLang) => string; waLabel?: stri
     opts.error ? 'border-emergency bg-emergency-tint' : 'border-success bg-success-tint'
   } p-3"><p class="min-w-0 flex-1 basis-56 font-semibold text-ink">${esc(text)}</p><div class="flex flex-wrap gap-2">${
     opts.wa
-      ? langOrder()
+      ? langOrder(opts.waFirst ?? 'en')
           .map(
             (l) =>
               `<a class="${OUT}" href="${esc(opts.wa!(l))}" target="_blank" rel="noopener" aria-label="${esc(`${opts.waLabel ?? 'WhatsApp message'}: ${msgLangLabel[l]}`)}">${icon('message')}<span${
@@ -526,11 +514,11 @@ function remember(a: Appointment) {
  * Saves a patch. A WhatsApp message (when given) opens straight away, inside the tap, so browsers
  * don't block it; the toast keeps a link to it and an Undo.
  */
-async function change(a: Appointment, patch: AppointmentPatch, text: string, wa?: { text: (l: MsgLang) => string; open: boolean; label?: string }) {
+async function change(a: Appointment, patch: AppointmentPatch, text: string, wa?: { text: (l: MsgLang) => string; lang: MsgLang; open: boolean; label?: string }) {
   const prev: AppointmentPatch = {};
   for (const k of Object.keys(patch) as (keyof AppointmentPatch)[]) (prev as Record<string, unknown>)[k] = a[k];
   const link = wa ? (l: MsgLang) => waTo(a.phone, wa.text(l)) : undefined;
-  if (link && wa?.open) window.open(link(waLang), '_blank', 'noopener');
+  if (link && wa?.open) window.open(link(wa.lang), '_blank', 'noopener');
   try {
     const u = await client.update(a.id, patch);
     remember(u);
@@ -538,6 +526,7 @@ async function change(a: Appointment, patch: AppointmentPatch, text: string, wa?
     renderAll();
     toast(text, {
       wa: link,
+      waFirst: wa?.lang,
       waLabel: wa?.label,
       undo: async () => {
         remember(await client.update(a.id, prev));
@@ -557,7 +546,7 @@ async function onAction(act: string, el: HTMLElement) {
     case 'set-time':
     case 'reschedule':
       if (!a) return;
-      picker = picker?.id === a.id && picker.ctx === ctx ? null : { id: a.id, ctx, mode: act === 'set-time' ? 'confirm' : 'reschedule', day: defaultDay(a), time: null };
+      picker = picker?.id === a.id && picker.ctx === ctx ? null : { id: a.id, ctx, mode: act === 'set-time' ? 'confirm' : 'reschedule', day: defaultDay(a), time: null, lang: langOf(a) };
       renderAll();
       if (picker) document.querySelector<HTMLInputElement>('[data-picker] input[name="pk-day"]:checked')?.focus();
       return;
@@ -568,10 +557,13 @@ async function onAction(act: string, el: HTMLElement) {
     case 'pick-save': {
       if (!a || !picker?.time) return;
       const start = t.startIso(picker.day, picker.time);
-      const next = { ...a, start, status: 'confirmed' as const };
+      const lang = picker.lang;
+      // A language staff changed here is saved, so reminders later go out in it too.
+      const patch: AppointmentPatch = { status: 'confirmed', start, ...(lang !== a.lang ? { lang } : {}) };
+      const next = { ...a, start, status: 'confirmed' as const, lang };
       if (picker.mode === 'confirm')
-        return change(a, { status: 'confirmed', start }, `Confirmed: ${a.name}, ${t.fmtWhen(start)}.`, { text: (l) => messages[l].confirm(next), open: true });
-      return change(a, { status: 'confirmed', start }, `Moved: ${a.name} to ${t.fmtWhen(start)}.`, { text: (l) => messages[l].reschedule(next, a.start!), open: true });
+        return change(a, patch, `Confirmed: ${a.name}, ${t.fmtWhen(start)}.`, { text: (l) => messages[l].confirm(next), lang, open: true });
+      return change(a, patch, `Moved: ${a.name} to ${t.fmtWhen(start)}.`, { text: (l) => messages[l].reschedule(next, a.start!), lang, open: true });
     }
     case 'arrived':
       return a && change(a, { status: 'arrived' }, `${a.name} has arrived.`);
@@ -584,18 +576,20 @@ async function onAction(act: string, el: HTMLElement) {
         a &&
         change(a, { status: 'cancelled' }, `Cancelled: ${a.name}.`, {
           text: (l) => messages[l].cancel(a),
+          lang: langOf(a),
           open: false,
           label: 'Send cancellation',
         })
       );
     case 'resend':
-      if (a?.start) window.open(waTo(a.phone, messages[waLang].confirm(a)), '_blank', 'noopener');
+      if (a?.start) window.open(waTo(a.phone, messages[langOf(a)].confirm(a)), '_blank', 'noopener');
       return;
     case 'remind':
       return (
         a &&
         change(a, { reminderSentAt: new Date().toISOString() }, `Reminder opened in WhatsApp for ${a.name}.`, {
           text: (l) => messages[l].remind(a),
+          lang: langOf(a),
           open: true,
         })
       );
@@ -614,6 +608,7 @@ async function onAction(act: string, el: HTMLElement) {
       const form = $<HTMLFormElement>('[data-add-form]');
       (form.elements.namedItem('name') as HTMLInputElement).value = a.name;
       (form.elements.namedItem('phone') as HTMLInputElement).value = t.fmtPhone(a.phone).replace(/^\+91 /, '');
+      for (const r of form.querySelectorAll<HTMLInputElement>('input[name="lang"]')) r.checked = r.value === langOf(a);
       location.hash = '#add';
       return;
     }
@@ -697,6 +692,7 @@ async function onAddSubmit(form: HTMLFormElement) {
     phone: `+91${digits}`,
     concern: concern ? (concern as Concern) : null,
     remindersOptIn: fd.get('reminders') === 'yes',
+    lang: get('lang') === 'hi' ? 'hi' : 'en',
     durationMin: t.SLOT_MIN,
     ...(start ? { start } : {}),
     ...(note ? { note } : {}),
@@ -716,6 +712,7 @@ async function onAddSubmit(form: HTMLFormElement) {
     location.hash = !day ? '#requests' : day === t.todayYmd() ? '#today' : '#week';
     toast(`Saved: ${a.name}${a.start ? `, ${t.fmtWhen(a.start)}` : '. It waits in Requests for a time'}.`, {
       wa: a.start ? (l) => waTo(a.phone, messages[l].confirm(a)) : undefined,
+      waFirst: langOf(a),
       waLabel: 'Send confirmation',
     });
   } catch (e) {
@@ -831,8 +828,8 @@ document.addEventListener('keydown', (ev) => {
 
 document.addEventListener('change', (ev) => {
   const el = ev.target as HTMLInputElement;
-  if (el.name === 'pk-lang' || el.name === 'rem-lang') {
-    setLang(el.value === 'hi' ? 'hi' : 'en');
+  if (el.name === 'pk-lang' && picker) {
+    picker.lang = el.value === 'hi' ? 'hi' : 'en';
   } else if (el.name === 'pk-day' && picker) {
     picker.day = el.value;
     picker.time = null;

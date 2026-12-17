@@ -62,11 +62,26 @@ export class ApiClient implements DeskClient {
     if (status?.length) q.set('status', status.join(','));
     return this.req<Appointment[]>(`appointments/?${q}`);
   }
+  /**
+   * `lang` is newer than the first API: one that doesn't store it yet answers 400 "Unknown field: lang".
+   * Then the request goes again without it (the desk falls back to English for that patient).
+   */
+  private async sendWithLang<T>(body: { lang?: unknown }, send: (b: object) => Promise<T>): Promise<T> {
+    try {
+      return await send(body);
+    } catch (e) {
+      if (!(e instanceof DeskHttpError && e.status === 400 && /\blang\b/.test(e.message) && 'lang' in body)) throw e;
+      const { lang: _drop, ...rest } = body;
+      return send(rest);
+    }
+  }
   create(input: NewAppointment) {
-    return this.req<Appointment>('appointments/', { method: 'POST', body: JSON.stringify(input) });
+    return this.sendWithLang(input, (b) => this.req<Appointment>('appointments/', { method: 'POST', body: JSON.stringify(b) }));
   }
   update(id: string, patch: AppointmentPatch) {
-    return this.req<Appointment>(`appointments/${encodeURIComponent(id)}/`, { method: 'PATCH', body: JSON.stringify(patch) });
+    return this.sendWithLang(patch, (b) =>
+      this.req<Appointment>(`appointments/${encodeURIComponent(id)}/`, { method: 'PATCH', body: JSON.stringify(b) }),
+    );
   }
   search(q: string) {
     return this.req<Appointment[]>(`patients/?${new URLSearchParams({ q })}`);
@@ -102,25 +117,26 @@ export function demoSeed(now = new Date()): Appointment[] {
       consentAt: created,
       note: null,
       reminderSentAt: null,
+      lang: 'en',
       ...p,
     };
   };
   return [
     // Website requests waiting for a time
     make({ name: 'Asha Sample', status: 'requested', source: 'website', concern: 'tooth-pain', preferredDay: 'earliest', preferredTime: 'any', createdAt: iso(25), dentistId: null }),
-    make({ name: 'Rohan Sample', status: 'requested', source: 'website', concern: 'check-up', preferredDay: tomorrow, preferredTime: 'morning', createdAt: iso(140), remindersOptIn: true, dentistId: null }),
+    make({ name: 'Rohan Sample', status: 'requested', source: 'website', concern: 'check-up', preferredDay: tomorrow, preferredTime: 'morning', createdAt: iso(140), remindersOptIn: true, dentistId: null, lang: 'hi' }),
     make({ name: 'Meena Sample', status: 'requested', source: 'website', concern: 'braces', preferredDay: nextClinicDays(4, now)[3] ?? addDays(today, 3), preferredTime: 'evening', createdAt: iso(60 * 20), dentistId: null }),
     // Today
     make({ name: 'Kavita Sample', status: 'done', source: 'phone', concern: 'check-up', start: startIso(today, '10:00') }),
     make({ name: 'Imran Sample', status: 'no_show', source: 'website', concern: 'gums', start: startIso(today, '11:30') }),
     make({ name: 'Simran Sample', status: 'done', source: 'whatsapp', concern: 'root-canal', start: startIso(today, '17:00') }),
-    make({ name: 'Arjun Sample', status: 'arrived', source: 'walk_in', concern: 'broken-tooth', start: startIso(today, '18:30'), note: 'Prefers Hindi' }),
+    make({ name: 'Arjun Sample', status: 'arrived', source: 'walk_in', concern: 'broken-tooth', start: startIso(today, '18:30'), note: 'Prefers evenings', lang: 'hi' }),
     make({ name: 'Neha Sample', status: 'confirmed', source: 'website', concern: 'child', start: startIso(today, '19:30') }),
     // Tomorrow
     make({ name: 'Vikram Sample', status: 'confirmed', source: 'phone', concern: 'missing-teeth', start: startIso(tomorrow, '10:30'), remindersOptIn: true }),
-    make({ name: 'Pooja Sample', status: 'confirmed', source: 'website', concern: 'tooth-pain', start: startIso(tomorrow, '17:30') }),
+    make({ name: 'Pooja Sample', status: 'confirmed', source: 'website', concern: 'tooth-pain', start: startIso(tomorrow, '17:30'), lang: 'hi' }),
     // An earlier visit, so "Find" shows a history
-    make({ name: 'Arjun Sample', status: 'done', source: 'phone', concern: 'check-up', start: startIso(addDays(today, -21), '11:00'), phone: '+919000000007' }),
+    make({ name: 'Arjun Sample', status: 'done', source: 'phone', concern: 'check-up', start: startIso(addDays(today, -21), '11:00'), phone: '+919000000007', lang: 'hi' }),
   ];
 }
 
@@ -193,6 +209,7 @@ export class DemoClient implements DeskClient {
       consentAt: now,
       note: input.note ?? null,
       reminderSentAt: null,
+      lang: input.lang ?? null,
     };
     this.rows.push(a);
     this.save();

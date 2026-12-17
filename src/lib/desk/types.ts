@@ -44,16 +44,26 @@ export interface Appointment {
   /** Short admin note, ≤ 80 chars, never medical details. */
   note: string | null;
   reminderSentAt: string | null;
+  /**
+   * Language for this patient's WhatsApp messages: the website page they booked on
+   * (`BookingRequest['lang']`) or what the front desk chose. null = not known (the desk uses English).
+   * Optional so an API that doesn't store it yet still conforms.
+   */
+  lang?: BookingRequest['lang'] | null;
 }
 
-/** Fields the desk may change on an existing appointment. */
+/**
+ * Fields the desk may change on an existing appointment. `remindersOptIn: false` records a
+ * withdrawal of reminders consent (e.g. the patient sent STOP on WhatsApp); `true` records consent
+ * the patient gave the front desk.
+ */
 export type AppointmentPatch = Partial<
-  Pick<Appointment, 'status' | 'start' | 'durationMin' | 'dentistId' | 'note' | 'reminderSentAt'>
+  Pick<Appointment, 'status' | 'start' | 'durationMin' | 'dentistId' | 'note' | 'reminderSentAt' | 'remindersOptIn' | 'lang'>
 >;
 
 /** A booking entered by staff (phone call, WhatsApp, walk-in). */
 export type NewAppointment = Pick<Appointment, 'source' | 'name' | 'phone' | 'concern' | 'remindersOptIn'> &
-  Partial<Pick<Appointment, 'start' | 'durationMin' | 'dentistId' | 'note' | 'preferredDay' | 'preferredTime'>>;
+  Partial<Pick<Appointment, 'start' | 'durationMin' | 'dentistId' | 'note' | 'preferredDay' | 'preferredTime' | 'lang'>>;
 
 export type StaffRole = 'front_desk' | 'dentist' | 'admin';
 
