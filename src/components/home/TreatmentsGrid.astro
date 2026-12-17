@@ -3,11 +3,19 @@
  * Homepage treatments ("scan first", 2026-12-16): the 11 treatments as icon tiles with
  * short names only, plus an "All treatments" tile. Order follows each entry's `order`.
  */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import { getTreatments, slugOf } from '../../lib/content';
-import { treatmentIcon, treatmentTileNames, type TreatmentId } from '../../data/treatment-icons';
+import { treatmentsHi } from '../../data/treatments-hi';
+import { inr } from '../../lib/format';
 import { localizePath, type Lang } from '../../i18n/ui';
 import Container from '../ui/Container.astro';
-import IconTileGrid from '../ui/IconTileGrid.astro';
+import FactChips from '../ui/FactChips.astro';
+import Icon from '../ui/Icon.astro';
+import chair from '../../assets/placeholder/placeholder-dental-chair-bright.jpg';
+import instruments from '../../assets/placeholder/placeholder-instruments.jpg';
+import room from '../../assets/placeholder/placeholder-treatment-room.jpg';
+import desk from '../../assets/placeholder/placeholder-consultation-desk.jpg';
 
 interface Props {
   lang: Lang;
@@ -15,30 +23,65 @@ interface Props {
 const { lang } = Astro.props;
 const hi = lang === 'hi';
 const c = {
-  en: { h2: 'Treatments', all: 'All treatments' },
+  en: { h2: 'Treatments', all: 'All 11 treatments', details: 'See details', from: 'From' },
   // HINDI REVIEW
-  hi: { h2: 'इलाज', all: 'सभी इलाज' },
+  hi: { h2: 'इलाज', all: 'सभी 11 इलाज', details: 'पूरी जानकारी', from: 'से' },
 }[lang];
 
-const treatments = await getTreatments('en');
-const tiles = [
-  ...treatments.map((t) => {
-    const id = slugOf(t.id);
-    const href = localizePath(`/treatments/${id}/`, lang);
-    return {
-      href,
-      icon: treatmentIcon(id),
-      label: treatmentTileNames[lang][id as TreatmentId] ?? t.data.title,
-      hreflang: hi && !href.startsWith('/hi/') ? 'en' : undefined,
-    };
-  }),
-  { href: '/treatments/', icon: 'arrowRight' as const, label: c.all, hreflang: hi ? 'en' : undefined },
+/* Visual pass 2 (2026-12-17): four featured treatments as photo cards (placeholder photos, see
+   src/assets/placeholder/CREDITS.md) + a link to all of them; the word budget leaves no room for 11 cards. */
+const featured: [string, ImageMetadata][] = [
+  ['checkup-cleaning', chair],
+  ['root-canal-treatment', instruments],
+  ['dental-implants', room],
+  ['braces-aligners', desk],
 ];
+const all = await getTreatments('en');
+const allHi = hi ? await getTreatments('hi') : [];
+const cards = featured.flatMap(([id, photo]) => {
+  const t = all.find((x) => slugOf(x.id) === id);
+  if (!t) return [];
+  const h = allHi.find((x) => slugOf(x.id) === id);
+  const href = localizePath(`/treatments/${id}/`, lang);
+  const from = inr(t.data.fee?.from ?? 0);
+  return [{
+    href,
+    photo,
+    name: hi ? (treatmentsHi[id]?.name ?? t.data.title) : t.data.title,
+    line: hi ? (h?.data.glance?.line ?? treatmentsHi[id]?.line ?? '') : (t.data.glance?.line ?? t.data.summary),
+    visits: hi ? (h?.data.glance?.visits ?? treatmentsHi[id]?.visits ?? t.data.keyFacts.visits) : (t.data.glance?.visits ?? t.data.keyFacts.visits),
+    from: hi ? `${from} ${c.from}` : `${c.from} ${from}`,
+    hreflang: hi && !href.startsWith('/hi/') ? 'en' : undefined,
+  }];
+});
 ---
 
 <section class="border-y border-line bg-mist py-12 md:py-16" aria-labelledby="treatments-title">
   <Container>
     <h2 id="treatments-title">{c.h2}</h2>
-    <IconTileGrid class="mt-6" items={tiles} labelledby="treatments-title" />
+    <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-labelledby="treatments-title">
+      {
+        cards.map((t) => (
+          <li class="relative flex flex-col overflow-hidden rounded-xl border border-line-strong bg-white transition-colors duration-150 ease-out hover:border-brand">
+            <Image src={t.photo} alt="" widths={[360, 560]} sizes="(min-width: 1024px) 280px, (min-width: 640px) 50vw, 100vw" formats={['avif', 'webp']} quality={55} loading="lazy" class="aspect-[16/10] w-full object-cover" />
+            <div class="flex flex-1 flex-col p-4">
+              <h3 class="text-h3 md:text-h3">
+                <a href={t.href} hreflang={t.hreflang} class="text-ink no-underline after:absolute after:inset-0 hover:text-brand">{t.name}</a>
+              </h3>
+              <p class="mt-1 text-sm text-copy">{t.line}</p>
+              <FactChips size="sm" class="mt-3" items={[{ icon: 'calendar', text: t.visits }, { icon: 'receipt', text: t.from }]} />
+              <span class="mt-auto inline-flex min-h-12 items-center gap-1 pt-3 font-semibold text-brand" aria-hidden="true">
+                {c.details}<Icon name="arrowRight" size={20} />
+              </span>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-6">
+      <a href={localizePath('/treatments/', lang)} hreflang={hi ? 'en' : undefined} class="inline-flex min-h-12 items-center gap-2 rounded-lg border border-brand bg-white px-5 font-semibold text-brand no-underline hover:bg-brand-tint">
+        {c.all}<Icon name="arrowRight" size={20} />
+      </a>
+    </p>
   </Container>
 </section>

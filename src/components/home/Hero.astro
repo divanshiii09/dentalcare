@@ -12,7 +12,8 @@ import { localizePath, type Lang } from '../../i18n/ui';
 import Button from '../ui/Button.astro';
 import Container from '../ui/Container.astro';
 import Icon from '../ui/Icon.astro';
-import HeroArt from './HeroArt.astro';
+import { Picture } from 'astro:assets';
+import heroPhoto from '../../assets/placeholder/placeholder-dental-chair.jpg';
 
 interface Props {
   lang: Lang;
@@ -30,6 +31,7 @@ const c = {
     reg: 'Reg.',
     hours: 'Clinic hours',
     factsLabel: 'Clinic facts',
+    photoAlt: 'A dental treatment room with chair, light and cabinets (placeholder photo)',
     call: 'Call',
     wa: 'WhatsApp',
     book: 'Book appointment',
@@ -43,6 +45,7 @@ const c = {
     reg: 'रजि.',
     hours: 'क्लिनिक का समय',
     factsLabel: 'क्लिनिक की जानकारी',
+    photoAlt: 'कुर्सी, लाइट और अलमारियों वाला डेंटल ट्रीटमेंट रूम (प्लेसहोल्डर फ़ोटो)',
     call: 'कॉल करें',
     wa: 'व्हाट्सऐप',
     book: 'अपॉइंटमेंट बुक करें',
@@ -54,7 +57,7 @@ const c = {
    larger actions, and line art from md up. Chip look = FactChips' link chips. */
 const chip =
   'inline-flex min-h-12 items-center gap-2 rounded-lg border border-line-strong bg-white py-1.5 pr-3 pl-1.5 text-sm font-semibold text-brand no-underline [line-height:1.3] transition-colors duration-150 ease-out hover:border-brand hover:bg-mist';
-const chipIcon = 'flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand';
+const chipIcon = 'flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-white';
 const big = 'min-h-14 px-6 text-base';
 const chips: { icon: 'star' | 'shield' | 'rupee'; text: string; href: string; external?: boolean; hreflang?: string }[] = [
   ...(url ? [{ icon: 'star' as const, text: c.rating, href: url, external: true }] : []),
@@ -63,14 +66,21 @@ const chips: { icon: 'star' | 'shield' | 'rupee'; text: string; href: string; ex
 ];
 ---
 
-<section class="border-b border-line bg-brand-tint py-8 md:py-16" aria-labelledby="hero-title">
-  <Container class="md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-12">
+<section class="border-b border-line bg-brand-tint py-8 md:py-14" aria-labelledby="hero-title">
+  <Container class="grid gap-6 md:grid-cols-2 md:items-center md:gap-12">
     <div>
       <h1 id="hero-title">{c.h1}</h1>
       <p class="mt-2 text-ink">
         {one ? <a href={`/dentists/${one.id}/`} hreflang={lang === 'hi' ? 'en' : undefined} class="font-semibold">{one.data.name}</a> : c.line}
         {one && <span class="text-copy">{` · ${one.data.council}`}</span>}
       </p>
+      <div class="mt-6 grid grid-cols-2 gap-3 lg:flex lg:flex-wrap">
+        <Button href={`tel:${site.phone.tel}`} variant="primary" class={big}><Icon name="phone" size={22} />{c.call}</Button>
+        <Button href={waLink(waMessages[lang].general())} variant="outline" class={big}>
+          <Icon name="message" size={22} class="text-whatsapp" />{c.wa}
+        </Button>
+        <Button href={localizePath('/book/', lang)} variant="cta" class:list={[big, 'col-span-2']}><Icon name="calendar" size={22} />{c.book}</Button>
+      </div>
       <ul class="mt-5 flex flex-wrap gap-2" aria-label={c.factsLabel}>
         {
           chips.map((ch) => (
@@ -85,19 +95,24 @@ const chips: { icon: 'star' | 'shield' | 'rupee'; text: string; href: string; ex
         }
         <li class="flex" data-open-status data-lang={lang}>
           <a href={`${localizePath('/contact/', lang)}#hours`} class={chip}>
-            <span class={chipIcon}><span class="inline-block size-2.5 rounded-full bg-muted" data-dot></span></span>
+            <span class={chipIcon}><span class="inline-block size-2.5 rounded-full bg-white" data-dot></span></span>
             <span data-label>{c.hours}</span>
           </a>
         </li>
       </ul>
-      <div class="mt-6 grid grid-cols-2 gap-3 md:mt-8 md:flex md:flex-wrap">
-        <Button href={`tel:${site.phone.tel}`} variant="primary" class={big}><Icon name="phone" size={22} />{c.call}</Button>
-        <Button href={waLink(waMessages[lang].general())} variant="outline" class={big}>
-          <Icon name="message" size={22} class="text-whatsapp" />{c.wa}
-        </Button>
-        <Button href={localizePath('/book/', lang)} variant="cta" class:list={[big, 'col-span-2']}><Icon name="calendar" size={22} />{c.book}</Button>
-      </div>
     </div>
-    <HeroArt class="hidden md:block" />
+    {/* Placeholder photo (CLAUDE.md "Photos"; credits in src/assets/placeholder/CREDITS.md): replaced by the clinic's own shoot before launch. */}
+    <Picture
+      src={heroPhoto}
+      alt={c.photoAlt}
+      widths={[480, 720, 960]}
+      sizes="(min-width: 768px) 560px, 100vw"
+      formats={['avif', 'webp']}
+      fallbackFormat="webp"
+      quality={55}
+      loading="eager"
+      fetchpriority="high"
+      class="aspect-[4/3] w-full rounded-xl border border-line object-cover"
+    />
   </Container>
 </section>

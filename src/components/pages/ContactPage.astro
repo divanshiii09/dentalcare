@@ -12,6 +12,11 @@ import Icon from '../ui/Icon.astro';
 import JsonLd from '../ui/JsonLd.astro';
 import Note from '../ui/Note.astro';
 import PageHeader from '../ui/PageHeader.astro';
+import waitingPhoto from '../../assets/placeholder/placeholder-waiting-area.jpg';
+import deskPhoto from '../../assets/placeholder/placeholder-consultation-desk.jpg';
+import chairPhoto from '../../assets/placeholder/placeholder-dental-chair.jpg';
+import pouchesPhoto from '../../assets/placeholder/placeholder-sterilised-pouches.jpg';
+import roomPhoto from '../../assets/placeholder/placeholder-treatment-room.jpg';
 import PhotoPlaceholder from '../ui/PhotoPlaceholder.astro';
 import Button from '../ui/Button.astro';
 import FactChips from '../ui/FactChips.astro';
@@ -87,6 +92,9 @@ const c = hi
     };
 
 const card = 'flex h-full flex-col gap-1 rounded-lg border p-5 no-underline transition-colors duration-150 ease-out';
+/* Placeholder photos for the tour, by position: building, stairs, entrance, reception, consultation desk,
+   room 1, sterilisation, X-ray, room 2, access. Subjects without a fitting photo stay empty boxes. */
+const tourPhotos = [undefined, undefined, undefined, waitingPhoto, deskPhoto, chairPhoto, pouchesPhoto, undefined, roomPhoto, undefined];
 ---
 
 <BaseLayout title={c.title} description={c.description} whatsappMessage={waMessages[lang].general()}>
@@ -136,13 +144,14 @@ const card = 'flex h-full flex-col gap-1 rounded-lg border p-5 no-underline tran
       <h2 id="tour-title">{c.tourH}</h2>
       <ol class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {
-          [tourExtra[lang][0], tourExtra[lang][1], ...tour[lang].slice(0, 2), tourExtra[lang][2], ...tour[lang].slice(2), tourExtra[lang][3]].map((caption) => (
+          [tourExtra[lang][0], tourExtra[lang][1], ...tour[lang].slice(0, 2), tourExtra[lang][2], ...tour[lang].slice(2), tourExtra[lang][3]].map((caption, i) => (
             <li>
-              <PhotoPlaceholder caption={caption} label="" />
+              <PhotoPlaceholder caption={caption} label="" photo={tourPhotos[i]} />
             </li>
           ))
         }
       </ol>
+      <p class="mt-4 text-sm text-muted">{lang === 'hi' ? 'कुछ फ़ोटो प्लेसहोल्डर हैं, क्लिनिक की फ़ोटो आने तक।' : "Some photos are placeholders until the clinic's shoot."}</p>
       {
         /* V2's walk-through video (integration request #8), folded until filmed. Its text is English-only, so the
            Hindi page leaves it out until V2 adds a Hindi version. CLIENT: pass src / poster / captions once filmed. */
