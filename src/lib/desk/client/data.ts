@@ -1,7 +1,7 @@
 /**
  * Desk data layer. Two implementations of one interface:
  *  - ApiClient: the HTTP API in ../types.ts, with the staff member's Supabase token.
- *  - DemoClient: sample data in this browser only (localStorage `desk-demo-v1`). The sample set is
+ *  - DemoClient: sample data in this browser only (localStorage `desk-demo-v2`). The sample set is
  *    built in memory relative to today and written to storage only after the first change, so
  *    simply opening the desk stores nothing.
  */
@@ -91,7 +91,9 @@ export class ApiClient implements DeskClient {
 // ---------------------------------------------------------------------------------------------
 // Demo
 // ---------------------------------------------------------------------------------------------
-const KEY = 'desk-demo-v1';
+/** v2: sample set with reminders on/off (2026-12-17). Older saved demo data is dropped. */
+const KEY = 'desk-demo-v2';
+const OLD_KEYS = ['desk-demo-v1'];
 
 /** About ten clearly fictional appointments around today (names end in "Sample", numbers 90000 000xx). */
 export function demoSeed(now = new Date()): Appointment[] {
@@ -134,7 +136,9 @@ export function demoSeed(now = new Date()): Appointment[] {
     make({ name: 'Neha Sample', status: 'confirmed', source: 'website', concern: 'child', start: startIso(today, '19:30') }),
     // Tomorrow
     make({ name: 'Vikram Sample', status: 'confirmed', source: 'phone', concern: 'missing-teeth', start: startIso(tomorrow, '10:30'), remindersOptIn: true }),
-    make({ name: 'Pooja Sample', status: 'confirmed', source: 'website', concern: 'tooth-pain', start: startIso(tomorrow, '17:30'), lang: 'hi' }),
+    make({ name: 'Pooja Sample', status: 'confirmed', source: 'website', concern: 'tooth-pain', start: startIso(tomorrow, '17:30'), remindersOptIn: true, lang: 'hi' }),
+    // Reminders off (e.g. replied STOP): no reminder button until staff turn them back on
+    make({ name: 'Kiran Sample', status: 'confirmed', source: 'phone', concern: 'gums', start: startIso(tomorrow, '18:30') }),
     // An earlier visit, so "Find" shows a history
     make({ name: 'Arjun Sample', status: 'done', source: 'phone', concern: 'check-up', start: startIso(addDays(today, -21), '11:00'), phone: '+919000000007', lang: 'hi' }),
   ];
@@ -150,6 +154,7 @@ export class DemoClient implements DeskClient {
 
   private static load(): Appointment[] | null {
     try {
+      for (const k of OLD_KEYS) if (localStorage.getItem(k) !== null) localStorage.removeItem(k);
       const raw = localStorage.getItem(KEY);
       const data = raw ? (JSON.parse(raw) as { appointments?: Appointment[] }) : null;
       return Array.isArray(data?.appointments) ? data.appointments : null;

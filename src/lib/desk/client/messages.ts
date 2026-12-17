@@ -46,6 +46,8 @@ export const messages: Record<
     remind: (a: Appointment) => string;
     reschedule: (a: Appointment, oldStart: string) => string;
     cancel: (a: Appointment) => string;
+    /** Reply to a patient who sent STOP (front-desk doc, rule 6), sent the same day. */
+    stop: () => string;
   }
 > = {
   en: {
@@ -70,6 +72,7 @@ export const messages: Record<
       ].join('\n'),
     cancel: (a) =>
       `Hello ${first(a.name)}, your appointment at ${clinic}${a.start ? ` on ${fmtWhen(a.start)}` : ''} has been cancelled. To book again, reply here or call ${phone}.`,
+    stop: () => `Done. You won't get any more reminders from us. You can still book any time by messaging here or calling ${phone}.`,
   },
   hi: {
     confirm: (a) =>
@@ -93,6 +96,8 @@ export const messages: Record<
       ].join('\n'),
     cancel: (a) =>
       `नमस्ते ${first(a.name)}, ${clinic} में ${a.start ? `${fmtWhenHi(a.start)} वाला ` : ''}आपका अपॉइंटमेंट रद्द कर दिया गया है। दोबारा बुक करना हो तो यहीं जवाब दें या ${phone} पर कॉल करें।`,
+    stop: () =>
+      `ठीक है, अब आपको हमारी ओर से रिमाइंडर नहीं भेजे जाएँगे। बुकिंग के लिए आप कभी भी यहाँ मैसेज कर सकते हैं या ${phone} पर कॉल कर सकते हैं।`,
   },
 };
 

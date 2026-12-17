@@ -99,6 +99,10 @@ const item = (act: string, a: Appointment, label: string, ctx: Ctx) =>
   ctx === 'dialog' ? button(act, a, label, OUT) : `<button type="button" class="${ITEM}" data-act="${act}" data-id="${esc(a.id)}">${esc(label)}</button>`;
 const callItem = (a: Appointment, ctx: Ctx) =>
   ctx === 'dialog' ? callLink(a) : `<a class="${ITEM}" href="tel:${esc(a.phone)}">${icon('phone')}Call</a>`;
+/** WhatsApp reminders for this patient: off records a STOP, on records consent given at the desk. */
+const remindersItem = (a: Appointment, ctx: Ctx) =>
+  a.remindersOptIn ? item('reminders-off', a, 'Turn reminders off', ctx) : item('reminders-on', a, 'Turn reminders on', ctx);
+const remindersOffBadge = (a: Appointment) => (a.remindersOptIn ? '' : badge('Reminders off', 'border-line-strong bg-mist text-copy'));
 
 // ---------------------------------------------------------------------------------------------
 // Appointment helpers
@@ -224,29 +228,44 @@ function defaultDay(a: Appointment): string {
 // ---------------------------------------------------------------------------------------------
 function actions(a: Appointment, ctx: Ctx): string[] {
   if (ctx === 'reminders') {
-    return a.reminderSentAt
-      ? [badge(`Sent ${t.fmtTime(t.partsOf(a.reminderSentAt).hhmm)}`, 'self-center border-success bg-success-tint text-success'), button('remind', a, 'Send again', OUT, 'message')]
-      : [button('remind', a, 'Send reminder', PRI, 'message')];
+    // No reminder for a patient whose reminders are off (STOP, or never agreed): staff can turn them on.
+    if (!a.remindersOptIn) return [callLink(a), more(a, ctx, [remindersItem(a, ctx)])];
+    return [
+      a.reminderSentAt ? button('remind', a, 'Send again', OUT, 'message') : button('remind', a, 'Send reminder', PRI, 'message'),
+      more(a, ctx, [callItem(a, ctx), remindersItem(a, ctx)]),
+    ];
   }
   const today = t.todayYmd();
   const day = ymdOf(a);
   switch (a.status) {
     case 'requested':
-      return [button('set-time', a, 'Set time', PRI, 'calendar'), callLink(a), more(a, ctx, [item('cancel', a, 'Cancel request', ctx)])];
+      return [button('set-time', a, 'Set time', PRI, 'calendar'), callLink(a), more(a, ctx, [item('cancel', a, 'Cancel request', ctx), remindersItem(a, ctx)])];
     case 'confirmed':
       if (day && day <= today)
         return [
           button('arrived', a, 'Arrived', PRI, 'check'),
-          more(a, ctx, [callItem(a, ctx), item('no-show', a, 'No-show', ctx), item('reschedule', a, 'Reschedule', ctx), item('cancel', a, 'Cancel', ctx)]),
+          // Reminders for a visit that is today are moot: the switch is only in the dialog here.
+          more(a, ctx, [
+            callItem(a, ctx),
+            item('no-show', a, 'No-show', ctx),
+            item('reschedule', a, 'Reschedule', ctx),
+            item('cancel', a, 'Cancel', ctx),
+            ctx === 'dialog' ? remindersItem(a, ctx) : '',
+          ]),
         ];
       return [
         callLink(a),
-        more(a, ctx, [item('resend', a, 'Send confirmation again', ctx), item('reschedule', a, 'Reschedule', ctx), item('cancel', a, 'Cancel', ctx)]),
+        more(a, ctx, [
+          item('resend', a, 'Send confirmation again', ctx),
+          item('reschedule', a, 'Reschedule', ctx),
+          item('cancel', a, 'Cancel', ctx),
+          remindersItem(a, ctx),
+        ]),
       ];
     case 'arrived':
-      return [button('done', a, 'Done', PRI, 'check'), callLink(a)];
+      return [button('done', a, 'Done', PRI, 'check'), callLink(a), ...(ctx === 'dialog' ? [remindersItem(a, ctx)] : [])];
     default:
-      return ctx === 'dialog' ? [callLink(a)] : [];
+      return ctx === 'dialog' ? [callLink(a), remindersItem(a, ctx)] : [];
   }
 }
 
@@ -268,7 +287,17 @@ function row(a: Appointment, ctx: Ctx): string {
     lines.push(`<p class="text-sm text-copy">${esc(t.fmtPhone(a.phone))} · ${SOURCE[a.source]}</p>`);
   }
   if (a.note) lines.push(`<p class="text-sm text-copy">Note: ${esc(a.note)}</p>`);
-  const badges = [ctx === 'requests' || ctx === 'reminders' ? '' : statusBadge(a.status), concernBadge(a.concern), langBadge(a)].join('');
+  const sent =
+    ctx === 'reminders' && a.remindersOptIn && a.reminderSentAt
+      ? badge(`Sent ${t.fmtTime(t.partsOf(a.reminderSentAt).hhmm)}`, 'border-success bg-success-tint text-success')
+      : '';
+  const badges = [
+    ctx === 'requests' || ctx === 'reminders' ? '' : statusBadge(a.status),
+    sent,
+    ctx === 'reminders' || ctx === 'dialog' ? remindersOffBadge(a) : '',
+    concernBadge(a.concern),
+    langBadge(a),
+  ].join('');
   const showName = ctx !== 'find' && ctx !== 'dialog';
   if (ctx === 'dialog') lines.unshift(`<p class="text-copy">${esc(t.fmtPhone(a.phone))}</p>`);
   const acts = actions(a, ctx).filter(Boolean);
@@ -318,11 +347,12 @@ function renderToday() {
   $('[data-today-date]').textContent = `${t.fmtDay(today)}${closed ? ' · Clinic closed' : ''}`;
   const list = onDay(today).filter((a) => a.status !== 'cancelled');
   const count = (s: AppointmentStatus) => list.filter((a) => a.status === s).length;
+  const left = closed ? 0 : slotsLeft(today);
   $('[data-today-counts]').innerHTML = [
     countChip(list.length, 'booked'),
     countChip(count('arrived'), 'arrived'),
     countChip(count('done'), 'done'),
-    countChip(closed ? 0 : slotsLeft(today), 'slots left'),
+    countChip(left, left === 1 ? 'slot left' : 'slots left'),
   ].join('');
   const now = Date.now();
   let nowShown = false;
@@ -340,7 +370,7 @@ function renderToday() {
   // Reminders: the next clinic day after today.
   const rday = t.nextClinicDays(8).find((d) => d > today) ?? t.addDays(today, 1);
   const rlist = onDay(rday).filter((a) => a.status === 'confirmed');
-  const toSend = rlist.filter((a) => !a.reminderSentAt).length;
+  const toSend = rlist.filter((a) => a.remindersOptIn && !a.reminderSentAt).length;
   $('[data-reminders-title]').textContent = rday === t.addDays(today, 1) ? "Tomorrow's reminders" : `Reminders · ${t.fmtDay(rday)}`;
   $('[data-reminders-count]').innerHTML = rlist.length ? badge(`${toSend} to send`, toSend ? 'border-brand bg-brand-tint text-brand-hover' : 'border-success bg-success-tint text-success') : '';
   $('[data-reminders-list]').innerHTML = rlist.length
@@ -420,8 +450,10 @@ function renderFind() {
       const p = visits[0];
       return `<section class="rounded-lg border border-line p-3 sm:p-4" aria-label="${esc(p.name)}">
   <div class="flex flex-wrap items-start justify-between gap-3">
-    <div><h2 class="text-h3">${esc(p.name)}</h2><p class="text-copy">${esc(t.fmtPhone(p.phone))} · ${visits.length} ${visits.length === 1 ? 'visit' : 'visits'}</p></div>
-    <div class="flex gap-2">${callLink(p)}${button('book-again', p, 'Book again', OUT, 'plus')}</div>
+    <div><h2 class="text-h3">${esc(p.name)}</h2><p class="text-copy">${esc(t.fmtPhone(p.phone))} · ${visits.length} ${visits.length === 1 ? 'visit' : 'visits'}</p>${
+      p.remindersOptIn ? '' : `<div class="mt-1">${remindersOffBadge(p)}</div>`
+    }</div>
+    <div class="flex flex-wrap gap-2">${callLink(p)}${button('book-again', p, 'Book again', OUT, 'plus')}${more(p, 'find', [remindersItem(p, 'find')])}</div>
   </div>
   <ul class="mt-3 space-y-2">${visits.map((a) => row(a, 'find')).join('')}</ul>
 </section>`;
@@ -539,6 +571,39 @@ async function change(a: Appointment, patch: AppointmentPatch, text: string, wa?
   }
 }
 
+/**
+ * Turns WhatsApp reminders on or off for the patient, i.e. on every appointment with this mobile
+ * number (searched, so older visits change too). Off records a STOP; the toast offers the opt-out reply.
+ */
+async function setReminders(a: Appointment, on: boolean) {
+  const done: Appointment[] = [];
+  try {
+    const visits = (await client.search(a.phone.slice(-10))).filter((r) => r.phone === a.phone);
+    const rows = new Map<string, Appointment>([[a.id, a]]);
+    for (const r of [...visits, ...all()]) if (r.phone === a.phone) rows.set(r.id, appts.get(r.id) ?? r);
+    for (const r of rows.values()) {
+      if (r.remindersOptIn === on) continue;
+      const u = await client.update(r.id, { remindersOptIn: on });
+      remember(u);
+      done.push(u);
+    }
+  } catch (e) {
+    renderAll();
+    return fail(e);
+  }
+  renderAll();
+  toast(on ? `Reminders on: ${a.name}.` : `Reminders off: ${a.name}. Opt-out reply on WhatsApp:`, {
+    wa: on ? undefined : (l) => waTo(a.phone, messages[l].stop()),
+    waFirst: langOf(a),
+    waLabel: 'Opt-out reply',
+    undo: async () => {
+      for (const r of done) remember(await client.update(r.id, { remindersOptIn: !on }));
+      renderAll();
+      toast(`Undone: ${a.name} is back as it was.`);
+    },
+  });
+}
+
 async function onAction(act: string, el: HTMLElement) {
   const a = el.dataset.id ? appts.get(el.dataset.id) : undefined;
   const ctx = (el.closest<HTMLElement>('[data-row]')?.dataset.ctx ?? 'today') as Ctx;
@@ -584,9 +649,12 @@ async function onAction(act: string, el: HTMLElement) {
     case 'resend':
       if (a?.start) window.open(waTo(a.phone, messages[langOf(a)].confirm(a)), '_blank', 'noopener');
       return;
+    case 'reminders-off':
+    case 'reminders-on':
+      return a && setReminders(a, act === 'reminders-on');
     case 'remind':
       return (
-        a &&
+        a?.remindersOptIn &&
         change(a, { reminderSentAt: new Date().toISOString() }, `Reminder opened in WhatsApp for ${a.name}.`, {
           text: (l) => messages[l].remind(a),
           lang: langOf(a),
