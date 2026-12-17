@@ -18,7 +18,8 @@
  *     the field's `pattern`, a select value is not one of its options, or a relation points to an
  *     entry that does not exist;
  *   - select options differ from the TypeScript lists they copy (concernKeys, diagramKeys,
- *     problemKeys, learn `audience`); skipped with a warning when the source is not in the tree.
+ *     problemKeys, stepIconKeys, contentIcons, firstAidIds, learn `audience`); skipped with a warning when the
+ *     source is not in the tree.
  *
  * Depends only on Node 24 and the `yaml` package.
  */
@@ -304,6 +305,13 @@ const ENUM_SOURCES = [
   { collections: ['treatments', 'treatments_hi'], path: ['concern'], file: 'src/lib/booking.ts', list: 'concernKeys' },
   { collections: ['treatments', 'treatments_hi'], path: ['steps', 'diagram'], file: 'src/collections/core.ts', list: 'diagramKeys' },
   { collections: ['treatments', 'treatments_hi'], path: ['problems'], file: 'src/data/problems.ts', list: 'problemKeys' },
+  { collections: ['treatments', 'treatments_hi'], path: ['steps', 'icon'], file: 'src/collections/core.ts', list: 'stepIconKeys' },
+  { collections: ['problems', 'problems_hi'], path: ['doNow', 'icon'], file: 'src/collections/library.ts', list: 'contentIcons' },
+  { collections: ['problems', 'problems_hi'], path: ['options', 'icon'], file: 'src/collections/library.ts', list: 'contentIcons' },
+  { collections: ['aftercare', 'aftercare_hi'], path: ['keyPoints', 'icon'], file: 'src/collections/library.ts', list: 'contentIcons' },
+  { collections: ['learn', 'learn_hi'], path: ['inShort', 'icon'], file: 'src/collections/library.ts', list: 'contentIcons' },
+  { collections: ['problems', 'problems_hi'], path: ['doNowFrom'], file: 'src/collections/library.ts', list: 'firstAidIds' },
+  { collections: ['problems', 'problems_hi'], path: ['firstAid'], file: 'src/collections/library.ts', list: 'firstAidIds' },
   // Inline enum (no exported list): matched by its schema key.
   { collections: ['learn', 'learn_hi'], path: ['audience'], file: 'src/collections/library.ts', list: 'audience',
     match: /\baudience:\s*z\.enum\(\[([\s\S]*?)\]\)/ },
@@ -354,7 +362,7 @@ console.log(`Decap CMS config: ${rel(configPath)} (root: ${root})`);
 console.log(`  Decap version pinned: ${decapVersion ?? '(none)'}`);
 console.log(`  Backend: ${config?.backend?.name ?? '?'} · publish_mode: ${config?.publish_mode ?? 'simple'}`);
 console.log(`  Collections (${collections.length}): ${collections.map((c) => `${c.name} [${counts[c.name] ?? 0}]`).join(', ')}`);
-console.log(`  Options in sync with: ${enumsChecked.length ? enumsChecked.join(', ') : '(none found)'}`);
+console.log(`  Options in sync with: ${enumsChecked.length ? [...new Set(enumsChecked)].join(', ') : '(none found)'}`);
 for (const w of warnings) console.log(`  ! ${w}`);
 if (errors.length) {
   for (const e of errors) console.error(`  ✗ ${e}`);
