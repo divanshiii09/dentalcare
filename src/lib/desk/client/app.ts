@@ -146,9 +146,11 @@ const item = (act: string, a: Appointment, label: string, ctx: Ctx) =>
 const callItem = (a: Appointment, ctx: Ctx) =>
   ctx === 'dialog' ? callLink(a) : `<a class="${ITEM}" href="tel:${esc(a.phone)}">${icon('phone')}Call</a>`;
 /** WhatsApp reminders for this patient: off records a STOP, on records consent given at the desk. */
+/** True when the patient said STOP (`remindersStoppedAt`): no reminders at all, not even the 24-hour one. */
+const stopped = (a: Pick<Appointment, 'remindersStoppedAt'>) => Boolean(a.remindersStoppedAt);
 const remindersItem = (a: Appointment, ctx: Ctx) =>
-  a.remindersOptIn ? item('reminders-off', a, 'Turn reminders off', ctx) : item('reminders-on', a, 'Turn reminders on', ctx);
-const remindersOffBadge = (a: Appointment) => (a.remindersOptIn ? '' : badge('Reminders off', 'border-line-strong bg-mist text-copy'));
+  stopped(a) ? item('reminders-on', a, 'Turn reminders on', ctx) : item('reminders-off', a, 'Turn reminders off', ctx);
+const remindersOffBadge = (a: Pick<Appointment, 'remindersStoppedAt'>) => (stopped(a) ? badge('Reminders off', 'border-line-strong bg-mist text-copy') : '');
 
 // ---------------------------------------------------------------------------------------------
 // Appointment helpers
@@ -285,7 +287,7 @@ function defaultDay(a: Appointment): string {
 function actions(a: Appointment, ctx: Ctx): string[] {
   if (ctx === 'reminders') {
     // No reminder for a patient whose reminders are off (STOP, or never agreed): staff can turn them on.
-    if (!a.remindersOptIn) return [callLink(a), more(a, ctx, [remindersItem(a, ctx)])];
+    if (stopped(a)) return [callLink(a), more(a, ctx, [remindersItem(a, ctx)])];
     return [
       a.reminderSentAt ? button('remind', a, 'Send again', OUT, 'message') : button('remind', a, 'Send reminder', PRI, 'message'),
       more(a, ctx, [callItem(a, ctx), remindersItem(a, ctx)]),
@@ -349,7 +351,7 @@ function row(a: Appointment, ctx: Ctx): string {
       `<p><button type="button" class="inline-flex min-h-12 cursor-pointer items-center gap-1 font-semibold text-brand underline" data-act="link" data-id="${esc(a.id)}">${icon('user', 20)}Link to patient</button></p>`,
     );
   const sent =
-    ctx === 'reminders' && a.remindersOptIn && a.reminderSentAt
+    ctx === 'reminders' && !stopped(a) && a.reminderSentAt
       ? badge(`Sent ${t.fmtTime(t.partsOf(a.reminderSentAt).hhmm)}`, 'border-success bg-success-tint text-success')
       : '';
   const badges = [
@@ -453,7 +455,7 @@ function renderToday() {
   // Reminders: the next clinic day after today.
   const rday = t.nextClinicDays(8).find((d) => d > today) ?? t.addDays(today, 1);
   const rlist = onDay(rday).filter((a) => a.status === 'confirmed');
-  const toSend = rlist.filter((a) => a.remindersOptIn && !a.reminderSentAt).length;
+  const toSend = rlist.filter((a) => !stopped(a) && !a.reminderSentAt).length;
   $('[data-reminders-title]').textContent = rday === t.addDays(today, 1) ? "Tomorrow's reminders" : `Reminders · ${t.fmtDay(rday)}`;
   $('[data-reminders-count]').innerHTML = rlist.length ? badge(`${toSend} to send`, toSend ? 'border-brand bg-brand-tint text-brand-hover' : 'border-success bg-success-tint text-success') : '';
   $('[data-reminders-list]').innerHTML = rlist.length
@@ -567,7 +569,7 @@ function patientFields(prefix: string, p: Partial<Patient>): string {
   </div>
   <fieldset><legend class="${L}">WhatsApp language</legend><div class="mt-2 grid max-w-xs grid-cols-2 gap-2">${chips('lang', [['en', 'English'], ['hi', 'हिंदी']], p.lang === 'hi' ? 'hi' : 'en')}</div></fieldset>
   <fieldset><legend class="${L}">Medical alerts${opt}</legend><p class="text-sm text-copy">Only what the dentist must know first.</p><div class="mt-2 flex flex-wrap gap-2">${alerts}</div></fieldset>
-  <label class="flex cursor-pointer items-start gap-3 text-ink"><input type="checkbox" name="reminders" value="yes"${p.remindersOptIn ? ' checked' : ''} class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand"><span>Patient agreed to WhatsApp reminders${opt}</span></label>
+  <label class="flex cursor-pointer items-start gap-3 text-ink"><input type="checkbox" name="reminders" value="yes"${p.remindersOptIn ? ' checked' : ''} class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand"><span>Patient wants check-up reminders on WhatsApp${opt}</span></label>
 </div>`;
 }
 
@@ -633,9 +635,11 @@ function renderPatient() {
   const options = treatmentIds.map((x) => `<option value="${x}">${esc(TREATMENT[x][0])}</option>`).join('');
   const sittings = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"${i === 0 ? ' selected' : ''}>${i + 1}</option>`).join('');
   const history = visits.filter((a) => a.start || a.status === 'requested');
+  // The patient record has no STOP field: the newest visit's says it (the server carries it to new ones).
+  const stop = [...visits].sort((x, y) => y.updatedAt.localeCompare(x.updatedAt))[0]?.remindersStoppedAt ?? null;
   box.innerHTML = `<h1 id="h-patient" tabindex="-1" class="focus:outline-none">${esc(p.name)}</h1>
   <p class="mt-1 text-copy">${esc(facts)}</p>
-  ${p.alerts.length || p.lang === 'hi' || !p.remindersOptIn ? `<div class="mt-3 flex flex-wrap gap-2">${alertChips(p)}${langBadge(p)}${remindersOffBadge(p)}</div>` : ''}
+  ${p.alerts.length || p.lang === 'hi' || stop ? `<div class="mt-3 flex flex-wrap gap-2">${alertChips(p)}${langBadge(p)}${remindersOffBadge({ remindersStoppedAt: stop })}</div>` : ''}
   <div class="mt-4 grid grid-cols-2 gap-2 sm:flex">${callLink({ ...visits[0], id: '', phone: p.phone, name: p.name } as Appointment)}<a class="${OUT}" href="https://wa.me/${esc(p.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener" aria-label="${esc(`WhatsApp ${p.name}`)}">${icon('message')}WhatsApp</a><button type="button" class="${PRI} col-span-2" data-act="book-visit" data-patient="${esc(p.id)}">${icon('plus')}Book a visit</button></div>
 
   <section class="mt-8" aria-labelledby="h-courses"><h2 id="h-courses" class="text-h3 md:text-h3-lg">Treatments</h2>
@@ -827,19 +831,22 @@ function openNewPatient(prefill: Partial<Patient>, forRequest: string | null) {
 
 /**
  * Turns WhatsApp reminders on or off for the patient, i.e. on every appointment with this mobile
- * number (searched, so older visits change too). Off records a STOP; the toast offers the opt-out reply.
+ * number (searched, so older visits change too). Off records a STOP (`remindersStoppedAt`), which also
+ * stops the 24-hour reminder; the toast offers the opt-out reply. `remindersOptIn` (check-up reminders) stays as it is.
  */
 async function setReminders(a: Appointment, on: boolean) {
-  const done: Appointment[] = [];
+  const done: { id: string; prev: string | null }[] = [];
+  const at = new Date().toISOString();
   try {
     const visits = (await client.search(a.phone.slice(-10))).filter((r) => r.phone === a.phone);
     const rows = new Map<string, Appointment>([[a.id, a]]);
     for (const r of [...visits, ...all()]) if (r.phone === a.phone) rows.set(r.id, appts.get(r.id) ?? r);
     for (const r of rows.values()) {
-      if (r.remindersOptIn === on) continue;
-      const u = await client.update(r.id, { remindersOptIn: on });
+      if (stopped(r) === !on) continue;
+      const u = await client.update(r.id, { remindersStoppedAt: on ? null : at });
+      if (on ? stopped(u) : !stopped(u)) throw new DeskHttpError(400, 'the desk server does not record STOP yet');
       remember(u);
-      done.push(u);
+      done.push({ id: r.id, prev: r.remindersStoppedAt ?? null });
     }
   } catch (e) {
     renderAll();
@@ -851,7 +858,7 @@ async function setReminders(a: Appointment, on: boolean) {
     waFirst: langOf(a),
     waLabel: 'Opt-out reply',
     undo: async () => {
-      for (const r of done) remember(await client.update(r.id, { remindersOptIn: !on }));
+      for (const r of done) remember(await client.update(r.id, { remindersStoppedAt: r.prev }));
       renderAll();
       toast(`Undone: ${a.name} is back as it was.`);
     },
@@ -951,7 +958,8 @@ async function onAction(act: string, el: HTMLElement) {
       return a && setReminders(a, act === 'reminders-on');
     case 'remind':
       return (
-        a?.remindersOptIn &&
+        a &&
+        !stopped(a) &&
         change(a, { reminderSentAt: new Date().toISOString() }, `Reminder opened in WhatsApp for ${a.name}.`, {
           text: (l) => messages[l].remind(a),
           lang: langOf(a),

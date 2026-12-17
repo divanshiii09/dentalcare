@@ -38,6 +38,7 @@ export interface Appointment {
   durationMin: number; // default 30
   /** Content-collection id of the dentist, e.g. "dr-lead-dentist". */
   dentistId: string | null;
+  /** Consent to check-up reminders (recalls): the booking form's optional box, or agreed at the desk. Not needed for the 24-hour reminder. */
   remindersOptIn: boolean;
   /** When the patient gave DPDP consent (website) or staff recorded verbal consent. */
   consentAt: string;
@@ -50,15 +51,25 @@ export interface Appointment {
    * Optional so an API that doesn't store it yet still conforms.
    */
   lang?: BookingRequest['lang'] | null;
+  /**
+   * When the patient said STOP (WhatsApp, call or email). Set = send no reminders at all, not even the
+   * 24-hour one; null = no STOP. A new appointment for the same mobile number starts with the STOP of
+   * that number's latest appointment, unless the patient ticked the reminders box again.
+   * Optional so an API that doesn't store it yet still conforms.
+   */
+  remindersStoppedAt?: string | null;
 }
 
 /**
- * Fields the desk may change on an existing appointment. `remindersOptIn: false` records a
- * withdrawal of reminders consent (e.g. the patient sent STOP on WhatsApp); `true` records consent
- * the patient gave the front desk.
+ * Fields the desk may change on an existing appointment. `remindersStoppedAt: <now>` records a STOP
+ * (no reminders at all); `null` undoes it. `remindersOptIn` records consent to check-up reminders
+ * given (`true`) or withdrawn (`false`) at the desk.
  */
 export type AppointmentPatch = Partial<
-  Pick<Appointment, 'status' | 'start' | 'durationMin' | 'dentistId' | 'note' | 'reminderSentAt' | 'remindersOptIn' | 'lang'>
+  Pick<
+    Appointment,
+    'status' | 'start' | 'durationMin' | 'dentistId' | 'note' | 'reminderSentAt' | 'remindersOptIn' | 'lang' | 'remindersStoppedAt'
+  >
 >;
 
 /** A booking entered by staff (phone call, WhatsApp, walk-in). */

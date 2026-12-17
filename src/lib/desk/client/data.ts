@@ -1,7 +1,7 @@
 /**
  * Desk data layer. Two implementations of one interface:
  *  - ApiClient: the HTTP API in ../types.ts, with the staff member's Supabase token.
- *  - DemoClient: sample data in this browser only (localStorage `desk-demo-v3`). The sample set is
+ *  - DemoClient: sample data in this browser only (localStorage `desk-demo-v4`). The sample set is
  *    built in memory relative to today and written to storage only after the first change, so
  *    simply opening the desk stores nothing.
  */
@@ -75,23 +75,30 @@ export class ApiClient implements DeskClient {
     return this.req<Appt[]>(`appointments/?${q}`);
   }
   /**
-   * `lang` is newer than the first API: one that doesn't store it yet answers 400 "Unknown field: lang".
-   * Then the request goes again without it (the desk falls back to English for that patient).
+   * `lang` and `remindersStoppedAt` are newer than the first API: one that doesn't store them yet
+   * answers 400 "Unknown field: <name>". Then the request goes again without that field (the desk
+   * falls back to English); a request with nothing else left fails with a plain message instead.
    */
-  private async sendWithLang<T>(body: { lang?: unknown }, send: (b: object) => Promise<T>): Promise<T> {
-    try {
-      return await send(body);
-    } catch (e) {
-      if (!(e instanceof DeskHttpError && e.status === 400 && /\blang\b/.test(e.message) && 'lang' in body)) throw e;
-      const { lang: _drop, ...rest } = body;
-      return send(rest);
+  private async sendWithOptional<T>(body: object, send: (b: object) => Promise<T>): Promise<T> {
+    let b: Record<string, unknown> = { ...body };
+    for (let i = 0; i < 2; i++) {
+      try {
+        return await send(b);
+      } catch (e) {
+        const field = e instanceof DeskHttpError && e.status === 400 ? /Unknown field: (lang|remindersStoppedAt)\b/.exec(e.message)?.[1] : undefined;
+        if (!field || !(field in b)) throw e;
+        const { [field]: _drop, ...rest } = b;
+        if (!Object.keys(rest).length) throw new DeskHttpError(400, 'Reminders on/off needs the desk server update');
+        b = rest;
+      }
     }
+    return send(b);
   }
   create(input: NewAppt) {
-    return this.sendWithLang(input, (b) => this.req<Appt>('appointments/', { method: 'POST', body: JSON.stringify(b) }));
+    return this.sendWithOptional(input, (b) => this.req<Appt>('appointments/', { method: 'POST', body: JSON.stringify(b) }));
   }
   update(id: string, patch: ApptPatch) {
-    return this.sendWithLang(patch, (b) => this.req<Appt>(`appointments/${encodeURIComponent(id)}/`, { method: 'PATCH', body: JSON.stringify(b) }));
+    return this.sendWithOptional(patch, (b) => this.req<Appt>(`appointments/${encodeURIComponent(id)}/`, { method: 'PATCH', body: JSON.stringify(b) }));
   }
   search(q: string) {
     return this.req<Appt[]>(`patients/?${new URLSearchParams({ q })}`);
@@ -116,9 +123,9 @@ export class ApiClient implements DeskClient {
 // ---------------------------------------------------------------------------------------------
 // Demo
 // ---------------------------------------------------------------------------------------------
-/** v3: sample set with patients and treatment courses (2026-12-17). Older saved demo data is dropped. */
-const KEY = 'desk-demo-v3';
-const OLD_KEYS = ['desk-demo-v1', 'desk-demo-v2'];
+/** v4: patients, courses and a STOP (`remindersStoppedAt`) on Kiran (2026-12-17). Older saved demo data is dropped. */
+const KEY = 'desk-demo-v4';
+const OLD_KEYS = ['desk-demo-v1', 'desk-demo-v2', 'desk-demo-v3'];
 
 /** Demo data: one shape for appointments, patients and courses. */
 export interface DemoData {
@@ -157,6 +164,7 @@ export function demoSeed(now = new Date()): DemoData {
       note: null,
       reminderSentAt: null,
       lang: 'en',
+      remindersStoppedAt: null,
       patientId: null,
       courseId: null,
       sittingNo: null,
@@ -218,8 +226,8 @@ export function demoSeed(now = new Date()): DemoData {
     // Tomorrow
     make({ name: 'Vikram Sample', status: 'confirmed', source: 'phone', concern: 'missing-teeth', start: startIso(tomorrow, '10:30'), remindersOptIn: true, ...link('p2', 'c2', 2) }),
     make({ name: 'Pooja Sample', status: 'confirmed', source: 'website', concern: 'tooth-pain', start: startIso(tomorrow, '17:30'), remindersOptIn: true, lang: 'hi', ...link('p5') }),
-    // Reminders off (e.g. replied STOP): no reminder button until staff turn them back on
-    make({ name: 'Kiran Sample', status: 'confirmed', source: 'phone', concern: 'gums', start: startIso(tomorrow, '18:30') }),
+    // Replied STOP 3 days ago: no reminder button until staff turn reminders back on
+    make({ name: 'Kiran Sample', status: 'confirmed', source: 'phone', concern: 'gums', start: startIso(tomorrow, '18:30'), remindersStoppedAt: iso(60 * 24 * 3) }),
     // Earlier sittings, so courses and visit history have a past
     make({ name: 'Arjun Sample', status: 'done', source: 'phone', concern: 'root-canal', start: startIso(addDays(today, -21), '11:00'), phone: '+919000000007', lang: 'hi', ...link('p1', 'c1', 1) }),
     make({ name: 'Simran Sample', status: 'done', source: 'phone', concern: 'root-canal', start: startIso(addDays(today, -14), '17:30'), phone: '+919000000006', ...link('p6', 'c5', 1) }),
@@ -309,6 +317,10 @@ export class DemoClient implements DeskClient {
       note: input.note ?? null,
       reminderSentAt: null,
       lang: input.lang ?? null,
+      // Like the database: a STOP carries over from this number's most recently updated appointment.
+      remindersStoppedAt:
+        [...this.d.appointments].filter((r) => r.phone === input.phone).sort((x, y) => y.updatedAt.localeCompare(x.updatedAt))[0]?.remindersStoppedAt ??
+        null,
       patientId: input.patientId ?? null,
       courseId: input.courseId ?? null,
       sittingNo: input.sittingNo ?? null,
