@@ -8,9 +8,10 @@
  */
 import { cleanName, concernKeys, concernLabels, normalizeIndianMobile, type Concern } from '../../booking';
 import { signOut } from '../auth';
-import { medicalAlerts, treatmentIds, type MedicalAlert, type NewPatient, type Patient, type PatientRecord, type TreatmentCourse, type TreatmentId } from '../records';
+import { medicalAlerts, type MedicalAlert, type NewPatient, type Patient, type PatientRecord, type TreatmentCourse, type TreatmentId } from '../records';
+import { ALERT, SEX, TREATMENT } from './labels';
 import type { AppointmentSource, AppointmentStatus } from '../types';
-import { connect, DemoClient, DeskHttpError, type Appt as Appointment, type ApptPatch as AppointmentPatch, type DeskClient, type NewAppt as NewAppointment } from './data';
+import { connect, DeskHttpError, type Appt as Appointment, type ApptPatch as AppointmentPatch, type DeskClient, type NewAppt as NewAppointment } from './data';
 import { icon, type IconName } from './icons';
 import { messages, msgLangLabel, msgLangs, waTo, type MsgLang } from './messages';
 import * as t from './time';
@@ -68,30 +69,7 @@ const STATUS: Record<AppointmentStatus, { label: string; cls: string }> = {
 };
 const SOURCE: Record<AppointmentSource, string> = { website: 'Website', phone: 'Phone call', whatsapp: 'WhatsApp', walk_in: 'Walk-in' };
 const PREF_TIME: Record<string, string> = { any: 'Any time', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' };
-/** Name, short label for chips, usual number of sittings (a starting point; staff change it). */
-const TREATMENT: Record<TreatmentId, [string, string, number]> = {
-  'checkup-cleaning': ['Check-up & cleaning', 'Cleaning', 1],
-  fillings: ['Filling', 'Filling', 1],
-  'root-canal-treatment': ['Root canal', 'RCT', 3],
-  'extraction-wisdom-teeth': ['Extraction', 'Extraction', 1],
-  'dental-implants': ['Implant', 'Implant', 4],
-  'crowns-bridges': ['Crown or bridge', 'Crown', 2],
-  dentures: ['Dentures', 'Dentures', 4],
-  'braces-aligners': ['Braces or aligners', 'Braces', 12],
-  'gum-treatment': ['Gum treatment', 'Gums', 2],
-  'childrens-dentistry': ["Children's dentistry", 'Child', 1],
-  'teeth-whitening': ['Whitening', 'Whitening', 1],
-};
-const ALERT: Record<MedicalAlert, string> = {
-  diabetes: 'Diabetes',
-  blood_thinners: 'Blood thinners',
-  heart_condition: 'Heart condition',
-  high_blood_pressure: 'High blood pressure',
-  pregnancy: 'Pregnant',
-  allergy_local_anaesthetic: 'Allergy: local anaesthetic',
-  allergy_penicillin: 'Allergy: penicillin',
-};
-const SEX: Record<string, string> = { female: 'Female', male: 'Male', other: 'Other' };
+
 const concernLabel = (c: string | null) => (c && (concernKeys as readonly string[]).includes(c) ? concernLabels.en[c as Concern] : null);
 
 const BTN =
@@ -541,45 +519,18 @@ function renderPatients() {
     : empty('user', patientResults ? `No one found for "${foundQuery}". Check the number, try part of the name, or add a new patient.` : 'No patients with a record today yet.');
 }
 
-/** Fields shared by New patient and Edit details. `prefix` keeps ids unique. */
-function patientFields(prefix: string, p: Partial<Patient>): string {
-  const L = 'block font-semibold text-ink';
-  const C = 'mt-2 block min-h-12 w-full rounded-lg border border-line-strong bg-white px-4 text-base text-ink aria-[invalid=true]:border-2 aria-[invalid=true]:border-emergency';
-  const E = 'mt-2 text-sm font-semibold text-emergency';
-  const opt = '<span class="ml-2 text-sm font-normal text-muted">(Optional)</span>';
-  const chips = (name: string, items: [string, string][], current: string | null | undefined, type = 'radio') =>
-    items
-      .map(
-        ([v, l]) =>
-          `<label class="chip"><input type="${type}" name="${name}" value="${v}"${current === v ? ' checked' : ''}><span class="w-full"${v === 'hi' ? ' lang="hi"' : ''}>${esc(l)}</span></label>`,
-      )
-      .join('');
-  const alerts = medicalAlerts
-    .map(
-      (x) =>
-        `<label class="chip"><input type="checkbox" name="alerts" value="${x}"${p.alerts?.includes(x) ? ' checked' : ''}><span class="w-full">${esc(ALERT[x])}</span></label>`,
-    )
-    .join('');
-  return `<div class="space-y-5">
-  <div><label for="${prefix}-name" class="${L}">Name</label><input id="${prefix}-name" name="name" type="text" autocomplete="off" maxlength="100" value="${esc(p.name ?? '')}" data-field="name" aria-describedby="${prefix}-name-error" class="${C}"><p id="${prefix}-name-error" data-error-for="name" class="${E}" hidden></p></div>
-  <div><label for="${prefix}-phone" class="${L}">Mobile</label><div class="mt-2 flex items-stretch"><span class="inline-flex items-center rounded-l-lg border border-r-0 border-line-strong bg-mist px-3 text-ink">+91</span><input id="${prefix}-phone" name="phone" type="tel" inputmode="tel" autocomplete="off" value="${esc(p.phone ? t.fmtPhone(p.phone).replace(/^\+91 /, '') : '')}" data-field="phone" aria-describedby="${prefix}-phone-error" class="${C} mt-0 rounded-l-none"></div><p id="${prefix}-phone-error" data-error-for="phone" class="${E}" hidden></p></div>
-  <div class="grid gap-5 sm:grid-cols-2">
-    <div><label for="${prefix}-birth" class="${L}">Birth year${opt}</label><input id="${prefix}-birth" name="birthYear" type="text" inputmode="numeric" maxlength="4" autocomplete="off" value="${p.birthYear ?? ''}" data-field="birthYear" aria-describedby="${prefix}-birth-error" class="${C}"><p id="${prefix}-birth-error" data-error-for="birthYear" class="${E}" hidden></p></div>
-    <fieldset><legend class="${L}">Sex${opt}</legend><div class="mt-2 grid grid-cols-3 gap-2">${chips('sex', Object.entries(SEX), p.sex)}</div></fieldset>
-  </div>
-  <fieldset><legend class="${L}">WhatsApp language</legend><div class="mt-2 grid max-w-xs grid-cols-2 gap-2">${chips('lang', [['en', 'English'], ['hi', 'हिंदी']], p.lang === 'hi' ? 'hi' : 'en')}</div></fieldset>
-  <fieldset><legend class="${L}">Medical alerts${opt}</legend><p class="text-sm text-copy">Only what the dentist must know first.</p><div class="mt-2 flex flex-wrap gap-2">${alerts}</div></fieldset>
-  <label class="flex cursor-pointer items-start gap-3 text-ink"><input type="checkbox" name="reminders" value="yes"${p.remindersOptIn ? ' checked' : ''} class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand"><span>Patient wants check-up reminders on WhatsApp${opt}</span></label>
-</div>`;
-}
-
-function newPatientForm(prefill: Partial<Patient>): string {
-  return `<form data-patient-form="new" novalidate>
-  <h2 class="text-h3">New patient</h2>
-  <div class="mt-4">${patientFields('np', prefill)}</div>
-  <div class="mt-5"><label class="flex cursor-pointer items-start gap-3 font-semibold text-ink"><input type="checkbox" name="consent" value="yes" data-field="consent" aria-describedby="np-consent-error" class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand"><span>Patient agreed to us keeping their record</span></label><p id="np-consent-error" data-error-for="consent" class="mt-2 text-sm font-semibold text-emergency" hidden></p></div>
-  <div class="mt-5 flex flex-wrap gap-2"><button type="submit" class="${PRI}">${icon('check')}Save patient</button>${button('new-patient-close', null, 'Close', OUT)}</div>
-</form>`;
+/** Puts a patient's details into a New patient / Edit details form (static markup in index.astro). */
+function fillPatientForm(form: HTMLFormElement, p: Partial<Patient>) {
+  form.reset();
+  const set = (n: string, v: string) => ((form.elements.namedItem(n) as HTMLInputElement).value = v);
+  set('name', p.name ?? '');
+  set('phone', p.phone ? t.fmtPhone(p.phone).replace(/^\+91 /, '') : '');
+  set('birthYear', p.birthYear ? String(p.birthYear) : '');
+  for (const r of form.querySelectorAll<HTMLInputElement>('input[name="sex"]')) r.checked = r.value === p.sex;
+  for (const r of form.querySelectorAll<HTMLInputElement>('input[name="lang"]')) r.checked = r.value === (p.lang === 'hi' ? 'hi' : 'en');
+  for (const r of form.querySelectorAll<HTMLInputElement>('input[name="alerts"]')) r.checked = !!p.alerts?.includes(r.value as MedicalAlert);
+  (form.elements.namedItem('reminders') as HTMLInputElement).checked = !!p.remindersOptIn;
+  for (const k of ['name', 'phone', 'birthYear', 'consent']) fieldError(form, k, null);
 }
 
 function courseCard(c: TreatmentCourse, p: Patient, visits: Appointment[]): string {
@@ -611,12 +562,17 @@ function courseCard(c: TreatmentCourse, p: Patient, visits: Appointment[]): stri
 </li>`;
 }
 
+/** The patient whose details are in the Edit details form (filled once per patient, not on every redraw). */
+let editFor: string | null = null;
+
 function renderPatient() {
   const box = $('[data-patient-page]');
+  const body = $('[data-patient-body]');
   const id = currentPatientId();
   if (!id) return;
   const r = records.get(id);
   if (!r) {
+    body.hidden = true;
     box.innerHTML = '<p class="text-copy">Loading…</p>';
     refreshRecord(id)
       .then(() => currentPatientId() === id && renderPatient())
@@ -632,45 +588,34 @@ function renderPatient() {
   const active = r.courses.filter((c) => c.status === 'in_progress' || c.status === 'planned');
   const other = r.courses.filter((c) => !active.includes(c));
   const facts = [t.fmtPhone(p.phone), age ? `${age} yrs` : '', p.sex ? SEX[p.sex] : ''].filter(Boolean).join(' · ');
-  const options = treatmentIds.map((x) => `<option value="${x}">${esc(TREATMENT[x][0])}</option>`).join('');
-  const sittings = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}"${i === 0 ? ' selected' : ''}>${i + 1}</option>`).join('');
   const history = visits.filter((a) => a.start || a.status === 'requested');
   // The patient record has no STOP field: the newest visit's says it (the server carries it to new ones).
   const stop = [...visits].sort((x, y) => y.updatedAt.localeCompare(x.updatedAt))[0]?.remindersStoppedAt ?? null;
   box.innerHTML = `<h1 id="h-patient" tabindex="-1" class="focus:outline-none">${esc(p.name)}</h1>
   <p class="mt-1 text-copy">${esc(facts)}</p>
   ${p.alerts.length || p.lang === 'hi' || stop ? `<div class="mt-3 flex flex-wrap gap-2">${alertChips(p)}${langBadge(p)}${remindersOffBadge({ remindersStoppedAt: stop })}</div>` : ''}
-  <div class="mt-4 grid grid-cols-2 gap-2 sm:flex">${callLink({ ...visits[0], id: '', phone: p.phone, name: p.name } as Appointment)}<a class="${OUT}" href="https://wa.me/${esc(p.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener" aria-label="${esc(`WhatsApp ${p.name}`)}">${icon('message')}WhatsApp</a><button type="button" class="${PRI} col-span-2" data-act="book-visit" data-patient="${esc(p.id)}">${icon('plus')}Book a visit</button></div>
-
-  <section class="mt-8" aria-labelledby="h-courses"><h2 id="h-courses" class="text-h3 md:text-h3-lg">Treatments</h2>
-  ${active.length || other.length ? `<ul class="mt-3 space-y-3">${[...active, ...other].map((c) => courseCard(c, p, visits)).join('')}</ul>` : empty('calendar', 'No treatments yet.')}
-  <details class="mt-3" data-add-course><summary class="${OUT} list-none [&::-webkit-details-marker]:hidden">${icon('plus')}Add treatment</summary>
-  <form data-course-form novalidate class="mt-3 max-w-xl space-y-4 rounded-lg border border-line bg-mist p-3 sm:p-4">
-    <div><label for="course-treatment" class="block font-semibold text-ink">Treatment</label><select id="course-treatment" name="treatment" class="mt-2 block min-h-12 w-full rounded-lg border border-line-strong bg-white px-3 text-base text-ink">${options}</select></div>
-    <div class="grid grid-cols-2 gap-3"><div><label for="course-area" class="block font-semibold text-ink">Tooth or area<span class="ml-1 text-sm font-normal text-muted">(Optional)</span></label><input id="course-area" name="area" type="text" maxlength="40" autocomplete="off" placeholder="e.g. 36" class="mt-2 block min-h-12 w-full rounded-lg border border-line-strong bg-white px-3 text-base text-ink placeholder:text-muted"></div>
-    <div><label for="course-sittings" class="block font-semibold text-ink">Sittings</label><select id="course-sittings" name="sittings" class="mt-2 block min-h-12 w-full rounded-lg border border-line-strong bg-white px-3 text-base text-ink">${sittings}</select></div></div>
-    <button type="submit" class="${PRI}">${icon('check')}Save treatment</button>
-  </form></details></section>
-
-  <section class="mt-8" aria-labelledby="h-visits"><h2 id="h-visits" class="text-h3 md:text-h3-lg">Visits</h2>
-  ${
-    history.length
-      ? `<ol class="mt-3 divide-y divide-line rounded-lg border border-line bg-white">${history
-          .map((a) => {
-            const pp = a.start ? t.partsOf(a.start) : null;
-            return `<li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2"><span class="min-w-40 font-semibold text-ink">${pp ? `${esc(t.fmtDay(pp.ymd))} · ${t.fmtTime(pp.hhmm)}` : 'No time yet'}</span>${statusBadge(a.status)}${courseChip(a)}</li>`;
-          })
-          .join('')}</ol>`
-      : empty('calendar', 'No visits yet.')
-  }</section>
-
-  <details class="mt-8" data-edit-patient><summary class="${OUT} list-none [&::-webkit-details-marker]:hidden">More${icon('chevronDown', 18)}</summary>
-  <form data-patient-form="edit" data-patient-id="${esc(p.id)}" novalidate class="mt-3 max-w-3xl rounded-lg border border-line bg-mist p-3 sm:p-4">
-    <h2 class="text-h3">Edit details</h2><div class="mt-4">${patientFields('ep', p)}</div>
-    <button type="submit" class="${PRI} mt-5">${icon('check')}Save details</button>
-  </form></details>`;
-  const sel = box.querySelector<HTMLSelectElement>('#course-treatment');
-  if (sel) setSittingsDefault(sel);
+  <div class="mt-4 grid grid-cols-2 gap-2 sm:flex">${callLink({ phone: p.phone, name: p.name } as Appointment)}<a class="${OUT}" href="https://wa.me/${esc(p.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener" aria-label="${esc(`WhatsApp ${p.name}`)}">${icon('message')}WhatsApp</a><button type="button" class="${PRI} col-span-2" data-act="book-visit" data-patient="${esc(p.id)}">${icon('plus')}Book a visit</button></div>`;
+  $('[data-patient-courses]').innerHTML = r.courses.length
+    ? `<ul class="space-y-3">${[...active, ...other].map((c) => courseCard(c, p, visits)).join('')}</ul>`
+    : empty('calendar', 'No treatments yet.');
+  $('[data-patient-visits]').innerHTML = history.length
+    ? `<ol class="divide-y divide-line rounded-lg border border-line bg-white">${history
+        .map((a) => {
+          const pp = a.start ? t.partsOf(a.start) : null;
+          return `<li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2"><span class="min-w-40 font-semibold text-ink">${pp ? `${esc(t.fmtDay(pp.ymd))} · ${t.fmtTime(pp.hhmm)}` : 'No time yet'}</span>${statusBadge(a.status)}${courseChip(a)}</li>`;
+        })
+        .join('')}</ol>`
+    : empty('calendar', 'No visits yet.');
+  body.hidden = false;
+  if (editFor !== p.id) {
+    // Another patient: fresh forms, both closed.
+    editFor = p.id;
+    fillPatientForm($<HTMLFormElement>('[data-patient-form="edit"]'), p);
+    const course = $<HTMLFormElement>('[data-course-form]');
+    course.reset();
+    setSittingsDefault($<HTMLSelectElement>('#course-treatment'));
+    for (const d of document.querySelectorAll<HTMLDetailsElement>('[data-add-course], [data-edit-patient]')) d.open = false;
+  }
 }
 
 function setSittingsDefault(sel: HTMLSelectElement) {
@@ -820,7 +765,7 @@ function fillAddForm(p: Pick<Patient, 'name' | 'phone' | 'lang'> & { id?: string
 function openNewPatient(prefill: Partial<Patient>, forRequest: string | null) {
   newPatientFor = forRequest;
   const box = $('[data-new-patient]');
-  box.innerHTML = newPatientForm(prefill);
+  fillPatientForm($<HTMLFormElement>('[data-patient-form="new"]'), prefill);
   box.hidden = false;
   if (location.hash !== '#patients') location.hash = '#patients';
   setTimeout(() => {
@@ -1023,7 +968,6 @@ async function onAction(act: string, el: HTMLElement) {
     case 'new-patient-close':
       newPatientFor = null;
       $('[data-new-patient]').hidden = true;
-      $('[data-new-patient]').innerHTML = '';
       return;
     case 'week-prev':
     case 'week-next':
@@ -1042,7 +986,7 @@ async function onAction(act: string, el: HTMLElement) {
       $('[data-toast]').innerHTML = '';
       return;
     case 'reset-demo':
-      if (client instanceof DemoClient) {
+      if (client.reset) {
         client.reset();
         picker = null;
         found = null;
@@ -1198,13 +1142,13 @@ async function onPatientSubmit(form: HTMLFormElement) {
       if (req) remember(await client.update(req.id, { patientId: p.id }));
       await refreshRecord(p.id);
       $('[data-new-patient]').hidden = true;
-      $('[data-new-patient]').innerHTML = '';
       location.hash = `#patient/${encodeURIComponent(p.id)}`;
       toast(req ? `Saved: ${p.name}, and linked the request.` : `Saved: ${p.name}.`);
     } else {
-      const id = form.dataset.patientId!;
+      const id = currentPatientId()!;
       await client.updatePatient(id, input);
       await refreshRecord(id);
+      editFor = null; // refill from what was saved
       renderAll();
       toast(`Saved: ${input.name}'s details.`);
     }
@@ -1225,6 +1169,9 @@ async function onCourseSubmit(form: HTMLFormElement) {
   try {
     await client.createCourse(id, { treatment, sittingsPlanned, ...(area ? { area } : {}) });
     await refreshRecord(id);
+    form.reset();
+    setSittingsDefault($<HTMLSelectElement>('#course-treatment'));
+    (form.closest('details') as HTMLDetailsElement).open = false;
     renderAll();
     toast(`Added: ${TREATMENT[treatment][0]}, ${sittingsPlanned} ${sittingsPlanned === 1 ? 'sitting' : 'sittings'}.`);
   } catch (e) {
@@ -1376,7 +1323,7 @@ $<HTMLFormElement>('[data-find-form]').addEventListener('submit', (ev) => {
   ev.preventDefault();
   void onFindSubmit(ev.currentTarget as HTMLFormElement);
 });
-// Forms drawn by this script (New patient, Edit details, Add treatment).
+// Forms in index.astro that this script fills (New patient, Edit details, Add treatment).
 document.addEventListener('submit', (ev) => {
   const form = ev.target as HTMLFormElement;
   if (form.matches('[data-patient-form]')) {

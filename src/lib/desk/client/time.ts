@@ -2,7 +2,7 @@
  * Clinic-time helpers for the desk (Asia/Kolkata, UTC+05:30 all year: India has no daylight saving).
  * Dates are "YYYY-MM-DD" strings in clinic time; times are "HH:MM". Plain TypeScript, browser-only.
  */
-import { site } from '../../../config/site';
+import { clinic } from './clinic';
 
 const IST_MS = 330 * 60_000;
 const DAY_MS = 86_400_000;
@@ -53,13 +53,13 @@ export const SLOT_MIN = 30;
 /** Every 30-minute slot start within clinic hours on that day ([] on Sunday). */
 export function slotsFor(ymd: string): string[] {
   const out: string[] = [];
-  for (const [open, close] of site.hours[weekdayOf(ymd)]) {
+  for (const [open, close] of clinic.hours[weekdayOf(ymd)]) {
     for (let m = toMin(open); m + SLOT_MIN <= toMin(close); m += SLOT_MIN) out.push(fromMin(m));
   }
   return out;
 }
 
-export const isClinicDay = (ymd: string) => site.hours[weekdayOf(ymd)].length > 0;
+export const isClinicDay = (ymd: string) => clinic.hours[weekdayOf(ymd)].length > 0;
 
 /** The next `count` clinic days from today (today only while it still has a slot ahead). */
 export function nextClinicDays(count: number, now = new Date()): string[] {

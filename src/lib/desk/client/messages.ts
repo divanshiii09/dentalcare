@@ -6,7 +6,7 @@
  * CLIENT: the clinic checks this wording before go-live. HINDI REVIEW: a fluent speaker on the team
  * checks the Hindi (it follows the Hindi templates in the front-desk doc).
  */
-import { site } from '../../../config/site';
+import { clinic as facts } from './clinic';
 import type { Appointment } from '../types';
 import { addDays, fmtWhen, partsOf, todayYmd } from './time';
 
@@ -14,10 +14,10 @@ export type MsgLang = 'en' | 'hi';
 export const msgLangs: MsgLang[] = ['en', 'hi'];
 export const msgLangLabel: Record<MsgLang, string> = { en: 'English', hi: 'हिंदी' };
 
-const clinic = site.name;
-const phone = site.phone.display;
-const map = site.directionsUrl;
-const address = `${site.address.line1}, ${site.address.locality}, ${site.address.city} ${site.address.pin}`;
+const clinic = facts.name;
+const phone = facts.phone;
+const map = facts.map;
+const address = facts.address;
 
 /** First word of the name as the patient wrote it. */
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? '';
