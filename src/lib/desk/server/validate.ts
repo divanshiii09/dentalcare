@@ -275,13 +275,16 @@ export type PatchRow = Partial<{
   note: string | null;
   reminder_sent_at: string | null;
   reminders_opt_in: boolean;
+  reminders_stopped_at: string | null;
   lang: Lang | null;
   patient_id: string | null;
   course_id: string | null;
   sitting_no: number | null;
 }>;
 
-const patchKeys = ['status', 'start', 'durationMin', 'dentistId', 'note', 'reminderSentAt', 'remindersOptIn', 'lang', 'patientId', 'courseId', 'sittingNo'] as const;
+const patchKeys = [
+  'status', 'start', 'durationMin', 'dentistId', 'note', 'reminderSentAt', 'remindersOptIn', 'remindersStoppedAt', 'lang', 'patientId', 'courseId', 'sittingNo',
+] as const;
 
 /** PATCH body (AppointmentPatch) → row update. Only the keys present are changed; null clears a field (not remindersOptIn). */
 export function parseAppointmentPatch(body: unknown): Result<PatchRow> {
@@ -325,6 +328,12 @@ export function parseAppointmentPatch(body: unknown): Result<PatchRow> {
     // true / false only: null would hide whether the patient agreed.
     if (typeof b.remindersOptIn !== 'boolean') return fail('remindersOptIn must be true or false');
     row.reminders_opt_in = b.remindersOptIn;
+  }
+  if ('remindersStoppedAt' in b) {
+    // A time = the patient said STOP; null = Undo / reminders back on.
+    const r = dateTime('remindersStoppedAt', b.remindersStoppedAt);
+    if (!r.ok) return fail(r.error);
+    row.reminders_stopped_at = r.value;
   }
   if ('lang' in b) {
     const r = oneOf(langs, 'Language', b.lang, true);

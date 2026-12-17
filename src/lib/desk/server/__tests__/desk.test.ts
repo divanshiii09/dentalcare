@@ -132,8 +132,15 @@ test('patch: only AppointmentPatch fields; null clears; confirmed needs a time',
   });
   assert.deepEqual(parseAppointmentPatch({ lang: 'hi' }), { ok: true, value: { lang: 'hi' } });
   assert.deepEqual(parseAppointmentPatch({ lang: null }), { ok: true, value: { lang: null } });
+  assert.deepEqual(parseAppointmentPatch({ remindersStoppedAt: '2026-12-17T20:30:00+05:30' }), {
+    ok: true,
+    value: { reminders_stopped_at: '2026-12-17T15:00:00.000Z' },
+  });
+  assert.deepEqual(parseAppointmentPatch({ remindersStoppedAt: null }), { ok: true, value: { reminders_stopped_at: null } });
   const errors: [unknown, RegExp][] = [
     [{}, /Nothing to change/],
+    [{ remindersStoppedAt: 'yesterday' }, /remindersStoppedAt/],
+    [{ remindersStoppedAt: true }, /remindersStoppedAt/],
     [{ lang: 'Hindi' }, /Language/],
     [{ remindersOptIn: null }, /remindersOptIn/],
     [{ remindersOptIn: 'no' }, /remindersOptIn/],
@@ -196,6 +203,7 @@ test('row → Appointment: camelCase, clinic-time timestamps, defaults', () => {
     consent_at: '2026-12-17T04:00:00+00:00',
     note: null,
     reminder_sent_at: null,
+    reminders_stopped_at: '2026-12-17T15:00:00+00:00',
     lang: 'hi',
     patient_id: '11111111-1111-4111-8111-111111111111',
     course_id: null,
@@ -220,10 +228,13 @@ test('row → Appointment: camelCase, clinic-time timestamps, defaults', () => {
     note: null,
     reminderSentAt: null,
     lang: 'hi',
+    remindersStoppedAt: '2026-12-17T20:30:00+05:30',
     patientId: '11111111-1111-4111-8111-111111111111',
     courseId: null,
     sittingNo: null,
   });
+  assert.equal(rowToAppointment({ ...row, reminders_stopped_at: null }).remindersStoppedAt, null);
+  assert.equal(rowToAppointment({ ...row, reminders_stopped_at: undefined }).remindersStoppedAt, null);
   assert.equal(rowToAppointment({ ...row, concern: 'retired-key' }).concern, null);
   assert.equal(rowToAppointment({ ...row, lang: null }).lang, null);
   assert.equal(rowToAppointment({ ...row, lang: 'fr' }).lang, null);

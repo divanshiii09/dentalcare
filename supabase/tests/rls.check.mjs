@@ -121,6 +121,37 @@ check('retention deletes 3 old requested/cancelled/no_show rows', r.rows[0].n ==
 r = await db.query(`select name from public.appointments order by name`);
 check('retention keeps visits and recent rows', JSON.stringify(r.rows.map((x) => x.name)) === JSON.stringify(['Hindi Patient', 'Old Visit', 'Phone Patient', 'Recent Cancel', 'Web Patient']), JSON.stringify(r.rows.map((x) => x.name)));
 
+// ---------------- reminders STOP (reminders_stopped_at) ----------------
+const STOP_PHONE = '+919800000001';
+await as('authenticated', STAFF);
+r = await db.query(`insert into public.appointments (source, name, phone, reminders_opt_in) values ('phone','Stop Patient',$1,true) returning id, reminders_stopped_at`, [STOP_PHONE]);
+const stopId = r.rows[0].id;
+check('stop: a new number starts with reminders on', r.rows[0].reminders_stopped_at === null);
+r = await db.query(`update public.appointments set reminders_stopped_at = now() where id = $1 returning reminders_stopped_at, reminders_opt_in`, [stopId]);
+check('stop: staff record a STOP; the check-up opt-in is left as it was', r.rows.length === 1 && r.rows[0].reminders_stopped_at !== null && r.rows[0].reminders_opt_in === true);
+await as('service_role');
+r = await db.query(`insert into public.appointments (status, source, name, phone, reminders_opt_in) values ('requested','website','Stop Patient',$1,false) returning reminders_stopped_at`, [STOP_PHONE]);
+check('stop: carries to a later website request from that number', r.rows[0]?.reminders_stopped_at != null);
+await as('authenticated', STAFF);
+r = await db.query(`insert into public.appointments (source, name, phone, reminders_opt_in) values ('walk_in','Stop Patient',$1,false) returning reminders_stopped_at`, [STOP_PHONE]);
+check('stop: carries to a later staff booking from that number', r.rows[0]?.reminders_stopped_at != null);
+r = await db.query(`insert into public.appointments (source, name, phone, reminders_opt_in) values ('phone','Other Patient','+919800000002',false) returning reminders_stopped_at`);
+check('stop: other numbers are not affected', r.rows[0]?.reminders_stopped_at === null);
+check('stop: staff cannot set it when adding a booking (column grant)', /permission denied/.test(await fails(`insert into public.appointments (source, name, phone, reminders_stopped_at) values ('phone','Some One','+919800000003', now())`) ?? ''));
+r = await db.query(`update public.appointments set reminders_stopped_at = null where phone = $1 returning id`, [STOP_PHONE]);
+check('stop: Undo clears it on every visit of that number', r.rows.length === 3, String(r.rows.length));
+r = await db.query(`insert into public.appointments (source, name, phone, reminders_opt_in) values ('phone','Stop Patient',$1,false) returning reminders_stopped_at`, [STOP_PHONE]);
+check('stop: after Undo, new bookings have reminders on', r.rows[0]?.reminders_stopped_at === null);
+await db.query(`update public.appointments set reminders_stopped_at = now() where phone = $1`, [STOP_PHONE]);
+await new Promise((res) => setTimeout(res, 20)); // distinct updated_at (PGlite's clock is coarse)
+await as('service_role');
+r = await db.query(`insert into public.appointments (status, source, name, phone, reminders_opt_in) values ('requested','website','Stop Patient',$1,true) returning reminders_stopped_at`, [STOP_PHONE]);
+check('stop: ticking the reminders box again on the website starts reminders on (fresh consent)', r.rows[0]?.reminders_stopped_at === null);
+await new Promise((res) => setTimeout(res, 20));
+r = await db.query(`insert into public.appointments (status, source, name, phone, reminders_opt_in) values ('requested','website','Stop Patient',$1,false) returning reminders_stopped_at`, [STOP_PHONE]);
+check('stop: the latest visit of the number decides (after fresh consent → on)', r.rows[0]?.reminders_stopped_at === null);
+await db.exec(`reset role; delete from public.appointments where phone in ('${STOP_PHONE}', '+919800000002');`);
+
 
 // ---------------- patient records (0002) ----------------
 await as('authenticated', STAFF);

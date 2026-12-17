@@ -180,6 +180,12 @@ d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', b
 const stop = d.calls.find((c) => c.method === 'PATCH');
 check('patch: remindersOptIn false (STOP) → 200, sent as reminders_opt_in', d.status === 200 && d.body.remindersOptIn === false && stop?.body?.reminders_opt_in === false && Object.keys(stop.body).length === 1, JSON.stringify(stop?.body));
 d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { remindersOptIn: 'no' } }); check('patch: remindersOptIn not boolean → 400', d.status === 400, d.body?.error);
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { remindersStoppedAt: '2026-12-17T20:30+05:30' } });
+const stopAt = d.calls.find((c) => c.method === 'PATCH');
+check('patch: remindersStoppedAt (STOP) → 200, sent as reminders_stopped_at, read back in IST', d.status === 200 && stopAt?.body?.reminders_stopped_at === '2026-12-17T15:00:00.000Z' && Object.keys(stopAt.body).length === 1 && stopAt.query.includes('reminders_stopped_at') && d.body.remindersStoppedAt === '2026-12-17T20:30:00+05:30', JSON.stringify([stopAt?.body, d.body?.remindersStoppedAt]));
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { remindersStoppedAt: null } });
+check('patch: remindersStoppedAt null (Undo) → 200, cleared', d.status === 200 && d.calls.find((c) => c.method === 'PATCH')?.body?.reminders_stopped_at === null && d.body.remindersStoppedAt === null, JSON.stringify(d.body?.remindersStoppedAt));
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { remindersStoppedAt: 'now' } }); check('patch: remindersStoppedAt not a time → 400', d.status === 400 && /remindersStoppedAt/.test(d.body?.error), d.body?.error);
 d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { lang: 'hi' } });
 check('patch: lang hi → 200, returned as lang', d.status === 200 && d.body.lang === 'hi' && d.calls.find((c) => c.method === 'PATCH')?.body?.lang === 'hi', JSON.stringify(d.body?.lang));
 d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { lang: 'fr' } }); check('patch: lang fr → 400', d.status === 400, d.body?.error);
