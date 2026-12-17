@@ -168,8 +168,10 @@ check('lock: the first confirm of a slot succeeds', (await book('confirmed', '10
 check('lock: a second confirm of the same slot fails (23P01)', (await book('confirmed', '10:00')) === '23P01');
 check('lock: an overlapping time fails too', (await book('confirmed', '10:15')) === '23P01');
 check('lock: back-to-back visits are fine (10:30 after 10:00–10:30)', (await book('confirmed', '10:30')) === null);
-check('lock: a different dentist can have the same time', (await book('confirmed', '10:00', 'dr-lead-dentist')) === null);
-check('lock: the same dentist cannot', (await book('confirmed', '10:00', 'dr-lead-dentist')) === '23P01');
+check('lock: a dentist visit clashes with a no-dentist visit', (await book('confirmed', '10:00', 'dr-lead-dentist')) === '23P01');
+check('lock: a no-dentist visit clashes with a dentist visit', (await book('confirmed', '14:00', 'dr-a')) === null && (await book('confirmed', '14:10')) === '23P01');
+check('lock: two different dentists can share a time', (await book('confirmed', '14:00', 'dr-b')) === null);
+check('lock: the same dentist cannot', (await book('confirmed', '14:00', 'dr-a')) === '23P01');
 check('lock: a requested row with that time does not hold the slot', (await book('requested', '10:00')) === null);
 const lockRow = async (status, hm) => (await db.query(`select id from public.appointments where phone = $1 and status = $2 and start = $3 and dentist_id is null`, [LOCK, status, slot(hm)])).rows[0].id;
 const pending = await lockRow('requested', '10:00');

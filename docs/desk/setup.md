@@ -86,7 +86,7 @@ If the migration printed "pg_cron is not enabled", do step 2 and run only the la
 
 A website request is linked to a patient automatically when its phone matches **exactly one** patient. With several matches (a shared family phone) or none, the front desk links it by hand.
 
-`0003_no_double_booking.sql` turns on `btree_gist` and stops two confirmed, arrived or done visits from overlapping for the same dentist (or both with no dentist), even when two people confirm at the same moment; the desk then answers 409 "That time was just taken. Pick another time." Requested, cancelled and no-show rows don't hold a slot.
+`0003_no_double_booking.sql` turns on `btree_gist` and stops two confirmed, arrived or done visits from overlapping for the same dentist, and a visit with no dentist from overlapping any visit, even when two people confirm at the same moment; the desk then answers 409 "That time was just taken. Pick another time." Requested, cancelled and no-show rows don't hold a slot.
 
 ## 4. Add staff
 
