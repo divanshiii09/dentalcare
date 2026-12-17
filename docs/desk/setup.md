@@ -44,7 +44,7 @@ Until these steps are done the desk runs in **demo mode**: `/api/desk/*` answers
 
 ## 3. Run the migrations
 
-**SQL Editor → New query →** paste the whole of `supabase/migrations/0001_desk.sql` **→ Run.** Then do the same with `supabase/migrations/0002_records.sql` (patient records) and `supabase/migrations/0003_no_double_booking.sql`. Run them in that order; the desk API needs all three.
+**SQL Editor → New query →** paste the whole of `supabase/migrations/0001_desk.sql` **→ Run.** Then do the same with `supabase/migrations/0002_records.sql` (patient records) `supabase/migrations/0003_no_double_booking.sql` and `supabase/migrations/0004_unassigned_blocks_all.sql`. Run them in that order; the desk API needs all four.
 (With the Supabase CLI instead: `supabase link --project-ref <ref>` then `supabase db push`.)
 
 It creates:
@@ -86,7 +86,7 @@ If the migration printed "pg_cron is not enabled", do step 2 and run only the la
 
 A website request is linked to a patient automatically when its phone matches **exactly one** patient. With several matches (a shared family phone) or none, the front desk links it by hand.
 
-`0003_no_double_booking.sql` turns on `btree_gist` and stops two confirmed, arrived or done visits from overlapping for the same dentist (or both with no dentist), even when two people confirm at the same moment; the desk then answers 409 "That time was just taken. Pick another time." Requested, cancelled and no-show rows don't hold a slot.
+`0003_no_double_booking.sql` turns on `btree_gist` and stops two confirmed, arrived or done visits from overlapping for the same dentist, and `0004` stops a visit with no dentist from overlapping any visit, even when two people confirm at the same moment; the desk then answers 409 "That time was just taken. Pick another time." Requested, cancelled and no-show rows don't hold a slot.
 
 ## 4. Add staff
 

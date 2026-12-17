@@ -569,3 +569,5 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
     - `x-robots-tag: noindex`; no alias.
     - `/api/desk/me/` returns 503 "not connected to a database yet" (demo mode).
   - **Next (after 10 pm, with the user's OK):** migration 0004, where a visit with no dentist assigned blocks every slot at that time.
+- **2026-12-17 (V4 desk backend)** — **A visit with no dentist clashes with any visit** (user's decision; the desk UI raised it). `0003` adds a trigger, `desk_check_slot` (security definer, transaction advisory lock), that refuses with `23P01` (→ 409) when a confirmed, arrived or done visit overlaps another and either has no dentist, or both have the same dentist. The exclusion constraint stays as a backstop. Two different named dentists can still share a time. Checks: PGlite 108/108; the API is unchanged (same 409).
+- **2026-12-17 (V4 desk backend)** — The no-dentist rule has moved to a new migration, `0004_unassigned_blocks_all.sql` (coordinator's request). `0003` is back to d7ecba0, which is merged into main. Same trigger, same 409. PGlite checks: no-dentist vs dentist A → second fails; dentist A vs dentist B → OK.
