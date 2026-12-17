@@ -12,7 +12,7 @@ Shared progress log for the dental clinic website. Rules (from [CLAUDE.md](CLAUD
 | V2 — Content depth | All "Should" content (§8) | `claude/v2-content-53a607` | "V2 Content depth" | ✅ All build items done (incl. 11 Hindi treatment pages) · merged into `main` 2026-11-30 · waiting on client: dentist sign-off + fluent Hindi review |
 | V3 — Advanced & hardening | "Later" features behind flags + CMS, analytics, tests | `claude/v3-advanced-57f01f` | "V3 Advanced features" | ✅ Done · merged into `main` 2026-12-01 (579020f) · every feature behind a flag, all off · follow-up fixes V3-10/11/15/16/17 merged 2026-12-16 · V1-owned requests done except V3-12 (see its row) |
 
-Merge order (the user merges): **V1 ✅ → V2 ✅ → V3 ✅** — all three versions are on `main`. What's left: V3-12 (only needed before the content editor is switched on) and the client inputs.
+Merge order (the user merges): **V1 ✅ → V2 ✅ → V3 ✅** — all three versions are on `main`, including the "scan first" redesign (merged 2026-12-17, 17d37f3; private preview redeployed). What's left: V3-12 (only needed before the content editor is switched on) and the client inputs.
 
 ---
 
