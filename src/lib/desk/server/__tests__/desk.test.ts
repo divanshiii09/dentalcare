@@ -220,3 +220,24 @@ test('website request → row: requested, website, +91, consent now', () => {
   assert.equal(row.consent_at, '2026-12-17T10:00:00.000Z');
   assert.equal(websiteRequestRow({ name: 'A B', phone: '+971501234567', concern: null, day: 'earliest', time: 'any', dentist: null, reminders: true }, now).phone, '+971501234567');
 });
+
+test('auth links: invite / reset email links, token_hash links, failed links', async () => {
+  // auth.ts touches import.meta.env only inside its functions, so Node can load it for the pure parser.
+  const { parseAuthLink } = await import('../../auth.ts');
+  const base = 'https://clinic.example/desk/set-password/';
+  assert.deepEqual(parseAuthLink(`${base}#access_token=a.b.c&expires_in=3600&refresh_token=r1&token_type=bearer&type=invite`), {
+    kind: 'session',
+    type: 'invite',
+    accessToken: 'a.b.c',
+    refreshToken: 'r1',
+  });
+  assert.deepEqual(parseAuthLink(`${base}?token_hash=abc123&type=recovery`), { kind: 'token_hash', type: 'recovery', tokenHash: 'abc123' });
+  assert.deepEqual(parseAuthLink(`${base}#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired`), {
+    kind: 'error',
+    code: 'otp_expired',
+  });
+  assert.deepEqual(parseAuthLink(`${base}?error=server_error`), { kind: 'error', code: 'server_error' });
+  assert.equal(parseAuthLink(base), null);
+  assert.equal(parseAuthLink(`${base}#access_token=a.b.c&refresh_token=r1&type=magiclink`), null); // only invite / recovery
+  assert.equal(parseAuthLink(`${base}#type=invite`), null); // no tokens
+});

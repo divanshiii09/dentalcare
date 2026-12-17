@@ -180,7 +180,7 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
 | V1-5 | V1 → V2 | `src/content/treatments/hi/*.md` | Add in Hindi: `glance.line`, `glance.forYou` (3), `glance.visits`, `glance.numbing`, `glance.time`, `glance.aftercare`, `glance.callNow` (3), and `options[].fit` + `options[].visits` (no `steps[].icon`: Hindi pages use the English icons). Shorten two option names that become card headings (> 6 words): gum-treatment "मसूड़ों की गहरी सफ़ाई (स्केलिंग और रूट प्लेनिंग)", teeth-whitening "किसी एक गहरे पड़े दांत को सफ़ेद करना" | The new treatment template shows these first; without them it falls back to the long fields, and the 11 Hindi pages are 372–550 words (budget 250). All fields are optional, so the entries build today. English entries show the pattern (e.g. `root-canal-treatment.md`) | ✅ Done (V2, 2026-12-16): all 11 Hindi pages 238–244 words on `check:budget` |
 | V4B-1 | V4 desk backend | `src/pages/privacy.astro`, `src/pages/hi/privacy.astro`, `site.lastUpdated` in `src/config/site.ts` | Apply `docs/desk/privacy-update.md` (EN + HI): Supabase as a processor (Mumbai), the "where your request goes" step, the 90-day deletion bullet, and the attended-appointments bullet. Bump `site.lastUpdated`. The Hindi needs a fluent review. | From the deploy that sets `SUPABASE_SERVICE_ROLE_KEY`, website requests are also stored in Supabase (a new DPDP processor). Apply in the same deploy, not before. | Open |
 | V4B-2 | V4 desk backend | `docs/vercel-hosting.md`, `.env.example` | Add `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` (Sensitive) to the variables table and `.env.example`. Change "No database. The function emails the front desk and stores nothing." to point at `docs/desk/setup.md`. Add `/api/desk/*` to "What runs where". | The hosting doc and example env are V1's; the desk adds three variables and four routes to the same function. | Open |
-| V4B-3 | V4 desk backend → coordinating session | `src/lib/desk/types.ts` (contract), `src/lib/desk/auth.ts` | (a) Add `remindersOptIn` to `AppointmentPatch` so the desk can record a WhatsApp STOP (DPDP withdrawal). The backend then needs one validator line and `reminders_opt_in` in the column grant. (b) Optional: `setPassword(password)` in `auth.ts` plus a "set your password" screen, so Supabase "Invite user" and password-reset links work. Until then, setup creates users with a temporary password. | Gaps found while building the backend. Neither blocks tonight's demo. | (a) Done (V4 desk backend, 2026-12-17, at the user's request): `remindersOptIn` is in `AppointmentPatch`; validation, the column grant and tests are updated. (b) Open: coordinator decision. |
+| V4B-3 | V4 desk backend → coordinating session | `src/lib/desk/types.ts` (contract), `src/lib/desk/auth.ts` | (a) Add `remindersOptIn` to `AppointmentPatch` so the desk can record a WhatsApp STOP (DPDP withdrawal). The backend then needs one validator line and `reminders_opt_in` in the column grant. (b) Optional: `setPassword(password)` in `auth.ts` plus a "set your password" screen, so Supabase "Invite user" and password-reset links work. Until then, setup creates users with a temporary password. | Gaps found while building the backend. Neither blocks tonight's demo. | (a) Done (V4 desk backend, 2026-12-17, at the user's request): `remindersOptIn` is in `AppointmentPatch`; validation, the column grant and tests are updated. (b) Done in `auth.ts` (V4 desk backend, 2026-12-17, at the user's request): `completePasswordLink()`, `setPassword()`, `requestPasswordReset()`, `SET_PASSWORD_PATH`, `PASSWORD_MIN`. The screen at `/desk/set-password/` is for the desk UI session. |
 
 ---
 
@@ -393,3 +393,22 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
     - `test:desk:api`: 39 checks, including the build.
     - `check:words` and `check:links --strict`: pass.
   - **Desk UI session:** the field is optional in the patch type, so nothing breaks. Add a "Reminders off" action where it fits.
+- **2026-12-17 (V4 desk backend, at the user's request)** — **Set-password support in `src/lib/desk/auth.ts`** for the desk UI's screen at `/desk/set-password/`.
+  - **New exports:** `completePasswordLink()`, `setPassword()`, `requestPasswordReset()`, `parseAuthLink()`, `SET_PASSWORD_PATH`, `PASSWORD_MIN` (10). The four contract functions are unchanged.
+  - **What the screen covers:**
+    - Supabase "Invite user" emails.
+    - Password-reset emails. Both the default `#access_token` links and `?token_hash=` links work.
+    - A signed-in password change.
+    - "Forgot password?".
+  - **Behaviour:**
+    - Tokens are removed from the address bar.
+    - Expired or used links get a readable error.
+    - The password rules (too short, too easy to guess, same as before) get plain messages too.
+  - **`docs/desk/setup.md`:**
+    - Site URL changed to `/desk/set-password/`.
+    - Custom SMTP added; Supabase's built-in email reaches only members of the Supabase organisation.
+    - Optional `token_hash` email templates (for email security scanners).
+    - Staff onboarding is now an invite (option A) or a temporary password (option B).
+  - **Tests:**
+    - `test:desk`: 12 unit tests, including the link parser, plus 36 PGlite checks.
+    - A browser run of every flow against a mock Supabase Auth server, through a temporary page that was not committed: sign-in (wrong and right password), getToken, signOut (`scope=local`), the invite link, the `token_hash` reset link, used and expired links, and set password (short, weak, same, OK; then signing in with it). "Forgot password?" sends `redirect_to=/desk/set-password/`. supabase-js loads only on the first call.

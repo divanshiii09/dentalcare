@@ -29,8 +29,14 @@ Until these steps are done the desk runs in **demo mode**: `/api/desk/*` answers
    - Keep the **Email** provider on and "Confirm email" on.
    - Minimum password length: 10 or more.
 3. **Authentication → URL Configuration:**
-   - Site URL: `https://<clinic domain>/desk/`
+   - Site URL: `https://<clinic domain>/desk/set-password/`. Invite and password-reset emails open this page.
    - Redirect URLs: add `https://<clinic domain>/desk/**`
+4. **Authentication → Emails → SMTP Settings:** turn on custom SMTP with the clinic's email provider (the same one as `MAIL_*`, from a sender on the clinic's domain).
+   - Supabase's built-in email sends only to members of the Supabase organisation, a few per hour, so invites and reset emails would not reach staff without it.
+   - Skip this step only if you will create every staff user with a temporary password (step 4, option B) and nobody uses "Forgot password?".
+5. **Optional: Authentication → Emails → Templates.** Some email security scanners (for example Outlook's link checks) open links before the person does, which uses up a one-time link. Links with a token hash are used only when the set-password page itself runs, so a scanner opening the link does not use it up. The desk reads both styles. Set these:
+   - **Invite user:** `<a href="{{ .SiteURL }}?token_hash={{ .TokenHash }}&type=invite">Set your password</a>`
+   - **Reset password:** `<a href="{{ .SiteURL }}?token_hash={{ .TokenHash }}&type=recovery">Choose a new password</a>`
 
 ## 2. Turn on pg_cron (for the 90-day deletion)
 
@@ -59,13 +65,21 @@ If the migration printed "pg_cron is not enabled", do step 2 and run only the la
 
 ## 4. Add staff
 
-For each person (front desk, dentists, the clinic owner as `admin`):
+For each person (front desk, dentists, the clinic owner as `admin`), create the user in one of two ways, then give them a staff row.
 
+**Option A: invite (needs custom SMTP, step 1.4).**
+1. **Authentication → Users → Add user → Send invitation** to their work email.
+2. They open the email. The link lands on the desk's set-password screen (`/desk/set-password/`), where they choose a password (at least 10 characters) and are signed in.
+3. An invitation link works once and expires after 24 hours (Supabase's default). If it has expired, send a new one.
+
+**Option B: temporary password (works without email).**
 1. **Authentication → Users → Add user → Create new user:**
    - Their work email and a temporary password.
    - Tick **Auto Confirm User**.
    - Give them the password in person, never on WhatsApp or by email.
-2. In the **SQL Editor**, give them a staff row:
+2. After their first sign-in, they choose their own password on the set-password screen.
+
+**Then, for either option, give them a staff row in the SQL Editor:**
 
    ```sql
    insert into public.staff (id, email, name, role)
@@ -77,7 +91,11 @@ A user without a staff row can sign in to Supabase but gets `403` from the desk 
 
 **Remove someone:** delete them under Authentication → Users. Their staff row goes with them, and the audit keeps their id.
 
-**Why not "Invite user":** an invitation link lands on the desk with a one-time token and expects a "set your password" screen. The desk has no such screen yet; it is listed as a follow-up in progress.md. Until it exists, create users with a password as above. To change a password, an admin sets a new one under Authentication → Users.
+**Passwords:**
+- **Change:** a signed-in staff member opens the set-password screen.
+- **Forgotten:** "Forgot password?" on the sign-in screen emails a reset link to the set-password screen. This needs custom SMTP. Without it, an admin sets a new temporary password under Authentication → Users.
+
+The set-password screen itself (`/desk/set-password/`) is built by the desk UI. It uses `completePasswordLink()`, `setPassword()` and `requestPasswordReset()` in `src/lib/desk/auth.ts`.
 
 ## 5. Set the Vercel environment variables
 
@@ -101,6 +119,7 @@ For Preview deployments, use a **separate** Supabase test project, never the cli
 2. Sign in at `/desk/` with a staff account. You should see your name, and no "demo" label.
 3. Send a test request from `/book/`. It should arrive by email **and** under Requests.
 4. Confirm it, mark it Arrived, then Done. In the SQL Editor, `select * from appointment_events order by at desc limit 5;` should show the three changes with your user id.
+5. Invite yourself, or use "Forgot password?". The email link should open the set-password screen, and the new password should work for signing in.
 
 ## Local development
 
