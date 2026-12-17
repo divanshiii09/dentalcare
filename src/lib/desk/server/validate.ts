@@ -25,6 +25,8 @@ export const concerns: readonly Concern[] = [
   'not-sure',
 ];
 export const preferredTimes = ['any', 'morning', 'afternoon', 'evening'] as const;
+export const langs = ['en', 'hi'] as const;
+export type Lang = (typeof langs)[number];
 
 export const NAME_MIN = 2;
 export const NAME_MAX = 80;
@@ -184,9 +186,10 @@ export interface NewAppointmentRow {
   reminders_opt_in: boolean;
   consent_at: string;
   note: string | null;
+  lang: Lang | null;
 }
 
-const newKeys = ['source', 'name', 'phone', 'concern', 'remindersOptIn', 'start', 'durationMin', 'dentistId', 'note', 'preferredDay', 'preferredTime'] as const;
+const newKeys = ['source', 'name', 'phone', 'concern', 'remindersOptIn', 'start', 'durationMin', 'dentistId', 'note', 'preferredDay', 'preferredTime', 'lang'] as const;
 
 /**
  * POST /api/desk/appointments/ body (NewAppointment) → row. Status is "confirmed" when a start time is
@@ -207,8 +210,9 @@ export function parseNewAppointment(body: unknown, now = new Date()): Result<New
   const nt = note(b.note);
   const pd = preferredDay(b.preferredDay);
   const pt = oneOf(preferredTimes, 'Preferred time', b.preferredTime, true);
+  const lg = oneOf(langs, 'Language', b.lang, true);
   const ro = b.remindersOptIn === undefined || typeof b.remindersOptIn === 'boolean' ? ok(b.remindersOptIn === true) : fail<boolean>('remindersOptIn must be true or false');
-  for (const r of [src, nm, ph, cn, st, du, de, nt, pd, pt, ro]) if (!r.ok) return fail(r.error);
+  for (const r of [src, nm, ph, cn, st, du, de, nt, pd, pt, ro, lg]) if (!r.ok) return fail(r.error);
   const v = <T>(r: Result<T>) => (r as { ok: true; value: T }).value;
   return ok({
     status: v(st) ? 'confirmed' : 'requested',
@@ -224,6 +228,7 @@ export function parseNewAppointment(body: unknown, now = new Date()): Result<New
     reminders_opt_in: v(ro),
     consent_at: now.toISOString(),
     note: v(nt),
+    lang: v(lg),
   });
 }
 
@@ -235,9 +240,10 @@ export type PatchRow = Partial<{
   note: string | null;
   reminder_sent_at: string | null;
   reminders_opt_in: boolean;
+  lang: Lang | null;
 }>;
 
-const patchKeys = ['status', 'start', 'durationMin', 'dentistId', 'note', 'reminderSentAt', 'remindersOptIn'] as const;
+const patchKeys = ['status', 'start', 'durationMin', 'dentistId', 'note', 'reminderSentAt', 'remindersOptIn', 'lang'] as const;
 
 /** PATCH body (AppointmentPatch) → row update. Only the keys present are changed; null clears a field (not remindersOptIn). */
 export function parseAppointmentPatch(body: unknown): Result<PatchRow> {
@@ -281,6 +287,11 @@ export function parseAppointmentPatch(body: unknown): Result<PatchRow> {
     // true / false only: null would hide whether the patient agreed.
     if (typeof b.remindersOptIn !== 'boolean') return fail('remindersOptIn must be true or false');
     row.reminders_opt_in = b.remindersOptIn;
+  }
+  if ('lang' in b) {
+    const r = oneOf(langs, 'Language', b.lang, true);
+    if (!r.ok) return fail(r.error);
+    row.lang = r.value;
   }
   if (Object.keys(row).length === 0) return fail('Nothing to change');
   if (row.status === 'confirmed' && 'start' in row && !row.start) return fail('A confirmed appointment needs a start time');

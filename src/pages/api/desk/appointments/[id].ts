@@ -1,7 +1,7 @@
 /**
  * PATCH /api/desk/appointments/<id>/  body AppointmentPatch → Appointment.
- * Only status, start, durationMin, dentistId, note, reminderSentAt and remindersOptIn can change (the
- * database enforces the same list); null clears a field (remindersOptIn takes true or false only). Every status change is written to the audit by a database trigger.
+ * Only status, start, durationMin, dentistId, note, reminderSentAt, remindersOptIn and lang can change
+ * (the database enforces the same list); null clears a field (remindersOptIn takes true or false only). Every status change is written to the audit by a database trigger.
  */
 import type { APIRoute } from 'astro';
 import {

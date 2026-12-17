@@ -69,7 +69,7 @@ async function book() {
   const res = await fn.fetch(new Request('https://clinic.example/api/book/', {
     method: 'POST',
     headers: { accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded', 'x-forwarded-for': `10.0.0.${++ip}`, 'x-real-ip': `10.0.0.${ip}` },
-    body: 'name=Test+Patient&phone=98765+43210&consent=yes&elapsed=9000&reminders=yes&time=evening&concern=gums',
+    body: 'name=Test+Patient&phone=98765+43210&consent=yes&elapsed=9000&reminders=yes&time=evening&concern=gums&lang=hi',
   }));
   return { status: res.status, body: await res.json(), mailCalls: mock.calls.filter((c) => c.path === '/mail').length, db: mock.calls.find((c) => c.path === '/rest/v1/appointments') };
 }
@@ -84,7 +84,7 @@ setEnv(MAIL); mock.mailStatus = 200; r = await book(); check('book: mail only, o
 setEnv(MAIL); mock.mailStatus = 500; r = await book(); check('book: mail only, fails → 502 (as before)', r.status === 502, r.status);
 setEnv({ ...MAIL, ...DB }); mock.mailStatus = 200; mock.dbStatus = 201; r = await book();
 check('book: mail ok + db ok → 200, both called', r.status === 200 && r.mailCalls === 1 && !!r.db, r.status);
-check('book: saved row is requested/website/+91, service key, no select', r.db && r.db.body.status === 'requested' && r.db.body.source === 'website' && r.db.body.phone === '+919876543210' && r.db.body.reminders_opt_in === true && r.db.body.preferred_time === 'evening' && r.db.body.concern === 'gums' && r.db.auth === 'Bearer service-key' && !!r.db.body.consent_at, JSON.stringify(r.db?.body));
+check('book: saved row is requested/website/+91/lang hi, service key, no select', r.db && r.db.body.status === 'requested' && r.db.body.source === 'website' && r.db.body.phone === '+919876543210' && r.db.body.reminders_opt_in === true && r.db.body.preferred_time === 'evening' && r.db.body.concern === 'gums' && r.db.body.lang === 'hi' && r.db.auth === 'Bearer service-key' && !!r.db.body.consent_at, JSON.stringify(r.db?.body));
 mock.mailStatus = 200; mock.dbStatus = 500; r = await book(); check('book: mail ok + db fails → 200', r.status === 200, r.status);
 mock.mailStatus = 500; mock.dbStatus = 201; r = await book(); check('book: mail fails + db ok → 200', r.status === 200, r.status);
 mock.mailStatus = 500; mock.dbStatus = 500; r = await book(); check('book: both fail → 502', r.status === 502, r.status);
@@ -136,6 +136,11 @@ d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', b
 const stop = d.calls.find((c) => c.method === 'PATCH');
 check('patch: remindersOptIn false (STOP) → 200, sent as reminders_opt_in', d.status === 200 && d.body.remindersOptIn === false && stop?.body?.reminders_opt_in === false && Object.keys(stop.body).length === 1, JSON.stringify(stop?.body));
 d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { remindersOptIn: 'no' } }); check('patch: remindersOptIn not boolean → 400', d.status === 400, d.body?.error);
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { lang: 'hi' } });
+check('patch: lang hi → 200, returned as lang', d.status === 200 && d.body.lang === 'hi' && d.calls.find((c) => c.method === 'PATCH')?.body?.lang === 'hi', JSON.stringify(d.body?.lang));
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { lang: 'fr' } }); check('patch: lang fr → 400', d.status === 400, d.body?.error);
+d = await desk('POST', '/api/desk/appointments/', { token: 'good', body: { source: 'whatsapp', name: 'Asha Devi', phone: '9876543210', concern: null, remindersOptIn: true, lang: 'hi' } });
+check('create: lang hi saved and returned', d.status === 201 && d.body.lang === 'hi' && d.calls.find((c) => c.method === 'POST')?.body?.lang === 'hi', JSON.stringify(d.body?.lang));
 d = await desk('PATCH', '/api/desk/appointments/not-a-uuid/', { token: 'good', body: { status: 'done' } }); check('patch: bad id → 404', d.status === 404, d.status);
 d = await desk('PATCH', '/api/desk/appointments/33333333-3333-4333-8333-333333333333/', { token: 'good', body: { status: 'done' } }); check('patch: unknown id → 404', d.status === 404, d.status);
 d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { name: 'x' } }); check('patch: non-patch field → 400', d.status === 400, d.body?.error);

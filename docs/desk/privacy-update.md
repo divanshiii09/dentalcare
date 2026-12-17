@@ -32,13 +32,13 @@ When it is applied, also bump `site.lastUpdated` in `src/config/site.ts`. The fo
 
 | Service | What it does for us | What it handles |
 |---|---|---|
-| Supabase, Inc. | Runs our appointment system: the database where your request and appointment time are kept, and the clinic staff's sign-in. Data is stored in Mumbai (India). Support and technical logs may be handled outside India. | Your request (name, mobile number, the concern you chose from the list, preferred day and time, reminders choice), and the appointment time and status. |
+| Supabase, Inc. | Runs our appointment system: the database where your request and appointment time are kept, and the clinic staff's sign-in. Data is stored in Mumbai (India). Support and technical logs may be handled outside India. | Your request (name, mobile number, the concern you chose from the list, preferred day and time, reminders choice, the language of the page you booked on), and the appointment time and status. |
 
 **Hindi**
 
 | सेवा | हमारे लिए क्या करती है | कौन-सी जानकारी संभालती है |
 |---|---|---|
-| Supabase, Inc. | हमारा अपॉइंटमेंट सिस्टम चलाती है: वह डेटाबेस जिसमें आपका अनुरोध और अपॉइंटमेंट का समय रखा जाता है, और क्लिनिक कर्मचारियों का साइन-इन। जानकारी मुंबई (भारत) में रखी जाती है। सहायता और तकनीकी लॉग भारत के बाहर भी प्रोसेस हो सकते हैं। | आपका अनुरोध (नाम, मोबाइल नंबर, सूची से चुनी गई परेशानी, पसंद का दिन और समय, रिमाइंडर की आपकी पसंद), और अपॉइंटमेंट का समय व स्थिति। |
+| Supabase, Inc. | हमारा अपॉइंटमेंट सिस्टम चलाती है: वह डेटाबेस जिसमें आपका अनुरोध और अपॉइंटमेंट का समय रखा जाता है, और क्लिनिक कर्मचारियों का साइन-इन। जानकारी मुंबई (भारत) में रखी जाती है। सहायता और तकनीकी लॉग भारत के बाहर भी प्रोसेस हो सकते हैं। | आपका अनुरोध (नाम, मोबाइल नंबर, सूची से चुनी गई परेशानी, पसंद का दिन और समय, रिमाइंडर की आपकी पसंद, जिस भाषा के पेज से आपने बुक किया), और अपॉइंटमेंट का समय व स्थिति। |
 
 Astro markup, for the English table:
 
@@ -50,8 +50,8 @@ Astro markup, for the English table:
     stored in Mumbai (India). Support and technical logs may be handled outside India.
   </td>
   <td>
-    Your request (name, mobile number, the concern you chose from the list, preferred day and time, reminders choice), and the
-    appointment time and status.
+    Your request (name, mobile number, the concern you chose from the list, preferred day and time, reminders choice, the language
+    of the page you booked on), and the appointment time and status.
   </td>
 </tr>
 ```
@@ -88,7 +88,7 @@ Add one bullet after it:
 
 ## What is NOT changing
 
-- The form collects exactly the same fields. Nothing new is asked.
+- The form collects exactly the same fields. Nothing new is asked. The page language was already sent with every request (the email shows it); it is now also stored, so the desk writes to the patient in that language.
 - There is still no medical history or free-text symptom field anywhere.
 - Consent wording and the consent checkbox stay the same. The database stores the time consent was given, as the email already does.
 - Withdrawal and the grievance officer stay the same. When a patient withdraws reminders consent (STOP on WhatsApp, a call or an email), the front desk switches reminders off on that appointment in the desk. The database records the change.

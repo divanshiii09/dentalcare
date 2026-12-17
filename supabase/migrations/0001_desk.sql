@@ -50,6 +50,9 @@ create table public.appointments (
   consent_at       timestamptz not null default now(),
   note             text check (char_length(note) <= 80),
   reminder_sent_at timestamptz,
+  -- Language for the patient's WhatsApp messages: the website page they booked on, or the desk's choice.
+  -- null = not known (the desk writes in English).
+  lang             text check (lang in ('en', 'hi')),
   constraint appointments_confirmed_has_start check (status <> 'confirmed' or start is not null)
 );
 
@@ -158,11 +161,12 @@ revoke all on public.staff, public.appointments, public.appointment_events from 
 grant select on public.staff to authenticated;
 grant select on public.appointments to authenticated;
 grant insert (status, source, name, phone, concern, preferred_day, preferred_time, start, duration_min,
-              dentist_id, reminders_opt_in, consent_at, note)
+              dentist_id, reminders_opt_in, consent_at, note, lang)
   on public.appointments to authenticated;
 -- Exactly the fields of AppointmentPatch: staff cannot rewrite name, phone, source or consent_at.
 -- reminders_opt_in: staff record a withdrawal (WhatsApp STOP) or consent given at the desk.
-grant update (status, start, duration_min, dentist_id, note, reminder_sent_at, reminders_opt_in)
+-- lang: the language the desk writes to the patient in.
+grant update (status, start, duration_min, dentist_id, note, reminder_sent_at, reminders_opt_in, lang)
   on public.appointments to authenticated;
 grant select on public.appointment_events to authenticated;
 

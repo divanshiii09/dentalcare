@@ -37,7 +37,7 @@ const as = async (role, sub) => { await db.exec(`reset role; set request.jwt.cla
 
 // service role (booking function) inserts a website request
 await as('service_role');
-const ins = await fails(`insert into public.appointments (status, source, name, phone, preferred_day, preferred_time, reminders_opt_in) values ('requested','website','Web Patient','+919876543210','earliest','any', true)`);
+const ins = await fails(`insert into public.appointments (status, source, name, phone, preferred_day, preferred_time, reminders_opt_in, lang) values ('requested','website','Web Patient','+919876543210','earliest','any', true, 'hi')`);
 check('service_role inserts a website request', ins === null, ins);
 
 // staff
@@ -65,6 +65,11 @@ r = await db.query(`update public.appointments set reminders_opt_in = false wher
 check('staff can switch reminders off (STOP)', r.rows.length === 1 && r.rows[0].reminders_opt_in === false);
 check('staff cannot change consent_at (column grant)', /permission denied/.test(await fails(`update public.appointments set consent_at = now() where id = $1`, [id]) ?? ''));
 check('staff cannot change source (column grant)', /permission denied/.test(await fails(`update public.appointments set source = 'phone' where id = $1`, [id]) ?? ''));
+r = await db.query(`update public.appointments set lang = 'en' where id = $1 returning lang`, [id]);
+check('staff can set the message language', r.rows.length === 1 && r.rows[0].lang === 'en');
+check('check: lang is en or hi', /check constraint/.test(await fails(`update public.appointments set lang = 'fr' where id = $1`, [id]) ?? ''));
+r = await db.query(`insert into public.appointments (source, name, phone, lang) values ('whatsapp','Hindi Patient','+919811111111','hi') returning lang`);
+check('staff can add a booking with a language', r.rows[0]?.lang === 'hi');
 check('staff cannot delete', /permission denied/.test(await fails(`delete from public.appointments where id = $1`, [id]) ?? ''));
 check('staff cannot write the audit', /permission denied/.test(await fails(`insert into public.appointment_events (appointment_id, to_status) values ($1, 'done')`, [id]) ?? ''));
 check('staff cannot add staff', /permission denied/.test(await fails(`insert into public.staff (id, email, name) values ('${OUTSIDER}', 'x@example.com', 'X')`) ?? ''));
@@ -111,7 +116,7 @@ await db.exec(`
 r = await db.query(`select public.desk_retention() as n`);
 check('retention deletes 3 old requested/cancelled/no_show rows', r.rows[0].n === 3, JSON.stringify(r.rows));
 r = await db.query(`select name from public.appointments order by name`);
-check('retention keeps visits and recent rows', JSON.stringify(r.rows.map((x) => x.name)) === JSON.stringify(['Old Visit', 'Phone Patient', 'Recent Cancel', 'Web Patient']), JSON.stringify(r.rows.map((x) => x.name)));
+check('retention keeps visits and recent rows', JSON.stringify(r.rows.map((x) => x.name)) === JSON.stringify(['Hindi Patient', 'Old Visit', 'Phone Patient', 'Recent Cancel', 'Web Patient']), JSON.stringify(r.rows.map((x) => x.name)));
 
 for (const [s, l, i] of out) console.log(s, l, s === 'FAIL' ? `[${i}]` : '');
 const failed = out.filter((x) => x[0] === 'FAIL').length;

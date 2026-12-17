@@ -236,6 +236,7 @@ export const POST: APIRoute = async (context) => {
       time: b.time,
       dentist: b.dentist,
       reminders: b.reminders,
+      lang: b.lang,
       note: extras ? deskNote(extras.data) : null,
     }),
   ]);

@@ -24,11 +24,12 @@ export interface AppointmentRow {
   consent_at: string;
   note: string | null;
   reminder_sent_at: string | null;
+  lang: string | null;
 }
 
 /** Columns the API reads (never `select *`, so a later column is not sent to the desk by accident). */
 export const APPOINTMENT_COLUMNS =
-  'id,created_at,updated_at,status,source,name,phone,concern,preferred_day,preferred_time,start,duration_min,dentist_id,reminders_opt_in,consent_at,note,reminder_sent_at';
+  'id,created_at,updated_at,status,source,name,phone,concern,preferred_day,preferred_time,start,duration_min,dentist_id,reminders_opt_in,consent_at,note,reminder_sent_at,lang';
 
 const ts = (v: string | null): string | null => (v ? toIstIso(v) : null);
 
@@ -51,6 +52,7 @@ export function rowToAppointment(r: AppointmentRow): Appointment {
     consentAt: toIstIso(r.consent_at),
     note: r.note,
     reminderSentAt: ts(r.reminder_sent_at),
+    lang: r.lang === 'en' || r.lang === 'hi' ? r.lang : null,
   };
 }
 
@@ -77,6 +79,8 @@ export interface WebsiteRequestInput {
   time: string;
   dentist: string | null;
   reminders: boolean;
+  /** Language of the page the patient booked on. */
+  lang: 'en' | 'hi';
   /** Short admin note, e.g. "Video consultation". */
   note?: string | null;
 }
@@ -95,6 +99,7 @@ export function websiteRequestRow(b: WebsiteRequestInput, now = new Date()) {
     dentist_id: b.dentist,
     reminders_opt_in: b.reminders,
     consent_at: now.toISOString(),
+    lang: b.lang,
     note: b.note ? b.note.slice(0, 80) : null,
   };
 }

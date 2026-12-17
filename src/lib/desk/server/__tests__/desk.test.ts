@@ -75,7 +75,10 @@ test('new appointment: staff booking with a time is confirmed; without one, requ
     reminders_opt_in: true,
     consent_at: '2026-12-17T10:00:00.000Z',
     note: 'Prefers evenings',
+    lang: null,
   });
+  const hindi = parseNewAppointment({ source: 'whatsapp', name: 'Asha', phone: '9876543210', concern: null, remindersOptIn: false, lang: 'hi' });
+  assert.ok(hindi.ok && hindi.value.lang === 'hi');
   const walkInLater = parseNewAppointment({ source: 'walk_in', name: 'Ravi', phone: '9876543210', concern: null, remindersOptIn: false });
   assert.ok(walkInLater.ok && walkInLater.value.status === 'requested' && walkInLater.value.start === null);
 });
@@ -96,6 +99,7 @@ test('new appointment: rejects bad input with a readable message', () => {
     [{ ...base, preferredDay: 'monday' }, /Preferred day/],
     [{ ...base, preferredTime: 'night' }, /Preferred time/],
     [{ ...base, remindersOptIn: 'yes' }, /remindersOptIn/],
+    [{ ...base, lang: 'pa' }, /Language/],
     [{ ...base, status: 'done' }, /Unknown field: status/],
     [{ ...base, symptoms: 'pain' }, /Unknown field: symptoms/],
   ];
@@ -122,8 +126,11 @@ test('patch: only AppointmentPatch fields; null clears; confirmed needs a time',
     ok: true,
     value: { note: 'Agreed at desk', reminders_opt_in: true },
   });
+  assert.deepEqual(parseAppointmentPatch({ lang: 'hi' }), { ok: true, value: { lang: 'hi' } });
+  assert.deepEqual(parseAppointmentPatch({ lang: null }), { ok: true, value: { lang: null } });
   const errors: [unknown, RegExp][] = [
     [{}, /Nothing to change/],
+    [{ lang: 'Hindi' }, /Language/],
     [{ remindersOptIn: null }, /remindersOptIn/],
     [{ remindersOptIn: 'no' }, /remindersOptIn/],
     [{ status: 'confirmed', start: null }, /needs a start time/],
@@ -185,6 +192,7 @@ test('row → Appointment: camelCase, clinic-time timestamps, defaults', () => {
     consent_at: '2026-12-17T04:00:00+00:00',
     note: null,
     reminder_sent_at: null,
+    lang: 'hi',
   };
   assert.deepEqual(rowToAppointment(row), {
     id: row.id,
@@ -204,13 +212,17 @@ test('row → Appointment: camelCase, clinic-time timestamps, defaults', () => {
     consentAt: '2026-12-17T09:30:00+05:30',
     note: null,
     reminderSentAt: null,
+    lang: 'hi',
   });
   assert.equal(rowToAppointment({ ...row, concern: 'retired-key' }).concern, null);
+  assert.equal(rowToAppointment({ ...row, lang: null }).lang, null);
+  assert.equal(rowToAppointment({ ...row, lang: 'fr' }).lang, null);
 });
 
 test('website request → row: requested, website, +91, consent now', () => {
   const now = new Date('2026-12-17T10:00:00Z');
-  const row = websiteRequestRow({ name: 'Asha', phone: '9876543210', concern: null, day: '2026-12-19', time: 'evening', dentist: null, reminders: false }, now);
+  const row = websiteRequestRow({ name: 'Asha', phone: '9876543210', concern: null, day: '2026-12-19', time: 'evening', dentist: null, reminders: false, lang: 'hi' }, now);
+  assert.equal(row.lang, 'hi');
   assert.equal(row.status, 'requested');
   assert.equal(row.source, 'website');
   assert.equal(row.phone, '+919876543210');
@@ -218,7 +230,7 @@ test('website request → row: requested, website, +91, consent now', () => {
   assert.equal(row.preferred_time, 'evening');
   assert.equal(row.start, null);
   assert.equal(row.consent_at, '2026-12-17T10:00:00.000Z');
-  assert.equal(websiteRequestRow({ name: 'A B', phone: '+971501234567', concern: null, day: 'earliest', time: 'any', dentist: null, reminders: true }, now).phone, '+971501234567');
+  assert.equal(websiteRequestRow({ name: 'A B', phone: '+971501234567', concern: null, day: 'earliest', time: 'any', dentist: null, reminders: true, lang: 'en' }, now).phone, '+971501234567');
 });
 
 test('auth links: invite / reset email links, token_hash links, failed links', async () => {

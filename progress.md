@@ -412,3 +412,15 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
   - **Tests:**
     - `test:desk`: 12 unit tests, including the link parser, plus 36 PGlite checks.
     - A browser run of every flow against a mock Supabase Auth server, through a temporary page that was not committed: sign-in (wrong and right password), getToken, signOut (`scope=local`), the invite link, the `token_hash` reset link, used and expired links, and set password (short, weak, same, OK; then signing in with it). "Forgot password?" sends `redirect_to=/desk/set-password/`. supabase-js loads only on the first call.
+- **2026-12-17 (V4 desk backend, the desk UI's request V4U-1, which the user asked them to send)** — **`Appointment.lang` stored.**
+  - **Why:** the desk now writes WhatsApp messages in the patient's language.
+  - **Contract:** `src/lib/desk/types.ts` copied byte for byte from `claude/v4-desk-ui-aefb7c` (aa00c03), so the two branches merge without a conflict. That is this branch's `remindersOptIn` version plus an optional `lang` on `Appointment`, `AppointmentPatch` and `NewAppointment`.
+  - **Database (`supabase/migrations/0001_desk.sql`):** a nullable `lang` column, checked to `en` or `hi`, in both the insert and update grants. The file was edited in place because it has not been applied anywhere.
+  - **API:**
+    - `mapping.ts` returns `lang`; an unknown value becomes null.
+    - `validate.ts` accepts `lang` on POST and PATCH: `en`, `hi` or null. Anything else gets a 400 "Language is not valid".
+  - **Booking:** `/api/book/` saves the form's `lang` with each website request.
+  - **Privacy:** `docs/desk/privacy-update.md` now lists the page language in Supabase's "what it handles" (EN + HI).
+  - **Checks:** `test:desk` (12 unit tests, 39 PGlite checks) and `test:desk:api` (42 checks) pass.
+  - **For the desk UI session:** V4U-1 lives in the UI branch's progress.md and can be marked done there.
+
