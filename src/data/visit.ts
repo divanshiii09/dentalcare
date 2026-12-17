@@ -39,6 +39,26 @@ export const firstVisitSteps: Record<Lang, { title: string; text: string }[]> = 
   ],
 };
 
+/**
+ * "Scan first" (2026-12-16): the same 4 steps as icon steps (title ≤ 4 words, one short line).
+ * The longer `firstVisitSteps` text stays for reference and the Hindi FAQ answers.
+ */
+export const firstVisitStrip: Record<Lang, { icon: 'calendar' | 'checkup' | 'fileText' | 'check'; title: string; text: string }[]> = {
+  en: [
+    { icon: 'calendar', title: 'Book', text: 'Online, by phone or on WhatsApp.' },
+    { icon: 'checkup', title: 'Examination and X-ray', text: 'X-ray only if needed.' },
+    { icon: 'fileText', title: 'Options and estimate', text: 'In writing, before any treatment.' },
+    { icon: 'check', title: 'Treatment, if you agree', text: 'The same day or later.' },
+  ],
+  // HINDI REVIEW
+  hi: [
+    { icon: 'calendar', title: 'बुक करें', text: 'ऑनलाइन, फ़ोन या व्हाट्सऐप से।' },
+    { icon: 'checkup', title: 'जाँच और एक्स-रे', text: 'एक्स-रे सिर्फ़ ज़रूरत हो तो।' },
+    { icon: 'fileText', title: 'विकल्प और अनुमान', text: 'इलाज से पहले, लिखित में।' },
+    { icon: 'check', title: 'इलाज, आपकी हाँ पर', text: 'उसी दिन या बाद में।' },
+  ],
+};
+
 export const whatToBring: Record<Lang, string[]> = {
   en: [
     'A list of medicines you take (or the strips), including blood thinners and diabetes medicines',

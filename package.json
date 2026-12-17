@@ -11,12 +11,13 @@
     "check:words": "node scripts/check-banned-words.mjs",
     "check:links": "node scripts/check-links.mjs",
     "check:cms": "node scripts/check-cms-config.mjs",
+    "check:budget": "node scripts/check-budget.mjs",
     "test:smoke": "playwright test --grep-invert @a11y",
     "test:a11y": "playwright test --grep @a11y --project=mobile-360 --project=desktop-1280",
     "build:features": "V3_FEATURES=all astro build --outDir tests/.dist-features",
     "test:features": "npm run build:features && V3_FEATURES=all DIST_DIR=tests/.dist-features playwright test",
     "lighthouse": "cd tests && lhci autorun --config=../lighthouserc.cjs",
-    "qa": "npm run build && npm run check:words && npm run check:links && npm run check:cms && npm run test:smoke && npm run test:a11y && npm run lighthouse",
+    "qa": "npm run build && npm run check:words && npm run check:links && npm run check:cms && npm run check:budget -- --strict && npm run test:smoke && npm run test:a11y && npm run lighthouse",
     "check:launch": "node scripts/check-launch.mjs"
   },
   "dependencies": {

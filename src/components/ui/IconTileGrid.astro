@@ -1,0 +1,32 @@
+---
+/**
+ * Grid of IconTiles ("scan first" kit): 2 columns on phones, `cols` from the md breakpoint up.
+ * Put a visible heading right above it and pass its id as `labelledby` (or a `label`).
+ */
+import type { ComponentProps } from 'astro/types';
+import IconTile from './IconTile.astro';
+
+type Tile = Omit<ComponentProps<typeof IconTile>, 'class'>;
+
+interface Props {
+  items: readonly Tile[];
+  /** Columns from the md breakpoint up. Phones always get 2. */
+  cols?: 2 | 3 | 4;
+  labelledby?: string;
+  label?: string;
+  class?: string;
+}
+
+const { items, cols = 4, labelledby, label, class: cls } = Astro.props;
+const mdCols = { 2: '', 3: 'md:grid-cols-3', 4: 'md:grid-cols-4' }[cols];
+---
+
+<ul class:list={['grid grid-cols-2 gap-3 md:gap-4', mdCols, cls]} aria-labelledby={labelledby} aria-label={label}>
+  {
+    items.map((t) => (
+      <li>
+        <IconTile {...t} />
+      </li>
+    ))
+  }
+</ul>

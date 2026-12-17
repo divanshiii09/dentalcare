@@ -8,6 +8,20 @@ summary: "Removing a tooth that cannot be saved or keeps causing problems, inclu
 concern: tooth-pain
 order: 4
 problems: [tooth-pain]
+glance:
+  line: "Removing a tooth that can't be saved, including stuck wisdom teeth."
+  forYou:
+    - "A tooth too broken or decayed to repair"
+    - "A very loose tooth from gum disease"
+    - "A wisdom tooth causing pain or swelling"
+  visits: "1 visit"
+  numbing: "Numbing injection"
+  time: "20–90 min"
+  aftercare: "Bite on the gauze for 30–45 minutes. No rinsing or straws for 24 hours."
+  callNow:
+    - "Bleeding that won't stop after 1 hour of pressure"
+    - "Pain that is worse 2–4 days later"
+    - "Swallowing or breathing trouble: get urgent medical help"
 keyFacts:
   treatedBy: dr-lead-dentist
   visits: "1 visit, plus a check about a week later if you had stitches"
@@ -18,7 +32,8 @@ fee:
   from: 1000 # CLIENT
   to: 8000 # CLIENT
   per: "per tooth"
-  includes: "A simple extraction is at the lower end; surgical removal of an impacted wisdom tooth is at the upper end. Includes stitches, if needed, and one review visit. X-rays and medicines are charged separately."
+  includes: "Extraction, stitches if needed, one review visit. X-rays, medicines extra."
+  note: "A simple extraction is at the lower end; surgical removal of an impacted wisdom tooth at the upper end."
 signs:
   - "A tooth so broken or decayed that it cannot be repaired"
   - "A tooth that has become very loose because of severe gum disease"
@@ -28,10 +43,16 @@ signs:
   - "Teeth that need to come out to make space, when your braces treatment plan calls for it"
 options:
   - name: "Simple extraction"
+    fit: "A tooth fully visible in the mouth"
+    visits: "1 visit"
     text: "Removing a tooth that is fully visible in the mouth. The tooth is loosened with instruments and lifted out, usually without stitches."
   - name: "Surgical extraction"
+    fit: "Broken at the gum line, or curved roots"
+    visits: "1 visit + review"
     text: "Used when a tooth is broken at the gum line or has curved roots. A small cut is made in the gum, and the tooth may be divided so it comes out in pieces. Stitches close the gum."
   - name: "Wisdom tooth removal"
+    fit: "A wisdom tooth stuck under gum or bone"
+    visits: "1 visit + review"
     text: "Wisdom teeth (third molars) that are stuck under the gum or bone (impacted) usually need a surgical extraction. A full-mouth X-ray (OPG) shows the tooth's position and how close it is to the nerve."
 alternatives:
   - option: "Root canal treatment"
@@ -45,15 +66,20 @@ alternatives:
     suitable: "When a wisdom tooth causes no pain, infection or damage to the tooth next to it."
 steps:
   - title: "Examination and X-ray"
+    icon: checkup
     text: "The dentist checks the tooth and takes an X-ray: a digital X-ray (RVG) for most teeth, or a full-mouth X-ray (OPG) for wisdom teeth. Tell us about your medicines, especially blood thinners. You get a written estimate before treatment starts."
   - title: "Numbing the area"
+    icon: syringe
     text: "Local anaesthetic is given near the tooth. We wait until the area is numb and check with you before starting."
   - title: "Removing the tooth"
+    icon: extraction
     text: "The tooth is loosened from the bone with instruments and lifted out. For a surgical extraction, a small cut is made in the gum and the tooth may be removed in pieces."
     diagram: extraction
   - title: "Stopping the bleeding"
+    icon: bandage
     text: "You bite on a gauze pad for 30–45 minutes while a blood clot forms in the socket. Stitches are placed if needed; most dissolve on their own in 7–10 days."
   - title: "Instructions and review"
+    icon: clipboardCheck
     text: "You get written aftercare instructions and, if needed, a prescription. After a surgical extraction, we see you again in about a week to check healing."
 comfort:
   - "The area is numbed with local anaesthesia before any work starts. You will feel pressure and pushing, but you should not feel sharp pain."

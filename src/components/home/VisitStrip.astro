@@ -1,0 +1,73 @@
+---
+/**
+ * Homepage "Visit us" ("scan first", 2026-12-16): address, hours on one line, landmarks on
+ * one line, Get directions, the map (loads only on tap) and three clinic photos.
+ * The Contact page keeps the full version (VisitUs.astro: access details, hours table).
+ */
+import { site } from '../../config/site';
+import { tour } from '../../data/visit';
+import { hoursSummary } from '../../lib/hours';
+import { localizePath, type Lang } from '../../i18n/ui';
+import Button from '../ui/Button.astro';
+import Container from '../ui/Container.astro';
+import Icon from '../ui/Icon.astro';
+import MapOnTap from '../ui/MapOnTap.astro';
+import PhotoPlaceholder from '../ui/PhotoPlaceholder.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const c = {
+  en: { h2: 'Visit us', address: 'Address', hours: 'Hours', reach: 'Nearby', directions: 'Get directions', contact: 'Contact and access' },
+  // HINDI REVIEW
+  hi: { h2: 'क्लिनिक आएँ', address: 'पता', hours: 'समय', reach: 'पास में', directions: 'रास्ता देखें', contact: 'संपर्क और पहुँच' },
+}[lang];
+const photos = tour[lang].slice(0, 3);
+const row = 'flex gap-3';
+const icon = 'mt-0.5 shrink-0 text-brand';
+---
+
+<section id="visit" class="scroll-mt-28 border-t border-line py-12 md:py-16" aria-labelledby="visit-title">
+  <Container>
+    <h2 id="visit-title">{c.h2}</h2>
+    <div class="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-12">
+      <div class="space-y-4">
+        <div class={row}>
+          <Icon name="pin" size={22} class={icon} />
+          <address class="not-italic text-ink">
+            <span class="sr-only">{c.address}: </span>
+            {site.address.line1}<br />
+            {`${site.address.locality}, ${site.address.city} ${site.address.pin}`}
+          </address>
+        </div>
+        <p class={row}>
+          <Icon name="clock" size={22} class={icon} />
+          <span><span class="sr-only">{c.hours}: </span>{hoursSummary(lang)}</span>
+        </p>
+        <p class={row}>
+          <Icon name="navigation" size={22} class={icon} />
+          <span><span class="sr-only">{c.reach}: </span>{site.landmarks[lang].join('; ')}</span>
+        </p>
+        <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <Button href={site.directionsUrl} variant="primary" rel="noopener" target="_blank">
+            <Icon name="navigation" size={20} />{c.directions}
+          </Button>
+          <a href={localizePath('/contact/', lang)} class="inline-flex min-h-12 items-center gap-2 font-semibold">
+            {c.contact}<Icon name="arrowRight" size={20} />
+          </a>
+        </div>
+      </div>
+      <MapOnTap lang={lang} />
+    </div>
+    <ul class="mt-8 grid grid-cols-3 gap-3 md:gap-4">
+      {
+        photos.map((p) => (
+          <li>
+            <PhotoPlaceholder caption={p} ratio="4 / 3" label="" />
+          </li>
+        ))
+      }
+    </ul>
+  </Container>
+</section>

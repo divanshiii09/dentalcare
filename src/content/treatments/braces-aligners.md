@@ -8,6 +8,20 @@ summary: "Treatment that slowly moves teeth into better positions over months, u
 concern: braces
 order: 8
 problems: [alignment]
+glance:
+  line: "Braces or clear trays move teeth into place over months."
+  forYou:
+    - "Crowded, crooked or overlapping teeth"
+    - "Gaps between the teeth"
+    - "Teeth that stick out, or a deep bite"
+  visits: "Check-ups every 4–8 weeks"
+  numbing: "Usually no numbing"
+  time: "20–45 min per visit"
+  aftercare: "Avoid hard and sticky food. Brush around the brackets after every meal."
+  callNow:
+    - "A bracket or wire comes loose or pokes"
+    - "An aligner cracks, is lost or doesn't fit"
+    - "Severe pain, or pain a week after an adjustment"
 keyFacts:
   treatedBy: dr-lead-dentist
   visits: "Check-ups every 4–8 weeks during treatment"
@@ -18,7 +32,8 @@ fee:
   from: 30000 # CLIENT
   to: 150000 # CLIENT
   per: "for the full course"
-  includes: "Records (photos, X-rays, impressions or scans), the braces or aligners, adjustment visits during treatment and one set of retainers. Metal braces are at the lower end, clear aligners at the upper end."
+  includes: "X-rays, scans, braces or aligners, adjustments, one set of retainers."
+  note: "Metal braces are at the lower end, clear aligners at the upper end."
 signs:
   - "Crowded, overlapping or crooked teeth"
   - "Gaps between the teeth"
@@ -28,10 +43,15 @@ signs:
   - "Teeth that have moved back after earlier braces because a retainer was not worn"
 options:
   - name: "Metal braces"
+    fit: "Most problems, including complex ones; lowest cost"
+    visits: "Every 4–8 weeks"
     text: "Small metal brackets glued to each tooth and joined by a wire. Suitable for most problems, including complex ones, and the lowest in cost."
   - name: "Ceramic braces"
+    fit: "Like metal braces, but tooth-coloured"
+    visits: "Every 4–8 weeks"
     text: "Work like metal braces, but the brackets are tooth-coloured so they show less. They cost more than metal braces, and the elastic ties can stain."
   - name: "Clear aligners"
+    fit: "Hard to see; worn 20–22 hours a day"
     text: "A series of clear plastic trays, each worn for 1–2 weeks, that move the teeth in small steps. They come out for eating and brushing and are hard to see, but must be worn 20–22 hours a day. Not suitable for every problem."
 alternatives:
   - option: "Metal braces"
@@ -45,15 +65,20 @@ alternatives:
     suitable: "Mild to moderate crowding or gaps, for people who will wear them 20–22 hours a day. The highest cost; some complex bite problems still need braces."
 steps:
   - title: "Orthodontic assessment"
+    icon: scan
     text: "The dentist checks your teeth, bite and jaws, and takes photos and impressions or an intraoral scan. X-rays are usually needed: a full-mouth X-ray (OPG) and sometimes a side-view X-ray of the head (cephalogram). You get a treatment plan, an estimated duration and a written estimate before treatment starts."
   - title: "Preparing the teeth"
+    icon: tooth
     text: "Any decay or gum problems are treated before braces or aligners. Sometimes a few teeth need to be removed to make space; if so, the dentist explains why and what the other choices are."
   - title: "Fitting braces or aligners"
+    icon: braces
     text: "For braces, brackets are glued to the teeth and a wire is fitted. This takes 1–2 hours and needs no injection. For aligners, small tooth-coloured bumps (attachments) may be bonded to some teeth to help the trays grip, and you get your trays."
     diagram: braces
   - title: "Regular adjustments"
+    icon: calendar
     text: "Every 4–8 weeks, the dentist checks progress. With braces, the wire is adjusted or changed; with aligners, you get the next sets of trays. Treatment usually lasts 1–2 years, depending on the problem."
   - title: "Retainers"
+    icon: shield
     text: "When the braces come off or the last aligner is done, you get retainers: a thin wire bonded behind the front teeth, removable clear trays, or both. Teeth tend to move back without them, so retainers are worn long term, as advised."
 comfort:
   - "Fitting braces or aligners needs no injection."

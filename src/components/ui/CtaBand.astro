@@ -1,5 +1,8 @@
 ---
-/** Closing call-to-action band: Book (amber) · WhatsApp (outline) · Call (teal). Same order everywhere. */
+/**
+ * Closing call-to-action band: Book (amber) · WhatsApp (outline) · Call (teal). Same order everywhere.
+ * "Scan first" (2026-12-16): heading + buttons only; pass `text` for one short line if a page needs it.
+ */
 import { site } from '../../config/site';
 import { waLink, waMessages } from '../../lib/whatsapp';
 import { localizePath, type Lang } from '../../i18n/ui';
@@ -18,14 +21,12 @@ interface Props {
 const copy = {
   en: {
     heading: 'Book an appointment',
-    text: `Request a time online, or call or WhatsApp us. The front desk confirms your exact time by WhatsApp or phone, ${site.confirmWithin.en}.`,
     book: 'Book appointment',
     wa: 'WhatsApp us',
     call: 'Call',
   },
   hi: {
     heading: 'अपॉइंटमेंट बुक करें',
-    text: `ऑनलाइन समय माँगें, या कॉल या व्हाट्सऐप करें। रिसेप्शन ${site.confirmWithin.hi} व्हाट्सऐप या फ़ोन पर आपका सही समय पक्का करता है।`,
     book: 'अपॉइंटमेंट बुक करें',
     wa: 'व्हाट्सऐप करें',
     call: 'कॉल करें',
@@ -40,7 +41,7 @@ const c = copy[lang];
   <Container class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
     <div class="max-w-measure">
       <h2 id="cta-band-title">{heading ?? c.heading}</h2>
-      <p class="mt-2 text-ink">{text ?? c.text}</p>
+      {text && <p class="mt-2 text-ink">{text}</p>}
     </div>
     <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
       <Button href={bookHref ?? localizePath('/book/', lang)} variant="cta">

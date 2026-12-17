@@ -8,6 +8,20 @@ summary: "Treatment that removes inflamed or infected nerve tissue from inside a
 concern: root-canal
 order: 3
 problems: [tooth-pain, broken-tooth]
+glance:
+  line: "Cleans and seals an infected tooth from inside, so you keep it."
+  forYou:
+    - "Pain that lingers after hot or cold food"
+    - "Pain when you bite on the tooth"
+    - "Swelling or a small bump on the gum"
+  visits: "1–3 visits"
+  numbing: "Numbing injection"
+  time: "45–90 min per visit"
+  aftercare: "Eat once the numbness wears off. Tenderness for 2–3 days is common."
+  callNow:
+    - "Swelling that grows after treatment"
+    - "Pain that is worse after 3 days, not better"
+    - "Rash or breathing trouble after a medicine: get urgent help"
 keyFacts:
   treatedBy: dr-lead-dentist
   visits: "1–3 visits"
@@ -18,7 +32,7 @@ fee:
   from: 5500 # CLIENT
   to: 12500 # CLIENT
   per: "per tooth"
-  includes: "X-rays during treatment, cleaning and sealing of the canals, temporary filling. Crown charged separately."
+  includes: "Canal cleaning and sealing, X-rays, temporary filling. Crown extra."
 signs:
   - "Tooth pain that lingers after hot or cold food, or wakes you at night"
   - "Pain when you bite or press on the tooth"
@@ -28,10 +42,16 @@ signs:
   - "Sometimes no symptoms at all: the dentist may see an infection on a routine X-ray"
 options:
   - name: "Single-visit RCT"
+    fit: "No swelling or pus; straightforward canals"
+    visits: "1 visit"
     text: "Cleaning, shaping and sealing in one longer appointment. Suitable when there is no active swelling or pus and the canals are straightforward."
   - name: "Multi-visit RCT"
+    fit: "Infection, swelling or complex canals"
+    visits: "2–3 visits"
     text: "Done over 2–3 appointments, with medicine placed inside the tooth between visits. Used when there is infection, swelling or complex canals."
   - name: "Re-treatment"
+    fit: "An older root canal that is infected again"
+    visits: "2–3 visits"
     text: "Redoing an older root canal that has become infected again. It usually takes longer and costs more than a new RCT."
 alternatives:
   - option: "Filling"
@@ -45,17 +65,22 @@ alternatives:
     suitable: "When the tooth is too broken, or the bone around it too weak, to save."
 steps:
   - title: "Examination and X-ray"
+    icon: checkup
     text: "The dentist checks the tooth and takes a digital X-ray (RVG) to see the roots and how far the infection has spread. You get a written estimate before treatment starts."
     diagram: decay
   - title: "Numbing the tooth"
+    icon: syringe
     text: "Local anaesthetic is given near the tooth. We wait until the area is numb and check with you before starting. A thin rubber sheet (rubber dam) keeps the tooth dry and clean."
   - title: "Cleaning the canals"
+    icon: rootCanal
     text: "A small opening is made in the biting surface. The inflamed or infected nerve tissue is removed, and the canals are cleaned and shaped with fine files and a disinfecting solution."
     diagram: canals-cleaned
   - title: "Sealing"
+    icon: filling
     text: "The canals are filled with a rubber-like material (gutta-percha) and sealed. A temporary filling closes the opening."
     diagram: root-canal
   - title: "Crown, if needed"
+    icon: crown
     text: "Back teeth usually need a crown after RCT because the tooth becomes more brittle. The crown is fitted at a later visit."
     diagram: crown
 comfort:

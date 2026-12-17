@@ -8,6 +8,20 @@ summary: "Treatment for gum disease that cleans tartar and bacteria from below t
 concern: gums
 order: 9
 problems: [gums]
+glance:
+  line: "Cleaning below the gum line, so the gums can heal."
+  forYou:
+    - "Gums that bleed when you brush"
+    - "Red, swollen or receding gums"
+    - "Loose teeth, or bad breath that stays"
+  visits: "2–4 visits"
+  numbing: "Numbing for deep cleaning"
+  time: "45–60 min"
+  aftercare: "Gums may be sore for a few days. Rinse with warm salt water."
+  callNow:
+    - "Swelling of the gum or face, or a gum boil"
+    - "Fever, or pus coming from the gums"
+    - "Rash or breathing trouble after a medicine: get urgent help"
 keyFacts:
   treatedBy: dr-lead-dentist
   visits: "2–4 visits, then maintenance cleanings every 3–6 months"
@@ -18,7 +32,7 @@ fee:
   from: 1500 # CLIENT
   to: 4000 # CLIENT
   per: "per quarter of the mouth"
-  includes: "Deep cleaning (scaling and root planing) of one quarter of the mouth, with gum measurements before and after. Gum surgery, if needed, is estimated separately."
+  includes: "Deep cleaning and gum measurements. Gum surgery estimated separately."
 signs:
   - "Gums that bleed when you brush, floss or eat"
   - "Red, swollen or tender gums"
@@ -28,10 +42,15 @@ signs:
   - "Pus between the teeth and gums"
 options:
   - name: "Scaling and polishing"
+    fit: "Early inflammation: gums bleed, no pockets yet"
+    visits: "1 visit"
     text: "For early gum inflammation (gingivitis), where the gums bleed but have not pulled away from the teeth. Removing tartar above the gum line, with better cleaning at home, usually lets the gums recover."
   - name: "Deep cleaning (scaling and root planing)"
+    fit: "Gum disease with pockets (periodontitis)"
+    visits: "2–4 visits"
     text: "For gum disease that has formed pockets between the gums and teeth (periodontitis). Tartar and bacteria are removed from the root surfaces below the gum line, one or two quarters of the mouth at a time, with the area numbed."
   - name: "Gum surgery (flap surgery)"
+    fit: "Deep pockets left after deep cleaning"
     text: "For deep pockets that remain after deep cleaning has healed. The gum is folded back so the roots can be cleaned directly, then stitched back in place. This is planned and estimated separately."
 alternatives:
   - option: "Scaling and polishing"
@@ -45,15 +64,20 @@ alternatives:
     suitable: "Deep pockets that remain after deep cleaning has healed."
 steps:
   - title: "Gum examination"
+    icon: checkup
     text: "The dentist measures the space between each tooth and the gum (pocket depth) with a thin, marked probe, checks for loose teeth, and takes digital X-rays (RVG) or a full-mouth X-ray (OPG) to see the bone level. You get a written estimate before treatment starts."
     diagram: tartar
   - title: "Numbing the area"
+    icon: syringe
     text: "Local anaesthetic is given to the quarter of the mouth being cleaned. We check with you that it is numb before starting."
   - title: "Deep cleaning"
+    icon: gums
     text: "An ultrasonic scaler and fine hand instruments (curettes) remove tartar and bacteria from the roots below the gum line. The root surfaces are then smoothed (root planing) so the gum can settle back against them."
   - title: "Cleaning at home"
+    icon: toothbrush
     text: "We show you how to brush along the gum line and clean between your teeth with floss or interdental brushes. This daily cleaning matters as much as the treatment itself."
   - title: "Review"
+    icon: calendar
     text: "After 6–8 weeks, the dentist measures the pockets again. If they have healed, you continue with maintenance cleanings every 3–6 months. If deep pockets remain, the dentist will discuss further options, such as gum surgery."
     diagram: healthy
 comfort:
