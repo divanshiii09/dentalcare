@@ -160,8 +160,9 @@ grant select on public.appointments to authenticated;
 grant insert (status, source, name, phone, concern, preferred_day, preferred_time, start, duration_min,
               dentist_id, reminders_opt_in, consent_at, note)
   on public.appointments to authenticated;
--- Exactly the fields of AppointmentPatch: staff cannot rewrite name, phone, source or consent.
-grant update (status, start, duration_min, dentist_id, note, reminder_sent_at)
+-- Exactly the fields of AppointmentPatch: staff cannot rewrite name, phone, source or consent_at.
+-- reminders_opt_in: staff record a withdrawal (WhatsApp STOP) or consent given at the desk.
+grant update (status, start, duration_min, dentist_id, note, reminder_sent_at, reminders_opt_in)
   on public.appointments to authenticated;
 grant select on public.appointment_events to authenticated;
 

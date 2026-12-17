@@ -46,7 +46,7 @@ It creates:
 - `staff`: who may use the desk (`front_desk`, `dentist` or `admin`).
 - `appointments`: one row per request or booking. Its checks are E.164 phone, the fixed status and source lists, and a note of at most 80 characters. A `confirmed` row must have a start time.
 - `appointment_events`: an audit row for every status change, with who made it. Database triggers write it; nobody can edit it.
-- The RLS policies, and column grants that let staff change only status, time, duration, dentist, note and "reminder sent".
+- The RLS policies, and column grants that let staff change only status, time, duration, dentist, note, "reminder sent" and the reminders choice (for a STOP).
 - A daily job `desk-retention` at **02:00 IST**. It deletes `requested`, `cancelled` and `no_show` rows 90 days after their last change. Confirmed, arrived and done visits stay.
 
 Check it worked:

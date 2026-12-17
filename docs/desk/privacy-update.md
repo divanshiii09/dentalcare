@@ -91,9 +91,7 @@ Add one bullet after it:
 - The form collects exactly the same fields. Nothing new is asked.
 - There is still no medical history or free-text symptom field anywhere.
 - Consent wording and the consent checkbox stay the same. The database stores the time consent was given, as the email already does.
-- Withdrawal and the grievance officer stay the same.
-  - Gap: the desk cannot yet switch reminders off on an existing appointment, because `remindersOptIn` is not in `AppointmentPatch`, the V4 contract.
-  - Until the coordinating session adds it, the front desk writes "No reminders (STOP)" in the appointment's note and does not send any. Reminders are sent by hand, one tap per patient, so nothing goes out automatically.
+- Withdrawal and the grievance officer stay the same. When a patient withdraws reminders consent (STOP on WhatsApp, a call or an email), the front desk switches reminders off on that appointment in the desk. The database records the change.
 
 ## Client / legal checks before go-live
 

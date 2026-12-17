@@ -132,6 +132,10 @@ d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', b
 check('patch: 200 Appointment', d.status === 200 && d.body.status === 'confirmed' && d.body.start === '2026-12-18T10:30:00+05:30', JSON.stringify(d.body));
 d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { status: 'confirmed' } });
 check('patch: DB check "confirmed needs start" → 400, no row details leaked', d.status === 400 && d.body.error === 'A confirmed appointment needs a start time' && !JSON.stringify(d.body).includes('secret'), JSON.stringify(d.body));
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { remindersOptIn: false } });
+const stop = d.calls.find((c) => c.method === 'PATCH');
+check('patch: remindersOptIn false (STOP) → 200, sent as reminders_opt_in', d.status === 200 && d.body.remindersOptIn === false && stop?.body?.reminders_opt_in === false && Object.keys(stop.body).length === 1, JSON.stringify(stop?.body));
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { remindersOptIn: 'no' } }); check('patch: remindersOptIn not boolean → 400', d.status === 400, d.body?.error);
 d = await desk('PATCH', '/api/desk/appointments/not-a-uuid/', { token: 'good', body: { status: 'done' } }); check('patch: bad id → 404', d.status === 404, d.status);
 d = await desk('PATCH', '/api/desk/appointments/33333333-3333-4333-8333-333333333333/', { token: 'good', body: { status: 'done' } }); check('patch: unknown id → 404', d.status === 404, d.status);
 d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { name: 'x' } }); check('patch: non-patch field → 400', d.status === 400, d.body?.error);

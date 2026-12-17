@@ -46,9 +46,13 @@ export interface Appointment {
   reminderSentAt: string | null;
 }
 
-/** Fields the desk may change on an existing appointment. */
+/**
+ * Fields the desk may change on an existing appointment. `remindersOptIn: false` records a
+ * withdrawal of reminders consent (e.g. the patient sent STOP on WhatsApp); `true` records consent
+ * the patient gave the front desk.
+ */
 export type AppointmentPatch = Partial<
-  Pick<Appointment, 'status' | 'start' | 'durationMin' | 'dentistId' | 'note' | 'reminderSentAt'>
+  Pick<Appointment, 'status' | 'start' | 'durationMin' | 'dentistId' | 'note' | 'reminderSentAt' | 'remindersOptIn'>
 >;
 
 /** A booking entered by staff (phone call, WhatsApp, walk-in). */

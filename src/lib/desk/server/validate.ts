@@ -234,11 +234,12 @@ export type PatchRow = Partial<{
   dentist_id: string | null;
   note: string | null;
   reminder_sent_at: string | null;
+  reminders_opt_in: boolean;
 }>;
 
-const patchKeys = ['status', 'start', 'durationMin', 'dentistId', 'note', 'reminderSentAt'] as const;
+const patchKeys = ['status', 'start', 'durationMin', 'dentistId', 'note', 'reminderSentAt', 'remindersOptIn'] as const;
 
-/** PATCH body (AppointmentPatch) → row update. Only the keys present are changed; null clears a field. */
+/** PATCH body (AppointmentPatch) → row update. Only the keys present are changed; null clears a field (not remindersOptIn). */
 export function parseAppointmentPatch(body: unknown): Result<PatchRow> {
   if (!isRecord(body)) return fail('Body must be a JSON object');
   const unknown = unknownKeys(body, patchKeys);
@@ -275,6 +276,11 @@ export function parseAppointmentPatch(body: unknown): Result<PatchRow> {
     const r = dateTime('reminderSentAt', b.reminderSentAt);
     if (!r.ok) return fail(r.error);
     row.reminder_sent_at = r.value;
+  }
+  if ('remindersOptIn' in b) {
+    // true / false only: null would hide whether the patient agreed.
+    if (typeof b.remindersOptIn !== 'boolean') return fail('remindersOptIn must be true or false');
+    row.reminders_opt_in = b.remindersOptIn;
   }
   if (Object.keys(row).length === 0) return fail('Nothing to change');
   if (row.status === 'confirmed' && 'start' in row && !row.start) return fail('A confirmed appointment needs a start time');

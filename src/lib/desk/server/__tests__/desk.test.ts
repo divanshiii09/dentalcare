@@ -117,8 +117,15 @@ test('patch: only AppointmentPatch fields; null clears; confirmed needs a time',
     ok: true,
     value: { reminder_sent_at: '2026-12-17T12:30:00.000Z' },
   });
+  assert.deepEqual(parseAppointmentPatch({ remindersOptIn: false }), { ok: true, value: { reminders_opt_in: false } });
+  assert.deepEqual(parseAppointmentPatch({ remindersOptIn: true, note: 'Agreed at desk' }), {
+    ok: true,
+    value: { note: 'Agreed at desk', reminders_opt_in: true },
+  });
   const errors: [unknown, RegExp][] = [
     [{}, /Nothing to change/],
+    [{ remindersOptIn: null }, /remindersOptIn/],
+    [{ remindersOptIn: 'no' }, /remindersOptIn/],
     [{ status: 'confirmed', start: null }, /needs a start time/],
     [{ status: 'gone' }, /Status/],
     [{ name: 'New name' }, /Unknown field: name/],

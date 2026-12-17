@@ -61,6 +61,10 @@ r = await db.query(`select count(*)::int n from public.appointment_events where 
 check('audit: non-status change writes no event', r.rows[0].n === 2);
 check('staff cannot change name (column grant)', /permission denied/.test(await fails(`update public.appointments set name = 'X' where id = $1`, [id]) ?? ''));
 check('staff cannot change phone (column grant)', /permission denied/.test(await fails(`update public.appointments set phone = '+919999999999' where id = $1`, [id]) ?? ''));
+r = await db.query(`update public.appointments set reminders_opt_in = false where id = $1 returning reminders_opt_in`, [id]);
+check('staff can switch reminders off (STOP)', r.rows.length === 1 && r.rows[0].reminders_opt_in === false);
+check('staff cannot change consent_at (column grant)', /permission denied/.test(await fails(`update public.appointments set consent_at = now() where id = $1`, [id]) ?? ''));
+check('staff cannot change source (column grant)', /permission denied/.test(await fails(`update public.appointments set source = 'phone' where id = $1`, [id]) ?? ''));
 check('staff cannot delete', /permission denied/.test(await fails(`delete from public.appointments where id = $1`, [id]) ?? ''));
 check('staff cannot write the audit', /permission denied/.test(await fails(`insert into public.appointment_events (appointment_id, to_status) values ($1, 'done')`, [id]) ?? ''));
 check('staff cannot add staff', /permission denied/.test(await fails(`insert into public.staff (id, email, name) values ('${OUTSIDER}', 'x@example.com', 'X')`) ?? ''));
