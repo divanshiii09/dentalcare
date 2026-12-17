@@ -28,6 +28,9 @@ create table public.patients (
                                           'pregnancy', 'allergy_local_anaesthetic', 'allergy_penicillin']::text[]),
   note             text check (char_length(note) <= 80),
   reminders_opt_in boolean not null default false,
+  -- When this mobile number said STOP: no reminders at all. Kept the same on every patient record and
+  -- appointment with the number (see "Reminders STOP" below).
+  reminders_stopped_at timestamptz,
   -- When the patient agreed to the clinic keeping their record.
   consent_at       timestamptz not null default now()
 );
@@ -196,6 +199,83 @@ create trigger treatment_courses_log
   for each row execute function public.desk_log_record();
 
 -- ---------------------------------------------------------------------------------------------
+-- Reminders STOP belongs to the mobile number: every appointment and patient record with the same
+-- phone has the same reminders_stopped_at.
+--  * New rows start with the number's STOP (0001's carry trigger, extended here to patient records),
+--    even when the reminders box is ticked: only the front desk clears a STOP.
+--  * Setting it on one row (new or changed) applies it to every row with that number. Clearing it
+--    (a desk change back to null) does the same; a new row never clears it.
+--  * A patient record that moves to another number takes that number's STOP, if the number is known.
+-- ---------------------------------------------------------------------------------------------
+create or replace function public.desk_carry_reminders_stop()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  known   bigint;
+  stopped timestamptz;
+begin
+  if tg_op = 'UPDATE' then
+    -- Patient records only (appointment phones never change). A STOP set in the same change wins.
+    if new.phone = old.phone or new.reminders_stopped_at is distinct from old.reminders_stopped_at then
+      return new;
+    end if;
+  elsif new.reminders_stopped_at is not null then
+    return new;
+  end if;
+  select count(*), max(s.stopped) into known, stopped
+    from (
+      select a.reminders_stopped_at as stopped from public.appointments a where a.phone = new.phone
+      union all
+      select p.reminders_stopped_at from public.patients p where p.phone = new.phone and p.id <> new.id
+    ) s;
+  if known > 0 then
+    new.reminders_stopped_at := stopped;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger patients_carry_reminders_stop
+  before insert or update of phone on public.patients
+  for each row execute function public.desk_carry_reminders_stop();
+
+-- SECURITY DEFINER: one change reaches every row with the number. Only the top-level change spreads,
+-- so the rows it updates don't start the spread again.
+create function public.desk_sync_reminders_stop()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if pg_trigger_depth() > 1 then
+    return null;
+  end if;
+  if tg_op = 'UPDATE' and new.reminders_stopped_at is not distinct from old.reminders_stopped_at then
+    return null;
+  end if;
+  if tg_op = 'INSERT' and new.reminders_stopped_at is null then
+    return null;  -- a new row never clears a STOP
+  end if;
+  update public.appointments set reminders_stopped_at = new.reminders_stopped_at
+   where phone = new.phone and reminders_stopped_at is distinct from new.reminders_stopped_at;
+  update public.patients set reminders_stopped_at = new.reminders_stopped_at
+   where phone = new.phone and reminders_stopped_at is distinct from new.reminders_stopped_at;
+  return null;
+end;
+$$;
+
+create trigger appointments_sync_reminders_stop
+  after insert or update of reminders_stopped_at on public.appointments
+  for each row execute function public.desk_sync_reminders_stop();
+
+create trigger patients_sync_reminders_stop
+  after insert or update of reminders_stopped_at on public.patients
+  for each row execute function public.desk_sync_reminders_stop();
+
+-- ---------------------------------------------------------------------------------------------
 -- Row-level security: staff only, like appointments. No anon access. No deletes from the desk.
 -- ---------------------------------------------------------------------------------------------
 alter table public.patients enable row level security;
@@ -216,9 +296,11 @@ create policy "Staff read the records audit" on public.record_events for select 
 
 revoke all on public.patients, public.treatment_courses, public.record_events from anon, authenticated;
 grant select on public.patients, public.treatment_courses, public.record_events to authenticated;
-grant insert (name, phone, birth_year, sex, lang, alerts, note, reminders_opt_in, consent_at) on public.patients to authenticated;
+grant insert (name, phone, birth_year, sex, lang, alerts, note, reminders_opt_in, reminders_stopped_at, consent_at)
+  on public.patients to authenticated;
 -- PatientPatch: everything in NewPatient; never consent_at.
-grant update (name, phone, birth_year, sex, lang, alerts, note, reminders_opt_in) on public.patients to authenticated;
+grant update (name, phone, birth_year, sex, lang, alerts, note, reminders_opt_in, reminders_stopped_at)
+  on public.patients to authenticated;
 grant insert (patient_id, treatment, area, sittings_planned, dentist_id) on public.treatment_courses to authenticated;
 -- CoursePatch; sittings_done is the trigger's alone.
 grant update (area, sittings_planned, status, dentist_id) on public.treatment_courses to authenticated;
@@ -229,5 +311,7 @@ grant update (patient_id, course_id, sitting_no) on public.appointments to authe
 revoke execute on function public.desk_course_status() from public, anon, authenticated;
 revoke execute on function public.desk_sync_course_sittings() from public, anon, authenticated;
 revoke execute on function public.desk_log_record() from public, anon, authenticated;
+revoke execute on function public.desk_carry_reminders_stop() from public, anon, authenticated;
+revoke execute on function public.desk_sync_reminders_stop() from public, anon, authenticated;
 
 commit;

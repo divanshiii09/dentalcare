@@ -8,6 +8,7 @@ const fn = (await import(`${root}/.vercel/output/functions/_render.func/.vercel/
 const STAFF_ID = '11111111-1111-4111-8111-111111111111';
 const OUTSIDER_ID = '22222222-2222-4222-8222-222222222222';
 const APPT_ID = '6f1c1a8e-3f8e-4d7a-9b1e-0a2b3c4d5e6f';
+const TAKEN_START = '2026-12-19T04:30:00.000Z'; // 10:00 am IST
 const PATIENT_ID = '44444444-4444-4444-8444-444444444444';
 const OTHER_PATIENT_ID = '55555555-5555-4555-8555-555555555555';
 const COURSE_ID = '66666666-6666-4666-8666-666666666666';
@@ -74,6 +75,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && auth === 'Bearer service-key') {
       if (mock.dbStatus >= 400) return send(mock.dbStatus, { code: 'XX000', message: 'boom', details: 'Failing row contains (Test Patient, +919876543210)' });
       return send(201);
+    }
+    // A slot another confirmed visit already holds (0003's exclusion constraint), as PostgREST reports it.
+    if ((req.method === 'POST' || req.method === 'PATCH') && call.body?.start === TAKEN_START) {
+      return send(409, { code: '23P01', message: 'conflicting key value violates exclusion constraint "appointments_no_double_booking"', details: 'Key (secret)=(secret) conflicts with existing key (secret)' });
     }
     if (req.method === 'POST') { const r = row({ ...call.body, id: APPT_ID }); return send(201, single ? r : [r]); }
     if (req.method === 'PATCH') {
@@ -174,6 +179,10 @@ d = await desk('POST', '/api/desk/appointments/', { token: 'good', body: { sourc
 
 d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { status: 'confirmed', start: '2026-12-18T10:30+05:30' } });
 check('patch: 200 Appointment', d.status === 200 && d.body.status === 'confirmed' && d.body.start === '2026-12-18T10:30:00+05:30', JSON.stringify(d.body));
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { status: 'confirmed', start: '2026-12-19T10:00+05:30' } });
+check('patch: slot just taken (23P01) → 409 with a plain message, no row details', d.status === 409 && d.body.error === 'That time was just taken. Pick another time.' && !JSON.stringify(d.body).includes('secret'), JSON.stringify([d.status, d.body]));
+d = await desk('POST', '/api/desk/appointments/', { token: 'good', body: { source: 'phone', name: 'Asha Devi', phone: '9876543210', concern: null, remindersOptIn: false, start: '2026-12-19T10:00' } });
+check('post: slot just taken (23P01) → 409', d.status === 409 && d.body.error === 'That time was just taken. Pick another time.', JSON.stringify([d.status, d.body]));
 d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { status: 'confirmed' } });
 check('patch: DB check "confirmed needs start" → 400, no row details leaked', d.status === 400 && d.body.error === 'A confirmed appointment needs a start time' && !JSON.stringify(d.body).includes('secret'), JSON.stringify(d.body));
 d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { remindersOptIn: false } });
@@ -223,6 +232,11 @@ d = await desk('GET', '/api/desk/records/nope/', { token: 'good' }); check('reco
 d = await desk('PATCH', `/api/desk/records/${PATIENT_ID}/`, { token: 'good', body: { alerts: ['pregnancy', 'diabetes'], note: 'Prefers evenings' } });
 check('record: PATCH → Patient', d.status === 200 && JSON.stringify(d.body.alerts) === '["diabetes","pregnancy"]' && d.body.note === 'Prefers evenings', JSON.stringify(d.body));
 d = await desk('PATCH', `/api/desk/records/${PATIENT_ID}/`, { token: 'good', body: { consentAt: '2026-01-01T00:00Z' } }); check('record: consentAt not patchable → 400', d.status === 400, d.body?.error);
+d = await desk('PATCH', `/api/desk/records/${PATIENT_ID}/`, { token: 'good', body: { remindersStoppedAt: '2026-12-17T20:30+05:30' } });
+const pstop = d.calls.find((c) => c.method === 'PATCH');
+check('record: remindersStoppedAt (STOP) → 200, sent as reminders_stopped_at, read back in IST', d.status === 200 && pstop?.body?.reminders_stopped_at === '2026-12-17T15:00:00.000Z' && Object.keys(pstop.body).length === 1 && pstop.query.includes('reminders_stopped_at') && d.body.remindersStoppedAt === '2026-12-17T20:30:00+05:30', JSON.stringify([pstop?.body, d.body?.remindersStoppedAt]));
+d = await desk('PATCH', `/api/desk/records/${PATIENT_ID}/`, { token: 'good', body: { remindersStoppedAt: null } });
+check('record: remindersStoppedAt null (reminders on) → 200', d.status === 200 && d.calls.find((c) => c.method === 'PATCH')?.body?.reminders_stopped_at === null && d.body.remindersStoppedAt === null, JSON.stringify(d.body?.remindersStoppedAt));
 d = await desk('POST', `/api/desk/records/${PATIENT_ID}/courses/`, { token: 'good', body: { treatment: 'root-canal-treatment', sittingsPlanned: 3, area: '36' } });
 check('course: create → 201 planned, 0 done', d.status === 201 && d.body.status === 'planned' && d.body.sittingsDone === 0 && d.body.patientId === PATIENT_ID, JSON.stringify(d.body));
 d = await desk('POST', `/api/desk/records/${OTHER_PATIENT_ID}/courses/`, { token: 'good', body: { treatment: 'fillings', sittingsPlanned: 1 } }); check('course: unknown patient → 404', d.status === 404, JSON.stringify(d.body));
