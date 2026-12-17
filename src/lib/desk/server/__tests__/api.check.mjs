@@ -8,7 +8,18 @@ const fn = (await import(`${root}/.vercel/output/functions/_render.func/.vercel/
 const STAFF_ID = '11111111-1111-4111-8111-111111111111';
 const OUTSIDER_ID = '22222222-2222-4222-8222-222222222222';
 const APPT_ID = '6f1c1a8e-3f8e-4d7a-9b1e-0a2b3c4d5e6f';
-const mock = { mailStatus: 200, dbStatus: 201, calls: [] };
+const PATIENT_ID = '44444444-4444-4444-8444-444444444444';
+const OTHER_PATIENT_ID = '55555555-5555-4555-8555-555555555555';
+const COURSE_ID = '66666666-6666-4666-8666-666666666666';
+const mock = { mailStatus: 200, dbStatus: 201, calls: [], patientMatches: [] };
+const patientRow = (over = {}) => ({
+  id: PATIENT_ID, created_at: '2026-12-01T04:00:00+00:00', updated_at: '2026-12-10T04:00:00+00:00', name: 'Record Patient', phone: '+919800000001',
+  birth_year: 1958, sex: 'female', lang: 'hi', alerts: ['diabetes'], note: null, reminders_opt_in: true, consent_at: '2026-12-01T04:00:00+00:00', ...over,
+});
+const courseRow = (over = {}) => ({
+  id: COURSE_ID, patient_id: PATIENT_ID, created_at: '2026-12-01T04:00:00+00:00', updated_at: '2026-12-10T04:00:00+00:00', treatment: 'root-canal-treatment',
+  area: '36', sittings_planned: 3, sittings_done: 1, status: 'in_progress', dentist_id: null, ...over,
+});
 const row = (over = {}) => ({
   id: APPT_ID, created_at: '2026-12-17T04:00:00+00:00', updated_at: '2026-12-17T04:00:00+00:00', status: 'requested', source: 'website',
   name: 'Test Patient', phone: '+919876543210', concern: null, preferred_day: 'earliest', preferred_time: 'any', start: null,
@@ -35,6 +46,30 @@ const server = http.createServer(async (req, res) => {
     if (auth === 'Bearer outsider') return send(200, []);
     return send(401, { code: 'PGRST301', message: 'JWT invalid' });
   }
+  if (url.pathname === '/rest/v1/patients') {
+    if (auth === 'Bearer service-key') return send(200, mock.patientMatches);
+    if (req.method === 'GET' && url.searchParams.get('id')) {
+      const hit = url.searchParams.get('id') === `eq.${PATIENT_ID}`;
+      return hit ? send(200, single ? patientRow() : [patientRow()]) : single ? send(406, { code: 'PGRST116', message: 'no rows' }) : send(200, []);
+    }
+    if (req.method === 'GET') return send(200, [patientRow()]);
+    if (req.method === 'POST') { const r = patientRow({ ...call.body }); return send(201, single ? r : [r]); }
+    if (req.method === 'PATCH') {
+      if (!url.search.includes(PATIENT_ID)) return single ? send(406, { code: 'PGRST116', message: 'no rows' }) : send(200, []);
+      const r = patientRow({ ...call.body }); return send(200, single ? r : [r]);
+    }
+  }
+  if (url.pathname === '/rest/v1/treatment_courses') {
+    if (req.method === 'GET') return send(200, [courseRow()]);
+    if (req.method === 'POST') {
+      if (call.body.patient_id !== PATIENT_ID) return send(409, { code: '23503', message: 'insert or update on table "treatment_courses" violates foreign key constraint "treatment_courses_patient_id_fkey"' });
+      const r = courseRow({ ...call.body, sittings_done: 0, status: 'planned' }); return send(201, single ? r : [r]);
+    }
+    if (req.method === 'PATCH') {
+      if (!url.search.includes(COURSE_ID)) return single ? send(406, { code: 'PGRST116', message: 'no rows' }) : send(200, []);
+      const r = courseRow({ ...call.body }); return send(200, single ? r : [r]);
+    }
+  }
   if (url.pathname === '/rest/v1/appointments') {
     if (req.method === 'POST' && auth === 'Bearer service-key') {
       if (mock.dbStatus >= 400) return send(mock.dbStatus, { code: 'XX000', message: 'boom', details: 'Failing row contains (Test Patient, +919876543210)' });
@@ -42,11 +77,13 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST') { const r = row({ ...call.body, id: APPT_ID }); return send(201, single ? r : [r]); }
     if (req.method === 'PATCH') {
+      if (call.body.patient_id === OTHER_PATIENT_ID) return send(409, { code: '23503', message: 'insert or update on table "appointments" violates foreign key constraint "appointments_course_patient_fkey"', details: 'Key (course_id, patient_id)=(secret) is not present' });
       if (call.body.status === 'confirmed' && !call.body.start) return send(400, { code: '23514', message: 'new row for relation "appointments" violates check constraint "appointments_confirmed_has_start"', details: 'Failing row contains (secret)' });
       if (!url.search.includes(APPT_ID)) return send(single ? 406 : 200, single ? { code: 'PGRST116', message: 'no rows' } : []);
       const r = row({ ...call.body }); return send(200, single ? r : [r]);
     }
     if (req.method === 'GET') {
+      if (url.searchParams.get('patient_id')) return send(200, [row({ status: 'done', patient_id: PATIENT_ID, course_id: COURSE_ID, sitting_no: 1, start: '2026-12-10T05:00:00+00:00' })]);
       if (url.searchParams.get('start') === 'is.null') return send(200, [row()]);
       return send(200, [row({ status: 'confirmed', start: '2026-12-18T05:00:00+00:00' })]);
     }
@@ -89,6 +126,13 @@ mock.mailStatus = 200; mock.dbStatus = 500; r = await book(); check('book: mail 
 mock.mailStatus = 500; mock.dbStatus = 201; r = await book(); check('book: mail fails + db ok → 200', r.status === 200, r.status);
 mock.mailStatus = 500; mock.dbStatus = 500; r = await book(); check('book: both fail → 502', r.status === 502, r.status);
 setEnv(DB); mock.dbStatus = 201; r = await book(); check('book: db only, ok → 200', r.status === 200 && !!r.db && r.mailCalls === 0, r.status);
+check('book: no patient match → no patient_id', r.db && !('patient_id' in r.db.body), JSON.stringify(r.db?.body));
+mock.patientMatches = [{ id: PATIENT_ID }]; r = await book();
+const lookup = mock.calls.find((c) => c.path === '/rest/v1/patients');
+check('book: phone matches one patient → request linked', r.status === 200 && r.db?.body.patient_id === PATIENT_ID && decodeURIComponent(lookup?.query ?? '').includes('phone=eq.+919876543210'), JSON.stringify([r.db?.body.patient_id, lookup?.query]));
+mock.patientMatches = [{ id: PATIENT_ID }, { id: OTHER_PATIENT_ID }]; r = await book();
+check('book: shared family phone (2 matches) → not linked', r.status === 200 && r.db && !('patient_id' in r.db.body), JSON.stringify(r.db?.body));
+mock.patientMatches = [];
 setEnv(DB); mock.dbStatus = 500; r = await book(); check('book: db only, fails → 502', r.status === 502, r.status);
 
 // ---- /api/desk/* ----
@@ -152,6 +196,39 @@ d = await desk('GET', '/api/desk/patients/?q=asha', { token: 'good' });
 const nq = decodeURIComponent(d.calls.find((c) => c.path === '/rest/v1/appointments')?.query ?? '');
 check('patients: name → ilike filter', nq.includes('name=ilike.%asha%'), nq);
 d = await desk('GET', '/api/desk/patients/?q=', { token: 'good' }); check('patients: empty q → 400', d.status === 400, d.status);
+
+// ---- records ----
+setEnv({});
+d = await desk('GET', '/api/desk/records/?q=asha', { token: 'good' }); check('records unconfigured → 503', d.status === 503, d.status);
+setEnv(DB);
+d = await desk('GET', '/api/desk/records/?q=asha'); check('records: no token → 401', d.status === 401, d.status);
+d = await desk('GET', '/api/desk/records/?q=asha', { token: 'outsider' }); check('records: not staff → 403', d.status === 403, d.status);
+d = await desk('GET', '/api/desk/records/?q=98000', { token: 'good' });
+const rq = decodeURIComponent(d.calls.find((c) => c.path === '/rest/v1/patients')?.query ?? '');
+check('records: search by phone → Patient[] (max 50)', d.status === 200 && d.body[0].id === PATIENT_ID && d.body[0].alerts[0] === 'diabetes' && rq.includes('phone=like.%98000%') && rq.includes('limit=50'), rq);
+d = await desk('POST', '/api/desk/records/', { token: 'good', body: { name: 'New Patient', phone: '98765-43210', alerts: ['allergy_penicillin'], birthYear: 1990 } });
+const pIns = d.calls.find((c) => c.path === '/rest/v1/patients' && c.method === 'POST');
+check('records: create → 201 Patient, consent now, caller token', d.status === 201 && d.body.phone === '+919876543210' && pIns?.auth === 'Bearer good' && !!pIns?.body.consent_at, JSON.stringify(pIns?.body));
+d = await desk('POST', '/api/desk/records/', { token: 'good', body: { name: 'New Patient', phone: '9876543210', alerts: ['cancer'] } }); check('records: unknown alert → 400', d.status === 400 && /Unknown alert/.test(d.body.error), d.body?.error);
+d = await desk('GET', `/api/desk/records/${PATIENT_ID}/`, { token: 'good' });
+check('record: GET → PatientRecord {patient, courses, appointments}', d.status === 200 && d.body.patient.id === PATIENT_ID && d.body.courses[0].sittingsDone === 1 && d.body.appointments[0].sittingNo === 1 && d.body.appointments[0].courseId === COURSE_ID, JSON.stringify(d.body).slice(0, 200));
+d = await desk('GET', `/api/desk/records/${OTHER_PATIENT_ID}/`, { token: 'good' }); check('record: unknown id → 404', d.status === 404 && d.body.error === 'Patient not found', JSON.stringify(d.body));
+d = await desk('GET', '/api/desk/records/nope/', { token: 'good' }); check('record: bad id → 404', d.status === 404, d.status);
+d = await desk('PATCH', `/api/desk/records/${PATIENT_ID}/`, { token: 'good', body: { alerts: ['pregnancy', 'diabetes'], note: 'Prefers evenings' } });
+check('record: PATCH → Patient', d.status === 200 && JSON.stringify(d.body.alerts) === '["diabetes","pregnancy"]' && d.body.note === 'Prefers evenings', JSON.stringify(d.body));
+d = await desk('PATCH', `/api/desk/records/${PATIENT_ID}/`, { token: 'good', body: { consentAt: '2026-01-01T00:00Z' } }); check('record: consentAt not patchable → 400', d.status === 400, d.body?.error);
+d = await desk('POST', `/api/desk/records/${PATIENT_ID}/courses/`, { token: 'good', body: { treatment: 'root-canal-treatment', sittingsPlanned: 3, area: '36' } });
+check('course: create → 201 planned, 0 done', d.status === 201 && d.body.status === 'planned' && d.body.sittingsDone === 0 && d.body.patientId === PATIENT_ID, JSON.stringify(d.body));
+d = await desk('POST', `/api/desk/records/${OTHER_PATIENT_ID}/courses/`, { token: 'good', body: { treatment: 'fillings', sittingsPlanned: 1 } }); check('course: unknown patient → 404', d.status === 404, JSON.stringify(d.body));
+d = await desk('PATCH', `/api/desk/courses/${COURSE_ID}/`, { token: 'good', body: { status: 'stopped' } }); check('course: PATCH → TreatmentCourse', d.status === 200 && d.body.status === 'stopped', JSON.stringify(d.body));
+d = await desk('PATCH', `/api/desk/courses/${COURSE_ID}/`, { token: 'good', body: { sittingsDone: 3 } }); check('course: sittingsDone not patchable → 400', d.status === 400, d.body?.error);
+d = await desk('PATCH', `/api/desk/courses/${OTHER_PATIENT_ID}/`, { token: 'good', body: { status: 'stopped' } }); check('course: unknown id → 404', d.status === 404, d.status);
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { patientId: PATIENT_ID, courseId: COURSE_ID, sittingNo: 2 } });
+check('appointment: link to patient + course sitting → 200 with RecordLink', d.status === 200 && d.body.patientId === PATIENT_ID && d.body.courseId === COURSE_ID && d.body.sittingNo === 2, JSON.stringify(d.body));
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { patientId: OTHER_PATIENT_ID, courseId: COURSE_ID } });
+check('appointment: course of another patient → 400, no details leaked', d.status === 400 && /another patient/.test(d.body.error) && !JSON.stringify(d.body).includes('secret'), JSON.stringify(d.body));
+d = await desk('GET', '/api/desk/appointments/?status=confirmed', { token: 'good' });
+check('appointments: GET includes RecordLink fields', d.status === 200 && 'patientId' in d.body[0] && 'courseId' in d.body[0] && 'sittingNo' in d.body[0] && decodeURIComponent(d.calls[d.calls.length - 1].query).includes('patient_id,course_id,sitting_no'), JSON.stringify(d.body[0]));
 
 server.close();
 for (const [s, l, i] of results) console.log(s, l, s === 'FAIL' ? `[${i}]` : '');

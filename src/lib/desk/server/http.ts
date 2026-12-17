@@ -105,12 +105,25 @@ interface PgError {
   message?: string;
 }
 
-/** A PostgREST / Postgres error → a reply. Logs the code only. */
-export function dbError(error: PgError): Response {
+/** Our constraint names (never patient data) → what to tell the desk. */
+const constraintMessages: [string, number, string][] = [
+  ['appointments_confirmed_has_start', 400, 'A confirmed appointment needs a start time'],
+  ['appointments_course_needs_patient', 400, 'Link the patient before the treatment course'],
+  ['appointments_sitting_needs_course', 400, 'A sitting number needs a treatment course'],
+  ['appointments_course_patient_fkey', 400, 'That treatment course belongs to another patient (or does not exist)'],
+  ['appointments_patient_id_fkey', 400, 'Patient not found'],
+  ['treatment_courses_patient_id_fkey', 404, 'Patient not found'],
+];
+
+/** A PostgREST / Postgres error → a reply. Logs the code only. `notFound`: the 404 message for this route. */
+export function dbError(error: PgError, notFound = 'Appointment not found'): Response {
   const code = error.code ?? '';
+  // Constraint names are ours (not patient data), so reading the message for them is safe.
+  const known = constraintMessages.find(([name]) => (error.message ?? '').includes(name));
+  if (known && (code === '23514' || code === '23503')) return deskError(known[1], known[2]);
   switch (code) {
     case 'PGRST116':
-      return deskError(404, 'Appointment not found');
+      return deskError(404, notFound);
     case 'PGRST301':
     case 'PGRST302':
     case 'PGRST303':
@@ -118,11 +131,9 @@ export function dbError(error: PgError): Response {
     case '42501':
       return deskError(403, 'This account is not on the clinic staff list');
     case '23514':
-      // Constraint names are ours (not patient data), so reading the message for them is safe.
-      if ((error.message ?? '').includes('appointments_confirmed_has_start')) {
-        return deskError(400, 'A confirmed appointment needs a start time');
-      }
       return deskError(400, 'One of the values is not allowed');
+    case '23503':
+      return deskError(400, 'A linked record was not found');
     case '22P02':
     case '22007':
     case '22008':
@@ -134,6 +145,4 @@ export function dbError(error: PgError): Response {
 }
 
 /** UUID check before asking the database (a bad id is a 404, not a database error). */
-export function isUuid(s: string | undefined): s is string {
-  return typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
-}
+export { isUuid } from './validate.ts';

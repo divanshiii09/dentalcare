@@ -1,6 +1,6 @@
 /**
- * Appointment desk (V4) — input validation for /api/desk/*. Pure TypeScript with no runtime imports
- * (only types), so `node --test` can load it directly (src/lib/desk/server/__tests__/).
+ * Appointment desk (V4) — input validation for /api/desk/*. Pure TypeScript; its only runtime import is
+ * the records contract's fixed lists, so `node --test` can load it directly (src/lib/desk/server/__tests__/).
  *
  * Rules: phone → E.164 (+91 by default; spaces, hyphens, brackets and dots allowed), fixed lists for
  * status / source / concern / preferred time, ISO 8601 start times (no offset = clinic time, +05:30),
@@ -8,6 +8,7 @@
  */
 import type { AppointmentPatch, AppointmentSource, AppointmentStatus, NewAppointment } from '../types';
 import type { Concern } from '../../booking';
+import { medicalAlerts, treatmentIds, type CourseStatus, type MedicalAlert, type TreatmentId } from '../records.ts';
 
 export const statuses: readonly AppointmentStatus[] = ['requested', 'confirmed', 'arrived', 'done', 'no_show', 'cancelled'];
 export const sources: readonly AppointmentSource[] = ['website', 'phone', 'whatsapp', 'walk_in'];
@@ -169,6 +170,24 @@ function unknownKeys(body: Record<string, unknown>, allowed: readonly string[]):
   return extra.length ? `Unknown field${extra.length > 1 ? 's' : ''}: ${extra.join(', ')}` : null;
 }
 
+export function isUuid(s: unknown): s is string {
+  return typeof s === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+}
+
+function uuidOrNull(label: string, v: unknown): Result<string | null> {
+  if (v === null || v === undefined || v === '') return ok(null);
+  return isUuid(v) ? ok(v.toLowerCase()) : fail(`${label} is not valid`);
+}
+
+export const SITTINGS_MAX = 12;
+
+function sittingNo(v: unknown): Result<number | null> {
+  if (v === null || v === undefined) return ok(null);
+  return typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= SITTINGS_MAX
+    ? ok(v)
+    : fail(`Sitting number must be a whole number from 1 to ${SITTINGS_MAX}`);
+}
+
 // ---------- request bodies -------------------------------------------------------------------
 
 /** Database row for a new staff-entered booking (snake_case). */
@@ -187,9 +206,16 @@ export interface NewAppointmentRow {
   consent_at: string;
   note: string | null;
   lang: Lang | null;
+  patient_id: string | null;
+  course_id: string | null;
+  sitting_no: number | null;
 }
 
-const newKeys = ['source', 'name', 'phone', 'concern', 'remindersOptIn', 'start', 'durationMin', 'dentistId', 'note', 'preferredDay', 'preferredTime', 'lang'] as const;
+const newKeys = [
+  'source', 'name', 'phone', 'concern', 'remindersOptIn', 'start', 'durationMin', 'dentistId', 'note', 'preferredDay', 'preferredTime', 'lang',
+  // RecordLink (src/lib/desk/records.ts)
+  'patientId', 'courseId', 'sittingNo',
+] as const;
 
 /**
  * POST /api/desk/appointments/ body (NewAppointment) → row. Status is "confirmed" when a start time is
@@ -211,9 +237,15 @@ export function parseNewAppointment(body: unknown, now = new Date()): Result<New
   const pd = preferredDay(b.preferredDay);
   const pt = oneOf(preferredTimes, 'Preferred time', b.preferredTime, true);
   const lg = oneOf(langs, 'Language', b.lang, true);
+  const link = body as { patientId?: unknown; courseId?: unknown; sittingNo?: unknown };
+  const pi = uuidOrNull('Patient', link.patientId);
+  const ci = uuidOrNull('Treatment course', link.courseId);
+  const sn = sittingNo(link.sittingNo);
   const ro = b.remindersOptIn === undefined || typeof b.remindersOptIn === 'boolean' ? ok(b.remindersOptIn === true) : fail<boolean>('remindersOptIn must be true or false');
-  for (const r of [src, nm, ph, cn, st, du, de, nt, pd, pt, ro, lg]) if (!r.ok) return fail(r.error);
+  for (const r of [src, nm, ph, cn, st, du, de, nt, pd, pt, ro, lg, pi, ci, sn]) if (!r.ok) return fail(r.error);
   const v = <T>(r: Result<T>) => (r as { ok: true; value: T }).value;
+  if (v(ci) && !v(pi)) return fail('Link the patient before the treatment course');
+  if (v(sn) !== null && !v(ci)) return fail('A sitting number needs a treatment course');
   return ok({
     status: v(st) ? 'confirmed' : 'requested',
     source: v(src) as AppointmentSource,
@@ -229,6 +261,9 @@ export function parseNewAppointment(body: unknown, now = new Date()): Result<New
     consent_at: now.toISOString(),
     note: v(nt),
     lang: v(lg),
+    patient_id: v(pi),
+    course_id: v(ci),
+    sitting_no: v(sn),
   });
 }
 
@@ -241,9 +276,12 @@ export type PatchRow = Partial<{
   reminder_sent_at: string | null;
   reminders_opt_in: boolean;
   lang: Lang | null;
+  patient_id: string | null;
+  course_id: string | null;
+  sitting_no: number | null;
 }>;
 
-const patchKeys = ['status', 'start', 'durationMin', 'dentistId', 'note', 'reminderSentAt', 'remindersOptIn', 'lang'] as const;
+const patchKeys = ['status', 'start', 'durationMin', 'dentistId', 'note', 'reminderSentAt', 'remindersOptIn', 'lang', 'patientId', 'courseId', 'sittingNo'] as const;
 
 /** PATCH body (AppointmentPatch) → row update. Only the keys present are changed; null clears a field (not remindersOptIn). */
 export function parseAppointmentPatch(body: unknown): Result<PatchRow> {
@@ -293,8 +331,27 @@ export function parseAppointmentPatch(body: unknown): Result<PatchRow> {
     if (!r.ok) return fail(r.error);
     row.lang = r.value;
   }
+  // RecordLink. The database checks that the course belongs to the patient and that a sitting has a course.
+  const link = body as { patientId?: unknown; courseId?: unknown; sittingNo?: unknown };
+  if ('patientId' in link) {
+    const r = uuidOrNull('Patient', link.patientId);
+    if (!r.ok) return fail(r.error);
+    row.patient_id = r.value;
+  }
+  if ('courseId' in link) {
+    const r = uuidOrNull('Treatment course', link.courseId);
+    if (!r.ok) return fail(r.error);
+    row.course_id = r.value;
+  }
+  if ('sittingNo' in link) {
+    const r = sittingNo(link.sittingNo);
+    if (!r.ok) return fail(r.error);
+    row.sitting_no = r.value;
+  }
   if (Object.keys(row).length === 0) return fail('Nothing to change');
   if (row.status === 'confirmed' && 'start' in row && !row.start) return fail('A confirmed appointment needs a start time');
+  if (row.course_id && 'patient_id' in row && !row.patient_id) return fail('Link the patient before the treatment course');
+  if (row.sitting_no && 'course_id' in row && !row.course_id) return fail('A sitting number needs a treatment course');
   return ok(row);
 }
 
@@ -355,4 +412,169 @@ export function parsePatientQuery(q: string | null): Result<PatientQuery> {
   const text = s.replace(/[%_*\\,()"':;]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
   if (text.length < 2) return fail('Type at least 2 letters');
   return ok({ kind: 'name', text });
+}
+
+// ---------- patient records (src/lib/desk/records.ts) ----------------------------------------
+
+export const sexes = ['female', 'male', 'other'] as const;
+export const courseStatuses: readonly CourseStatus[] = ['planned', 'in_progress', 'completed', 'stopped'];
+export const AREA_MAX = 40;
+
+function birthYear(v: unknown, now: Date): Result<number | null> {
+  if (v === null || v === undefined || v === '') return ok(null);
+  const max = Number(istToday(now).slice(0, 4));
+  return typeof v === 'number' && Number.isInteger(v) && v >= 1900 && v <= max ? ok(v) : fail(`Birth year must be from 1900 to ${max}`);
+}
+
+function alerts(v: unknown): Result<MedicalAlert[]> {
+  if (v === undefined) return ok([]);
+  if (!Array.isArray(v)) return fail('alerts must be a list');
+  const bad = v.filter((a) => !(medicalAlerts as readonly unknown[]).includes(a));
+  if (bad.length) return fail(`Unknown alert: ${bad.map(String).join(', ')}`);
+  // Fixed-list order, no duplicates.
+  return ok(medicalAlerts.filter((a) => v.includes(a)));
+}
+
+function bool(label: string, v: unknown, fallback: boolean): Result<boolean> {
+  if (v === undefined) return ok(fallback);
+  return typeof v === 'boolean' ? ok(v) : fail(`${label} must be true or false`);
+}
+
+function area(v: unknown): Result<string | null> {
+  if (v === null || v === undefined) return ok(null);
+  if (typeof v !== 'string') return fail('Area is not valid');
+  const s = cleanText(v);
+  if (s.length > AREA_MAX) return fail(`Area must be at most ${AREA_MAX} characters`);
+  return ok(s || null);
+}
+
+function sittingsPlanned(v: unknown): Result<number> {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= SITTINGS_MAX
+    ? ok(v)
+    : fail(`Sittings must be a whole number from 1 to ${SITTINGS_MAX}`);
+}
+
+export interface PatientRowInput {
+  name: string;
+  phone: string;
+  birth_year: number | null;
+  sex: (typeof sexes)[number] | null;
+  lang: Lang | null;
+  alerts: MedicalAlert[];
+  note: string | null;
+  reminders_opt_in: boolean;
+}
+
+const patientKeys = ['name', 'phone', 'birthYear', 'sex', 'lang', 'alerts', 'note', 'remindersOptIn'] as const;
+
+/** POST /api/desk/records/ body (NewPatient). consentAt = now: the patient agreed to the clinic keeping a record. */
+export function parseNewPatient(body: unknown, now = new Date()): Result<PatientRowInput & { consent_at: string }> {
+  if (!isRecord(body)) return fail('Body must be a JSON object');
+  const unknown = unknownKeys(body, patientKeys);
+  if (unknown) return fail(unknown);
+  const parts = [
+    name(body.name),
+    phone(body.phone),
+    birthYear(body.birthYear, now),
+    oneOf(sexes, 'Sex', body.sex, true),
+    oneOf(langs, 'Language', body.lang, true),
+    alerts(body.alerts),
+    note(body.note),
+    bool('remindersOptIn', body.remindersOptIn, false),
+  ] as const;
+  for (const r of parts) if (!r.ok) return fail(r.error);
+  const [nm, ph, by, sx, lg, al, nt, ro] = parts.map((r) => (r as { ok: true; value: unknown }).value);
+  return ok({
+    name: nm as string,
+    phone: ph as string,
+    birth_year: by as number | null,
+    sex: sx as PatientRowInput['sex'],
+    lang: lg as Lang | null,
+    alerts: al as MedicalAlert[],
+    note: nt as string | null,
+    reminders_opt_in: ro as boolean,
+    consent_at: now.toISOString(),
+  });
+}
+
+/** PATCH /api/desk/records/<id>/ body (PatientPatch). Only the keys present change; null clears optional fields. */
+export function parsePatientPatch(body: unknown, now = new Date()): Result<Partial<PatientRowInput>> {
+  if (!isRecord(body)) return fail('Body must be a JSON object');
+  const unknown = unknownKeys(body, patientKeys);
+  if (unknown) return fail(unknown);
+  const row: Partial<PatientRowInput> = {};
+  const take = <T>(key: string, r: Result<T>, set: (v: T) => void): string | null => {
+    if (!(key in body)) return null;
+    if (!r.ok) return r.error;
+    set(r.value);
+    return null;
+  };
+  const errors = [
+    take('name', name(body.name), (v) => (row.name = v)),
+    take('phone', phone(body.phone), (v) => (row.phone = v)),
+    take('birthYear', birthYear(body.birthYear, now), (v) => (row.birth_year = v)),
+    take('sex', oneOf(sexes, 'Sex', body.sex, true), (v) => (row.sex = v)),
+    take('lang', oneOf(langs, 'Language', body.lang, true), (v) => (row.lang = v)),
+    take('alerts', body.alerts === null ? fail<MedicalAlert[]>('alerts must be a list') : alerts(body.alerts), (v) => (row.alerts = v)),
+    take('note', note(body.note), (v) => (row.note = v)),
+    take('remindersOptIn', bool('remindersOptIn', body.remindersOptIn ?? null, false), (v) => (row.reminders_opt_in = v)),
+  ].filter(Boolean);
+  if (errors.length) return fail(errors[0] as string);
+  if (Object.keys(row).length === 0) return fail('Nothing to change');
+  return ok(row);
+}
+
+export interface CourseRowInput {
+  treatment: TreatmentId;
+  area: string | null;
+  sittings_planned: number;
+  dentist_id: string | null;
+}
+
+const newCourseKeys = ['treatment', 'sittingsPlanned', 'area', 'dentistId'] as const;
+
+/** POST /api/desk/records/<id>/courses/ body (NewCourse). */
+export function parseNewCourse(body: unknown): Result<CourseRowInput> {
+  if (!isRecord(body)) return fail('Body must be a JSON object');
+  const unknown = unknownKeys(body, newCourseKeys);
+  if (unknown) return fail(unknown);
+  const tr = oneOf(treatmentIds, 'Treatment', body.treatment, false);
+  const sp = sittingsPlanned(body.sittingsPlanned);
+  const ar = area(body.area);
+  const de = dentistId(body.dentistId);
+  for (const r of [tr, sp, ar, de]) if (!r.ok) return fail(r.error);
+  const v = <T>(r: Result<T>) => (r as { ok: true; value: T }).value;
+  return ok({ treatment: v(tr) as TreatmentId, sittings_planned: v(sp), area: v(ar), dentist_id: v(de) });
+}
+
+const coursePatchKeys = ['area', 'sittingsPlanned', 'status', 'dentistId'] as const;
+
+/** PATCH /api/desk/courses/<id>/ body (CoursePatch). sittingsDone is the server's alone. */
+export function parseCoursePatch(body: unknown): Result<Partial<CourseRowInput & { status: CourseStatus }>> {
+  if (!isRecord(body)) return fail('Body must be a JSON object');
+  const unknown = unknownKeys(body, coursePatchKeys);
+  if (unknown) return fail(unknown);
+  const row: Partial<CourseRowInput & { status: CourseStatus }> = {};
+  if ('area' in body) {
+    const r = area(body.area);
+    if (!r.ok) return fail(r.error);
+    row.area = r.value;
+  }
+  if ('sittingsPlanned' in body) {
+    const r = sittingsPlanned(body.sittingsPlanned);
+    if (!r.ok) return fail(r.error);
+    row.sittings_planned = r.value;
+  }
+  if ('status' in body) {
+    const r = oneOf(courseStatuses, 'Course status', body.status, false);
+    if (!r.ok) return fail(r.error);
+    row.status = r.value as CourseStatus;
+  }
+  if ('dentistId' in body) {
+    const r = dentistId(body.dentistId);
+    if (!r.ok) return fail(r.error);
+    row.dentist_id = r.value;
+  }
+  if (Object.keys(row).length === 0) return fail('Nothing to change');
+  return ok(row);
 }

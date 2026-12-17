@@ -17,7 +17,8 @@ import {
   parsePatientQuery,
   toIstIso,
 } from '../validate.ts';
-import { rowToAppointment, websiteRequestRow, type AppointmentRow } from '../mapping.ts';
+import { rowToAppointment, rowToCourse, rowToPatient, websiteRequestRow, type AppointmentRow } from '../mapping.ts';
+import { parseCoursePatch, parseNewCourse, parseNewPatient, parsePatientPatch } from '../validate.ts';
 
 test('phone: Indian numbers in any common format → +91 E.164', () => {
   for (const s of ['9876543210', '98765 43210', '98765-43210', '098765 43210', '+91 98765 43210', '(+91) 98765-43210', '0091 9876543210', '919876543210']) {
@@ -76,6 +77,9 @@ test('new appointment: staff booking with a time is confirmed; without one, requ
     consent_at: '2026-12-17T10:00:00.000Z',
     note: 'Prefers evenings',
     lang: null,
+    patient_id: null,
+    course_id: null,
+    sitting_no: null,
   });
   const hindi = parseNewAppointment({ source: 'whatsapp', name: 'Asha', phone: '9876543210', concern: null, remindersOptIn: false, lang: 'hi' });
   assert.ok(hindi.ok && hindi.value.lang === 'hi');
@@ -193,6 +197,9 @@ test('row → Appointment: camelCase, clinic-time timestamps, defaults', () => {
     note: null,
     reminder_sent_at: null,
     lang: 'hi',
+    patient_id: '11111111-1111-4111-8111-111111111111',
+    course_id: null,
+    sitting_no: null,
   };
   assert.deepEqual(rowToAppointment(row), {
     id: row.id,
@@ -213,6 +220,9 @@ test('row → Appointment: camelCase, clinic-time timestamps, defaults', () => {
     note: null,
     reminderSentAt: null,
     lang: 'hi',
+    patientId: '11111111-1111-4111-8111-111111111111',
+    courseId: null,
+    sittingNo: null,
   });
   assert.equal(rowToAppointment({ ...row, concern: 'retired-key' }).concern, null);
   assert.equal(rowToAppointment({ ...row, lang: null }).lang, null);
@@ -252,4 +262,92 @@ test('auth links: invite / reset email links, token_hash links, failed links', a
   assert.equal(parseAuthLink(base), null);
   assert.equal(parseAuthLink(`${base}#access_token=a.b.c&refresh_token=r1&type=magiclink`), null); // only invite / recovery
   assert.equal(parseAuthLink(`${base}#type=invite`), null); // no tokens
+});
+
+// ---------------- patient records ----------------
+const P_ID = '11111111-1111-4111-8111-111111111111';
+const C_ID = '22222222-2222-4222-8222-222222222222';
+
+test('records: new patient → row; alerts from the fixed list, in list order, no duplicates', () => {
+  const now = new Date('2026-12-17T10:00:00Z');
+  const r = parseNewPatient({ name: ' Asha  Devi ', phone: '98765 43210', birthYear: 1958, sex: 'female', lang: 'hi', alerts: ['pregnancy', 'diabetes', 'diabetes'], note: 'Prefers evenings' }, now);
+  assert.deepEqual(r, {
+    ok: true,
+    value: { name: 'Asha Devi', phone: '+919876543210', birth_year: 1958, sex: 'female', lang: 'hi', alerts: ['diabetes', 'pregnancy'], note: 'Prefers evenings', reminders_opt_in: false, consent_at: '2026-12-17T10:00:00.000Z' },
+  });
+  const bad: [Record<string, unknown>, RegExp][] = [
+    [{ name: 'Asha', phone: '9876543210', alerts: ['cancer'] }, /Unknown alert: cancer/],
+    [{ name: 'Asha', phone: '9876543210', alerts: 'diabetes' }, /alerts must be a list/],
+    [{ name: 'Asha', phone: '9876543210', birthYear: 2027 }, /Birth year/],
+    [{ name: 'Asha', phone: '9876543210', sex: 'f' }, /Sex/],
+    [{ name: 'Asha', phone: '9876543210', diagnosis: 'x' }, /Unknown field: diagnosis/],
+    [{ name: 'Asha' }, /Phone/],
+  ];
+  for (const [body, re] of bad) {
+    const p = parseNewPatient(body, now);
+    assert.ok(!p.ok, JSON.stringify(body));
+    assert.match(p.error, re);
+  }
+});
+
+test('records: patient patch, course create and patch', () => {
+  assert.deepEqual(parsePatientPatch({ alerts: [], note: null, lang: 'en' }), { ok: true, value: { alerts: [], note: null, lang: 'en' } });
+  for (const [body, re] of [[{}, /Nothing/], [{ alerts: null }, /list/], [{ remindersOptIn: null }, /true or false/], [{ consentAt: 'x' }, /Unknown field/], [{ name: null }, /Name/]] as [unknown, RegExp][]) {
+    const p = parsePatientPatch(body);
+    assert.ok(!p.ok, JSON.stringify(body));
+    assert.match(p.error, re);
+  }
+  assert.deepEqual(parseNewCourse({ treatment: 'root-canal-treatment', sittingsPlanned: 3, area: ' 36 ' }), {
+    ok: true,
+    value: { treatment: 'root-canal-treatment', sittings_planned: 3, area: '36', dentist_id: null },
+  });
+  for (const [body, re] of [
+    [{ treatment: 'botox', sittingsPlanned: 1 }, /Treatment/],
+    [{ treatment: 'fillings', sittingsPlanned: 0 }, /Sittings/],
+    [{ treatment: 'fillings', sittingsPlanned: 13 }, /Sittings/],
+    [{ treatment: 'fillings', sittingsPlanned: 1, area: 'x'.repeat(41) }, /Area/],
+    [{ treatment: 'fillings', sittingsPlanned: 1, sittingsDone: 1 }, /Unknown field/],
+  ] as [unknown, RegExp][]) {
+    const p = parseNewCourse(body);
+    assert.ok(!p.ok, JSON.stringify(body));
+    assert.match(p.error, re);
+  }
+  assert.deepEqual(parseCoursePatch({ status: 'stopped', sittingsPlanned: 4 }), { ok: true, value: { sittings_planned: 4, status: 'stopped' } });
+  assert.ok(!parseCoursePatch({ sittingsDone: 2 }).ok);
+  assert.ok(!parseCoursePatch({ status: 'finished' }).ok);
+});
+
+test('records: appointment link fields (patient → course → sitting)', () => {
+  const base = { source: 'phone', name: 'Asha', phone: '9876543210', concern: null, remindersOptIn: false };
+  const linked = parseNewAppointment({ ...base, patientId: P_ID, courseId: C_ID, sittingNo: 2 });
+  assert.ok(linked.ok && linked.value.patient_id === P_ID && linked.value.course_id === C_ID && linked.value.sitting_no === 2);
+  for (const [body, re] of [
+    [{ ...base, courseId: C_ID }, /Link the patient/],
+    [{ ...base, patientId: P_ID, sittingNo: 1 }, /sitting number needs/],
+    [{ ...base, patientId: 'abc' }, /Patient is not valid/],
+    [{ ...base, patientId: P_ID, courseId: C_ID, sittingNo: 13 }, /Sitting number/],
+  ] as [unknown, RegExp][]) {
+    const p = parseNewAppointment(body);
+    assert.ok(!p.ok, JSON.stringify(body));
+    assert.match(p.error, re);
+  }
+  assert.deepEqual(parseAppointmentPatch({ patientId: P_ID, courseId: C_ID, sittingNo: 1 }), { ok: true, value: { patient_id: P_ID, course_id: C_ID, sitting_no: 1 } });
+  assert.deepEqual(parseAppointmentPatch({ patientId: null, courseId: null, sittingNo: null }), { ok: true, value: { patient_id: null, course_id: null, sitting_no: null } });
+  assert.match((parseAppointmentPatch({ patientId: null, courseId: C_ID }) as { error: string }).error, /Link the patient/);
+});
+
+test('records: patient and course rows → contract objects; website request links one patient', () => {
+  const p = rowToPatient({
+    id: P_ID, created_at: '2026-12-17T04:00:00+00:00', updated_at: '2026-12-17T04:00:00+00:00', name: 'Asha', phone: '+919876543210',
+    birth_year: null, sex: null, lang: 'xx', alerts: ['diabetes', 'retired-alert'], note: null, reminders_opt_in: null, consent_at: '2026-12-17T04:00:00+00:00',
+  });
+  assert.deepEqual([p.alerts, p.lang, p.remindersOptIn, p.createdAt], [['diabetes'], null, false, '2026-12-17T09:30:00+05:30']);
+  const c = rowToCourse({
+    id: C_ID, patient_id: P_ID, created_at: '2026-12-17T04:00:00+00:00', updated_at: '2026-12-17T04:00:00+00:00', treatment: 'root-canal-treatment',
+    area: '36', sittings_planned: 3, sittings_done: 1, status: 'in_progress', dentist_id: null,
+  });
+  assert.deepEqual([c.patientId, c.sittingsPlanned, c.sittingsDone, c.status], [P_ID, 3, 1, 'in_progress']);
+  const input = { name: 'Asha', phone: '9876543210', concern: null, day: 'earliest', time: 'any', dentist: null, reminders: false, lang: 'en' as const };
+  assert.equal('patient_id' in websiteRequestRow(input), false);
+  assert.equal((websiteRequestRow({ ...input, patientId: P_ID }) as { patient_id?: string }).patient_id, P_ID);
 });

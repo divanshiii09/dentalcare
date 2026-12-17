@@ -423,4 +423,28 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
   - **Privacy:** `docs/desk/privacy-update.md` now lists the page language in Supabase's "what it handles" (EN + HI).
   - **Checks:** `test:desk` (12 unit tests, 39 PGlite checks) and `test:desk:api` (42 checks) pass.
   - **For the desk UI session:** V4U-1 lives in the UI branch's progress.md and can be marked done there.
+- **2026-12-17 (V4 desk backend, the coordinator's patient-records scope)** — **Patient records backend.** `main` (cce236a, the `records.ts` contract) was merged in first.
+  - **Database (`supabase/migrations/0002_records.sql`):**
+    - `patients`: alerts limited to the fixed list, note ≤ 80, E.164 phone (not unique).
+    - `treatment_courses`: 11 treatment ids, area ≤ 40, 1–12 sittings, status.
+    - `appointments` gains `patient_id`, `course_id` and `sitting_no`. A composite foreign key checks that the course belongs to the same patient; a course needs a patient, and a sitting needs a course.
+    - A trigger recounts `sittings_done` from the course's `done` appointments. The course becomes `in_progress` at the first sitting done and `completed` at the planned count; it goes back if a sitting is undone or fewer sittings are planned. `stopped` stays stopped.
+    - `record_events`: an audit of field names only, written by trigger.
+    - RLS staff-only, as for appointments. Column grants: staff can't change `consent_at` or `sittings_done`, and nobody deletes from the desk.
+    - No automatic deletion. Deleting a patient on a verified request removes their courses and linked visits (documented).
+  - **API** (`src/pages/api/desk/records/`, `src/pages/api/desk/courses/`):
+    - `GET`/`POST /records/` (search: phone digits or name, max 50).
+    - `GET /records/<id>/` → `PatientRecord`; `PATCH /records/<id>/`.
+    - `POST /records/<id>/courses/`; `PATCH /courses/<id>/`.
+    - Appointments return `RecordLink` (`patientId`, `courseId`, `sittingNo`), and POST/PATCH accept it. A course of another patient gets a 400 "That treatment course belongs to another patient".
+    - Same 503/401/403 rules and code-only logging as the rest of the desk API. Every new route is in `.vercel/output/config.json`.
+  - **Booking:** `/api/book/` links a website request to a patient when its phone matches exactly one record. With none, several (a shared family phone) or a failed lookup, it saves the request unlinked.
+  - **Docs:**
+    - `docs/desk/setup.md`: run both migrations; what 0002 creates; keeping and deleting records, with a 3-year review query.
+    - `docs/desk/privacy-update.md`: a "Your patient record" subsection in EN + HI with the alerts list, records retention, and the front-desk consent question.
+  - **Checks:**
+    - `astro build --force`: 76 pages.
+    - tsc on the desk files: clean.
+    - `test:desk`: 16 unit tests, plus 69 PGlite checks, 33 of them new for records (sittings counter, the course-belongs-to-patient check, grants, RLS, audit, deletion cascade).
+    - `test:desk:api`: 64 checks. New: records routes, the RecordLink 400s, and booking auto-link with one match, two matches and no match.
 

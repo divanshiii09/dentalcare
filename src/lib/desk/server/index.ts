@@ -5,6 +5,28 @@
 export { readDeskEnv, deskConfigured, savingConfigured, type DeskEnv } from './env.ts';
 export { staffClient, serviceClient } from './supabase.ts';
 export { json, deskError, methodNotAllowed, withStaff, readJson, dbError, isUuid, type StaffContext } from './http.ts';
-export { rowToAppointment, rowToStaff, websiteRequestRow, APPOINTMENT_COLUMNS, type AppointmentRow } from './mapping.ts';
+export {
+  rowToAppointment,
+  rowToStaff,
+  rowToPatient,
+  rowToCourse,
+  websiteRequestRow,
+  APPOINTMENT_COLUMNS,
+  PATIENT_COLUMNS,
+  COURSE_COLUMNS,
+  type AppointmentRow,
+  type PatientRow,
+  type CourseRow,
+} from './mapping.ts';
 export { saveWebsiteRequest } from './save.ts';
-export { parseNewAppointment, parseAppointmentPatch, parseListQuery, parsePatientQuery, normalizePhone } from './validate.ts';
+export {
+  parseNewAppointment,
+  parseAppointmentPatch,
+  parseListQuery,
+  parsePatientQuery,
+  parseNewPatient,
+  parsePatientPatch,
+  parseNewCourse,
+  parseCoursePatch,
+  normalizePhone,
+} from './validate.ts';

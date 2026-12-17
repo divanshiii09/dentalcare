@@ -1,5 +1,5 @@
 /**
- * /api/desk/appointments/
+ * /api/desk/appointments/  (each Appointment also carries RecordLink: patientId, courseId, sittingNo)
  *   GET  ?from=YYYY-MM-DD&to=YYYY-MM-DD&status=requested,confirmed → Appointment[]
  *        Days are clinic days (IST). from defaults to today, to defaults to from (range < 92 days).
  *        Rows whose start falls in the range, sorted by start. When the status filter includes

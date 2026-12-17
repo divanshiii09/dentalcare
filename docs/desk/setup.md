@@ -42,9 +42,9 @@ Until these steps are done the desk runs in **demo mode**: `/api/desk/*` answers
 
 **Integrations → Cron → Enable** (older dashboards: **Database → Extensions → `pg_cron`**). Do this before step 3.
 
-## 3. Run the migration
+## 3. Run the migrations
 
-**SQL Editor → New query →** paste the whole of `supabase/migrations/0001_desk.sql` **→ Run.**
+**SQL Editor → New query →** paste the whole of `supabase/migrations/0001_desk.sql` **→ Run.** Then do the same with `supabase/migrations/0002_records.sql` (patient records). Run them in that order; the desk API needs both.
 (With the Supabase CLI instead: `supabase link --project-ref <ref>` then `supabase db push`.)
 
 It creates:
@@ -62,6 +62,22 @@ select jobname, schedule, command from cron.job;   -- desk-retention | 30 20 * *
 ```
 
 If the migration printed "pg_cron is not enabled", do step 2 and run only the last block of the file (`do $$ … cron.schedule …`) again.
+
+`0002_records.sql` adds patient records:
+
+- `patients`: name, phone, birth year, sex, language, an admin note and the reminders choice.
+  - Medical alerts come from a fixed list only: diabetes, blood thinners, heart condition, high blood pressure, pregnancy, local-anaesthetic allergy, penicillin allergy.
+  - There are no free-text clinical notes, diagnoses or X-rays.
+  - Phone numbers are not unique, because family members share phones.
+- `treatment_courses`: one treatment over several sittings, for example "Root canal · 36 · 3 sittings".
+  - A trigger counts the course's appointments marked **done**.
+  - The course becomes `in_progress` at the first sitting done and `completed` at the planned count. It goes back if a sitting is undone. A `stopped` course stays stopped.
+- `appointments` gains `patient_id`, `course_id` and `sitting_no`. The database checks that a course belongs to the same patient as the appointment.
+- `record_events`: an audit of who added or changed which fields of a patient or course, and when. It records field names only, never values.
+- **Access:** RLS as for appointments, so only staff can see or change records. Staff cannot delete records or change `consent_at` or `sittings_done`.
+- **No automatic deletion:** see "Patient records: keeping and deleting" below.
+
+A website request is linked to a patient automatically when its phone matches **exactly one** patient. With several matches (a shared family phone) or none, the front desk links it by hand.
 
 ## 4. Add staff
 
@@ -96,6 +112,35 @@ A user without a staff row can sign in to Supabase but gets `403` from the desk 
 - **Forgotten:** "Forgot password?" on the sign-in screen emails a reset link to the set-password screen. This needs custom SMTP. Without it, an admin sets a new temporary password under Authentication → Users.
 
 The set-password screen itself (`/desk/set-password/`) is built by the desk UI. It uses `completePasswordLink()`, `setPassword()` and `requestPasswordReset()` in `src/lib/desk/auth.ts`.
+
+## Patient records: keeping and deleting
+
+- **Keep:** while the patient is active, and for at least **3 years after the last visit**, as the Dental Council of India's rules require. Nothing deletes patients or courses automatically.
+- **Find records past the minimum** (for a yearly review by the clinic owner):
+
+  ```sql
+  select p.id, p.created_at, max(a.start) as last_visit
+  from public.patients p left join public.appointments a on a.patient_id = p.id and a.status = 'done'
+  group by p.id
+  having coalesce(max(a.start), p.created_at) < now() - interval '3 years';
+  ```
+
+- **Delete on a verified request** (DPDP erasure, after the minimum period):
+  1. Confirm the request with the grievance officer and check who is asking. Note the date in the grievance log.
+  2. In the SQL Editor, as an admin:
+
+     ```sql
+     delete from public.patients where id = '<patient id>';
+     ```
+
+     This also deletes the patient's treatment courses and every appointment linked to them.
+  3. Delete any unlinked requests with the same phone, if the patient asked for those too:
+
+     ```sql
+     delete from public.appointments where patient_id is null and phone = '+91XXXXXXXXXX';
+     ```
+
+  The audit tables keep only ids, field names and times, never names or numbers.
 
 ## 5. Set the Vercel environment variables
 
