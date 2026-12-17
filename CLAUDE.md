@@ -79,7 +79,12 @@ Tokens live in `src/styles/global.css` (`@theme`). **Tailwind's default palette,
 - **Shape & space:** `rounded-lg` (8px) buttons, inputs, cards; `rounded-xl` (12px) photos; `rounded-full` only for day/time chips. Spacing 4/8/12/16/24/32/48/64/96px. Sections `py-12 md:py-20`. Content in `<Container>` (`max-w-site` 1200px, `px-4 md:px-6`). Touch targets ≥ 48px (`min-h-12`).
 - **Depth:** no shadows except `shadow-raised` for the sticky bar, a scrolled header and dialogs.
 - **Icons:** `src/components/ui/Icon.astro` (Lucide paths, 1.75 stroke). Anyone may **append** icons; never change existing ones.
-- **Photos:** professional shoot of the real clinic (entrance, reception, rooms, sterilisation room, equipment, uniform team portraits). Until the client supplies them, use a neutral `bg-mist` placeholder box with a caption like "Photo: reception (client shoot)". **Never stock photos.**
+- **Photos:** professional shoot of the real clinic (entrance, reception, rooms, sterilisation room, equipment, uniform team portraits). Until the client supplies them, use **free-licence placeholder photos** (the user's decision, 2026-12-17: the empty boxes looked unfinished). Rules for them:
+  - Subjects: clinic rooms, equipment and buildings only. No faces, no smiling models, no patients, no close-ups of teeth or mouths, no before/after.
+  - Never put a stranger's photo on a real dentist's card or profile. Those keep a neutral portrait placeholder.
+  - Files live in `src/assets/placeholder/` with names starting `placeholder-`, and each one is listed in `src/assets/placeholder/CREDITS.md` with its source, author and licence.
+  - Render them through `astro:assets`.
+  - Every one is replaced by the clinic's own shoot before launch.
 - **Motion:** 150–200ms ease-out on hover/focus/accordions only; reduced-motion is respected globally.
 
 Existing components: `layouts/BaseLayout.astro` (props: `title`, `description`, `whatsappMessage`, `isBookPage`, `noindex`), `components/layout/{UtilityBar,Header,Footer,StickyActionBar}.astro`, `components/ui/{Button,Container,Icon}.astro`. Button variants: `cta` (Book only), `primary` (Call), `outline` (WhatsApp/secondary), `emergency`.
