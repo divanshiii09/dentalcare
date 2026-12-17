@@ -286,7 +286,11 @@ test('records: new patient → row; alerts from the fixed list, in list order, n
     ok: true,
     value: { name: 'Asha Devi', phone: '+919876543210', birth_year: 1958, sex: 'female', lang: 'hi', alerts: ['diabetes', 'pregnancy'], note: 'Prefers evenings', reminders_opt_in: false, consent_at: '2026-12-17T10:00:00.000Z' },
   });
+  // No remindersStoppedAt in the body → no column in the row, so the database gives the number's STOP.
+  const stopped = parseNewPatient({ name: 'Asha', phone: '9876543210', remindersStoppedAt: '2026-12-17T20:30+05:30' }, now);
+  assert.ok(stopped.ok && stopped.value.reminders_stopped_at === '2026-12-17T15:00:00.000Z');
   const bad: [Record<string, unknown>, RegExp][] = [
+    [{ name: 'Asha', phone: '9876543210', remindersStoppedAt: 'today' }, /remindersStoppedAt/],
     [{ name: 'Asha', phone: '9876543210', alerts: ['cancer'] }, /Unknown alert: cancer/],
     [{ name: 'Asha', phone: '9876543210', alerts: 'diabetes' }, /alerts must be a list/],
     [{ name: 'Asha', phone: '9876543210', birthYear: 2027 }, /Birth year/],
@@ -303,7 +307,9 @@ test('records: new patient → row; alerts from the fixed list, in list order, n
 
 test('records: patient patch, course create and patch', () => {
   assert.deepEqual(parsePatientPatch({ alerts: [], note: null, lang: 'en' }), { ok: true, value: { alerts: [], note: null, lang: 'en' } });
-  for (const [body, re] of [[{}, /Nothing/], [{ alerts: null }, /list/], [{ remindersOptIn: null }, /true or false/], [{ consentAt: 'x' }, /Unknown field/], [{ name: null }, /Name/]] as [unknown, RegExp][]) {
+  assert.deepEqual(parsePatientPatch({ remindersStoppedAt: '2026-12-17T20:30:00+05:30' }), { ok: true, value: { reminders_stopped_at: '2026-12-17T15:00:00.000Z' } });
+  assert.deepEqual(parsePatientPatch({ remindersStoppedAt: null }), { ok: true, value: { reminders_stopped_at: null } });
+  for (const [body, re] of [[{}, /Nothing/], [{ remindersStoppedAt: 1 }, /remindersStoppedAt/], [{ alerts: null }, /list/], [{ remindersOptIn: null }, /true or false/], [{ consentAt: 'x' }, /Unknown field/], [{ name: null }, /Name/]] as [unknown, RegExp][]) {
     const p = parsePatientPatch(body);
     assert.ok(!p.ok, JSON.stringify(body));
     assert.match(p.error, re);
@@ -352,7 +358,11 @@ test('records: patient and course rows → contract objects; website request lin
     id: P_ID, created_at: '2026-12-17T04:00:00+00:00', updated_at: '2026-12-17T04:00:00+00:00', name: 'Asha', phone: '+919876543210',
     birth_year: null, sex: null, lang: 'xx', alerts: ['diabetes', 'retired-alert'], note: null, reminders_opt_in: null, consent_at: '2026-12-17T04:00:00+00:00',
   });
-  assert.deepEqual([p.alerts, p.lang, p.remindersOptIn, p.createdAt], [['diabetes'], null, false, '2026-12-17T09:30:00+05:30']);
+  assert.deepEqual([p.alerts, p.lang, p.remindersOptIn, p.remindersStoppedAt, p.createdAt], [['diabetes'], null, false, null, '2026-12-17T09:30:00+05:30']);
+  assert.equal(
+    rowToPatient({ id: P_ID, created_at: '2026-12-17T04:00:00+00:00', updated_at: '2026-12-17T04:00:00+00:00', name: 'Asha', phone: '+919876543210', birth_year: null, sex: null, lang: null, alerts: [], note: null, reminders_opt_in: false, reminders_stopped_at: '2026-12-17T15:00:00+00:00', consent_at: '2026-12-17T04:00:00+00:00' }).remindersStoppedAt,
+    '2026-12-17T20:30:00+05:30',
+  );
   const c = rowToCourse({
     id: C_ID, patient_id: P_ID, created_at: '2026-12-17T04:00:00+00:00', updated_at: '2026-12-17T04:00:00+00:00', treatment: 'root-canal-treatment',
     area: '36', sittings_planned: 3, sittings_done: 1, status: 'in_progress', dentist_id: null,

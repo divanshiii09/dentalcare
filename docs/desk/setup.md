@@ -56,7 +56,7 @@ It creates:
 - Reminders have two fields:
   - `reminders_opt_in` is consent to check-up reminders (recalls): the booking form's optional box, or agreed at the desk.
   - `reminders_stopped_at` is when the patient said STOP. While it is set, no reminders go out, not even the 24-hour one.
-- A STOP sticks to the mobile number. A trigger starts each new appointment with the STOP of that number's latest appointment, unless the patient ticked the reminders box again on the website.
+- A STOP sticks to the mobile number. A trigger starts each new appointment with the number's STOP, unless the patient ticked the reminders box again on the website. With `0002` applied, the STOP is also kept on patient records (below).
 - A daily job `desk-retention` at **02:00 IST**. It deletes `requested`, `cancelled` and `no_show` rows 90 days after their last change. Confirmed, arrived and done visits stay.
 
 Check it worked:
@@ -69,7 +69,10 @@ If the migration printed "pg_cron is not enabled", do step 2 and run only the la
 
 `0002_records.sql` adds patient records:
 
-- `patients`: name, phone, birth year, sex, language, an admin note and the reminders choice.
+- `patients`: name, phone, birth year, sex, language, an admin note, the check-up reminders choice and the STOP (`reminders_stopped_at`).
+  - The STOP belongs to the mobile number. Triggers keep it the same on every patient record and appointment with that phone. Setting or clearing it on one row (a visit or a patient record) applies it to all of them, family members sharing the phone included.
+  - New records and visits start with the number's STOP. A tick of the reminders box (fresh consent) on a new booking or record clears it for the number.
+  - A patient record moved to another number takes that number's STOP if the clinic knows the number, and keeps its own if not.
   - Medical alerts come from a fixed list only: diabetes, blood thinners, heart condition, high blood pressure, pregnancy, local-anaesthetic allergy, penicillin allergy.
   - There are no free-text clinical notes, diagnoses or X-rays.
   - Phone numbers are not unique, because family members share phones.

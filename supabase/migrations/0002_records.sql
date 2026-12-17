@@ -28,6 +28,9 @@ create table public.patients (
                                           'pregnancy', 'allergy_local_anaesthetic', 'allergy_penicillin']::text[]),
   note             text check (char_length(note) <= 80),
   reminders_opt_in boolean not null default false,
+  -- When this mobile number said STOP: no reminders at all. Kept the same on every patient record and
+  -- appointment with the number (see "Reminders STOP" below).
+  reminders_stopped_at timestamptz,
   -- When the patient agreed to the clinic keeping their record.
   consent_at       timestamptz not null default now()
 );
@@ -196,6 +199,80 @@ create trigger treatment_courses_log
   for each row execute function public.desk_log_record();
 
 -- ---------------------------------------------------------------------------------------------
+-- Reminders STOP belongs to the mobile number: every appointment and patient record with the same
+-- phone has the same reminders_stopped_at.
+--  * New rows start with the number's STOP (0001's carry trigger, extended here to patient records),
+--    unless the patient ticks the reminders box (fresh consent), which clears it for the number.
+--  * Setting or clearing it on one row applies it to every row with that number.
+--  * A patient record that moves to another number takes that number's STOP, if the number is known.
+-- ---------------------------------------------------------------------------------------------
+create or replace function public.desk_carry_reminders_stop()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  latest timestamptz;
+begin
+  if tg_op = 'UPDATE' then
+    -- Patient records only (appointment phones never change). A STOP set in the same change wins.
+    if new.phone = old.phone or new.reminders_stopped_at is distinct from old.reminders_stopped_at then
+      return new;
+    end if;
+  elsif new.reminders_stopped_at is not null or new.reminders_opt_in then
+    return new;
+  end if;
+  select s.stopped into latest
+    from (
+      select a.reminders_stopped_at as stopped, a.updated_at from public.appointments a where a.phone = new.phone
+      union all
+      select p.reminders_stopped_at, p.updated_at from public.patients p where p.phone = new.phone and p.id <> new.id
+    ) s
+   order by s.updated_at desc, s.stopped desc nulls last  -- a tie keeps the STOP
+   limit 1;
+  if found then
+    new.reminders_stopped_at := latest;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger patients_carry_reminders_stop
+  before insert or update of phone on public.patients
+  for each row execute function public.desk_carry_reminders_stop();
+
+-- SECURITY DEFINER: one change reaches every row with the number. Only the top-level change spreads,
+-- so the rows it updates don't start the spread again.
+create function public.desk_sync_reminders_stop()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if pg_trigger_depth() > 1 then
+    return null;
+  end if;
+  if tg_op = 'UPDATE' and new.reminders_stopped_at is not distinct from old.reminders_stopped_at then
+    return null;
+  end if;
+  update public.appointments set reminders_stopped_at = new.reminders_stopped_at
+   where phone = new.phone and reminders_stopped_at is distinct from new.reminders_stopped_at;
+  update public.patients set reminders_stopped_at = new.reminders_stopped_at
+   where phone = new.phone and reminders_stopped_at is distinct from new.reminders_stopped_at;
+  return null;
+end;
+$$;
+
+create trigger appointments_sync_reminders_stop
+  after insert or update of reminders_stopped_at on public.appointments
+  for each row execute function public.desk_sync_reminders_stop();
+
+create trigger patients_sync_reminders_stop
+  after insert or update of reminders_stopped_at on public.patients
+  for each row execute function public.desk_sync_reminders_stop();
+
+-- ---------------------------------------------------------------------------------------------
 -- Row-level security: staff only, like appointments. No anon access. No deletes from the desk.
 -- ---------------------------------------------------------------------------------------------
 alter table public.patients enable row level security;
@@ -216,9 +293,11 @@ create policy "Staff read the records audit" on public.record_events for select 
 
 revoke all on public.patients, public.treatment_courses, public.record_events from anon, authenticated;
 grant select on public.patients, public.treatment_courses, public.record_events to authenticated;
-grant insert (name, phone, birth_year, sex, lang, alerts, note, reminders_opt_in, consent_at) on public.patients to authenticated;
+grant insert (name, phone, birth_year, sex, lang, alerts, note, reminders_opt_in, reminders_stopped_at, consent_at)
+  on public.patients to authenticated;
 -- PatientPatch: everything in NewPatient; never consent_at.
-grant update (name, phone, birth_year, sex, lang, alerts, note, reminders_opt_in) on public.patients to authenticated;
+grant update (name, phone, birth_year, sex, lang, alerts, note, reminders_opt_in, reminders_stopped_at)
+  on public.patients to authenticated;
 grant insert (patient_id, treatment, area, sittings_planned, dentist_id) on public.treatment_courses to authenticated;
 -- CoursePatch; sittings_done is the trigger's alone.
 grant update (area, sittings_planned, status, dentist_id) on public.treatment_courses to authenticated;
@@ -229,5 +308,7 @@ grant update (patient_id, course_id, sitting_no) on public.appointments to authe
 revoke execute on function public.desk_course_status() from public, anon, authenticated;
 revoke execute on function public.desk_sync_course_sittings() from public, anon, authenticated;
 revoke execute on function public.desk_log_record() from public, anon, authenticated;
+revoke execute on function public.desk_carry_reminders_stop() from public, anon, authenticated;
+revoke execute on function public.desk_sync_reminders_stop() from public, anon, authenticated;
 
 commit;

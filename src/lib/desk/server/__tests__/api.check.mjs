@@ -223,6 +223,11 @@ d = await desk('GET', '/api/desk/records/nope/', { token: 'good' }); check('reco
 d = await desk('PATCH', `/api/desk/records/${PATIENT_ID}/`, { token: 'good', body: { alerts: ['pregnancy', 'diabetes'], note: 'Prefers evenings' } });
 check('record: PATCH → Patient', d.status === 200 && JSON.stringify(d.body.alerts) === '["diabetes","pregnancy"]' && d.body.note === 'Prefers evenings', JSON.stringify(d.body));
 d = await desk('PATCH', `/api/desk/records/${PATIENT_ID}/`, { token: 'good', body: { consentAt: '2026-01-01T00:00Z' } }); check('record: consentAt not patchable → 400', d.status === 400, d.body?.error);
+d = await desk('PATCH', `/api/desk/records/${PATIENT_ID}/`, { token: 'good', body: { remindersStoppedAt: '2026-12-17T20:30+05:30' } });
+const pstop = d.calls.find((c) => c.method === 'PATCH');
+check('record: remindersStoppedAt (STOP) → 200, sent as reminders_stopped_at, read back in IST', d.status === 200 && pstop?.body?.reminders_stopped_at === '2026-12-17T15:00:00.000Z' && Object.keys(pstop.body).length === 1 && pstop.query.includes('reminders_stopped_at') && d.body.remindersStoppedAt === '2026-12-17T20:30:00+05:30', JSON.stringify([pstop?.body, d.body?.remindersStoppedAt]));
+d = await desk('PATCH', `/api/desk/records/${PATIENT_ID}/`, { token: 'good', body: { remindersStoppedAt: null } });
+check('record: remindersStoppedAt null (reminders on) → 200', d.status === 200 && d.calls.find((c) => c.method === 'PATCH')?.body?.reminders_stopped_at === null && d.body.remindersStoppedAt === null, JSON.stringify(d.body?.remindersStoppedAt));
 d = await desk('POST', `/api/desk/records/${PATIENT_ID}/courses/`, { token: 'good', body: { treatment: 'root-canal-treatment', sittingsPlanned: 3, area: '36' } });
 check('course: create → 201 planned, 0 done', d.status === 201 && d.body.status === 'planned' && d.body.sittingsDone === 0 && d.body.patientId === PATIENT_ID, JSON.stringify(d.body));
 d = await desk('POST', `/api/desk/records/${OTHER_PATIENT_ID}/courses/`, { token: 'good', body: { treatment: 'fillings', sittingsPlanned: 1 } }); check('course: unknown patient → 404', d.status === 404, JSON.stringify(d.body));

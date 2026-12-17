@@ -52,13 +52,21 @@ export interface Patient {
   alerts: MedicalAlert[];
   /** Short admin note, ≤ 80 chars, never clinical details ("Prefers evenings"). */
   note: string | null;
+  /** Consent to check-up reminders (recalls). */
   remindersOptIn: boolean;
+  /**
+   * When this mobile number said STOP: no reminders at all, not even the 24-hour one. null = no STOP.
+   * It belongs to the number: the database keeps it the same on every patient record and appointment
+   * with this phone, so setting or clearing it here (or on one appointment) applies to all of them.
+   * Optional so an API that doesn't store it yet still conforms.
+   */
+  remindersStoppedAt?: string | null;
   /** When the patient agreed to the clinic keeping their record. */
   consentAt: string;
 }
 
 export type NewPatient = Pick<Patient, 'name' | 'phone'> &
-  Partial<Pick<Patient, 'birthYear' | 'sex' | 'lang' | 'alerts' | 'note' | 'remindersOptIn'>>;
+  Partial<Pick<Patient, 'birthYear' | 'sex' | 'lang' | 'alerts' | 'note' | 'remindersOptIn' | 'remindersStoppedAt'>>;
 export type PatientPatch = Partial<Omit<NewPatient, never>>;
 
 export type CourseStatus = 'planned' | 'in_progress' | 'completed' | 'stopped';
