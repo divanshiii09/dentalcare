@@ -1,11 +1,13 @@
 // npm run test:desk — runs supabase/migrations/0001_desk.sql in PGlite (Postgres 17, WASM) with a stub of Supabase's auth
 // schema and roles, then checks RLS, grants, triggers, constraints and retention.
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 import { readFileSync } from 'node:fs';
 
 const sql = readFileSync(process.argv[2] ?? new URL('../migrations/0001_desk.sql', import.meta.url), 'utf8');
 const recordsSql = readFileSync(new URL('../migrations/0002_records.sql', import.meta.url), 'utf8');
-const db = new PGlite();
+const lockSql = readFileSync(new URL('../migrations/0003_no_double_booking.sql', import.meta.url), 'utf8');
+const db = new PGlite({ extensions: { btree_gist } });
 const out = [];
 const check = (label, cond, info = '') => out.push([cond ? 'PASS' : 'FAIL', label, info]);
 async function fails(q, params) {
@@ -15,6 +17,7 @@ async function fails(q, params) {
 await db.exec(`
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth;
+  create schema extensions;
   create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to anon, authenticated, service_role;
@@ -28,6 +31,8 @@ await db.exec(sql);
 check('migration runs (pg_cron absent → notice only)', true);
 await db.exec(recordsSql);
 check('records migration 0002 runs', true);
+await db.exec(lockSql);
+check('double-booking migration 0003 runs', true);
 
 const STAFF = '11111111-1111-4111-8111-111111111111';
 const STAFF2 = '33333333-3333-4333-8333-333333333333';
@@ -153,6 +158,32 @@ check('stop: a desk booking with the reminders box ticked starts stopped too', r
 await db.exec(`reset role; delete from public.appointments where phone in ('${STOP_PHONE}', '+919800000002');`);
 
 
+// ---------------- no double booking (0003) ----------------
+const codeOf = async (q, params) => { try { await db.query(q, params); return null; } catch (e) { return e.code ?? e.message; } };
+const LOCK = '+919800000021';
+const slot = (hm) => `2030-01-07 ${hm}:00+05:30`;
+const book = (status, hm, dentist = null) => codeOf(`insert into public.appointments (source, name, phone, status, start, dentist_id) values ('phone','Lock Patient',$1,$2,$3,$4)`, [LOCK, status, slot(hm), dentist]);
+await as('authenticated', STAFF);
+check('lock: the first confirm of a slot succeeds', (await book('confirmed', '10:00')) === null);
+check('lock: a second confirm of the same slot fails (23P01)', (await book('confirmed', '10:00')) === '23P01');
+check('lock: an overlapping time fails too', (await book('confirmed', '10:15')) === '23P01');
+check('lock: back-to-back visits are fine (10:30 after 10:00–10:30)', (await book('confirmed', '10:30')) === null);
+check('lock: a different dentist can have the same time', (await book('confirmed', '10:00', 'dr-lead-dentist')) === null);
+check('lock: the same dentist cannot', (await book('confirmed', '10:00', 'dr-lead-dentist')) === '23P01');
+check('lock: a requested row with that time does not hold the slot', (await book('requested', '10:00')) === null);
+const lockRow = async (status, hm) => (await db.query(`select id from public.appointments where phone = $1 and status = $2 and start = $3 and dentist_id is null`, [LOCK, status, slot(hm)])).rows[0].id;
+const pending = await lockRow('requested', '10:00');
+check('lock: confirming it while the slot is taken fails', (await codeOf(`update public.appointments set status = 'confirmed' where id = $1`, [pending])) === '23P01');
+const later = await lockRow('confirmed', '10:30');
+check('lock: moving a booking onto a taken time fails', (await codeOf(`update public.appointments set start = $2 where id = $1`, [later, slot('10:10')])) === '23P01');
+check('lock: an arrived visit still holds the slot', (await codeOf(`update public.appointments set status = 'arrived' where id = $1`, [later])) === null && (await book('confirmed', '10:45')) === '23P01');
+await db.query(`update public.appointments set status = 'cancelled' where id = $1`, [await lockRow('confirmed', '10:00')]);
+check('lock: cancelling frees the slot', (await codeOf(`update public.appointments set status = 'confirmed' where id = $1`, [pending])) === null);
+await db.query(`update public.appointments set status = 'no_show' where id = $1`, [pending]);
+check('lock: a no-show frees the slot', (await book('confirmed', '10:00')) === null);
+await db.exec(`reset role;`);
+await db.query(`delete from public.appointments where phone = $1`, [LOCK]);
+
 // ---------------- patient records (0002) ----------------
 await as('authenticated', STAFF);
 const P = (await db.query(`insert into public.patients (name, phone, alerts, lang) values ('Record Patient','+919800000001', array['diabetes'], 'hi') returning id, alerts`)).rows[0];
@@ -169,7 +200,7 @@ check('records: sittings 1–12', /check constraint/.test(await fails(`update pu
 check('records: unknown treatment rejected', /check constraint/.test(await fails(`insert into public.treatment_courses (patient_id, treatment, sittings_planned) values ($1, 'botox', 1)`, [P.id]) ?? ''));
 check('records: staff cannot write sittings_done', /permission denied/.test(await fails(`update public.treatment_courses set sittings_done = 5 where id = $1`, [C.id]) ?? ''));
 const course = async () => (await db.query(`select status, sittings_done from public.treatment_courses where id = $1`, [C.id])).rows[0];
-const visit = async (n) => (await db.query(`insert into public.appointments (source, name, phone, patient_id, course_id, sitting_no, status, start) values ('phone','Record Patient','+919800000001',$1,$2,$3::int,'confirmed', now() + make_interval(days => $3::int)) returning id`, [P.id, C.id, n])).rows[0].id;
+const visit = async (n) => (await db.query(`insert into public.appointments (source, name, phone, patient_id, course_id, sitting_no, status, start) values ('phone','Record Patient','+919800000001',$1,$2,$3::int,'confirmed', now() + make_interval(days => $3::int, hours => 5)) returning id`, [P.id, C.id, n])).rows[0].id;
 const v1 = await visit(1), v2 = await visit(2), v3 = await visit(3);
 await db.query(`update public.appointments set status = 'done' where id = $1`, [v1]);
 let c = await course();

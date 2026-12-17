@@ -8,6 +8,7 @@ const fn = (await import(`${root}/.vercel/output/functions/_render.func/.vercel/
 const STAFF_ID = '11111111-1111-4111-8111-111111111111';
 const OUTSIDER_ID = '22222222-2222-4222-8222-222222222222';
 const APPT_ID = '6f1c1a8e-3f8e-4d7a-9b1e-0a2b3c4d5e6f';
+const TAKEN_START = '2026-12-19T04:30:00.000Z'; // 10:00 am IST
 const PATIENT_ID = '44444444-4444-4444-8444-444444444444';
 const OTHER_PATIENT_ID = '55555555-5555-4555-8555-555555555555';
 const COURSE_ID = '66666666-6666-4666-8666-666666666666';
@@ -74,6 +75,10 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && auth === 'Bearer service-key') {
       if (mock.dbStatus >= 400) return send(mock.dbStatus, { code: 'XX000', message: 'boom', details: 'Failing row contains (Test Patient, +919876543210)' });
       return send(201);
+    }
+    // A slot another confirmed visit already holds (0003's exclusion constraint), as PostgREST reports it.
+    if ((req.method === 'POST' || req.method === 'PATCH') && call.body?.start === TAKEN_START) {
+      return send(409, { code: '23P01', message: 'conflicting key value violates exclusion constraint "appointments_no_double_booking"', details: 'Key (secret)=(secret) conflicts with existing key (secret)' });
     }
     if (req.method === 'POST') { const r = row({ ...call.body, id: APPT_ID }); return send(201, single ? r : [r]); }
     if (req.method === 'PATCH') {
@@ -174,6 +179,10 @@ d = await desk('POST', '/api/desk/appointments/', { token: 'good', body: { sourc
 
 d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { status: 'confirmed', start: '2026-12-18T10:30+05:30' } });
 check('patch: 200 Appointment', d.status === 200 && d.body.status === 'confirmed' && d.body.start === '2026-12-18T10:30:00+05:30', JSON.stringify(d.body));
+d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { status: 'confirmed', start: '2026-12-19T10:00+05:30' } });
+check('patch: slot just taken (23P01) → 409 with a plain message, no row details', d.status === 409 && d.body.error === 'That time was just taken. Pick another time.' && !JSON.stringify(d.body).includes('secret'), JSON.stringify([d.status, d.body]));
+d = await desk('POST', '/api/desk/appointments/', { token: 'good', body: { source: 'phone', name: 'Asha Devi', phone: '9876543210', concern: null, remindersOptIn: false, start: '2026-12-19T10:00' } });
+check('post: slot just taken (23P01) → 409', d.status === 409 && d.body.error === 'That time was just taken. Pick another time.', JSON.stringify([d.status, d.body]));
 d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { status: 'confirmed' } });
 check('patch: DB check "confirmed needs start" → 400, no row details leaked', d.status === 400 && d.body.error === 'A confirmed appointment needs a start time' && !JSON.stringify(d.body).includes('secret'), JSON.stringify(d.body));
 d = await desk('PATCH', `/api/desk/appointments/${APPT_ID}/`, { token: 'good', body: { remindersOptIn: false } });

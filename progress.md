@@ -488,3 +488,14 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
     - `test:desk`: 16 unit tests and 93 PGlite checks.
     - `test:desk:api`: 69 checks.
     - tsc, `check:words`, `check:links --strict` and the banned-words grep: clean.
+- **2026-12-17 (V4 desk backend)** — **No double booking** (coordinator's brief; the user's choice).
+  - **Database:** new `supabase/migrations/0003_no_double_booking.sql`.
+    - Turns on `btree_gist` (in the `extensions` schema).
+    - Adds an immutable `desk_slot(start, duration_min)` → `tstzrange [start, end)`.
+    - Adds the exclusion constraint `appointments_no_double_booking`: there can be no overlap for the same `coalesce(dentist_id, '')` among `confirmed`/`arrived`/`done` rows that have a start. Requested, cancelled and no-show rows don't hold a slot, and back-to-back visits are fine.
+  - **API:** Postgres `23P01` → **409** `{ "error": "That time was just taken. Pick another time." }`, on appointment POST and PATCH alike. No row details are passed on.
+  - **Docs:** `setup.md` says to run three migrations, plus one line on the lock.
+  - **Checks:**
+    - `test:desk`: 16 unit tests and 106 PGlite checks, 12 of them new for the lock: a second confirm fails, overlap, back-to-back, other dentist, same dentist, requested doesn't hold a slot, confirm or move onto a taken time, arrived holds, cancel and no-show free the slot. One records fixture moved 5 hours so it no longer overlaps another booking.
+    - `test:desk:api`: 71 checks, with 409 on PATCH and POST (2 new).
+  - **Not tested:** PGlite has a single connection, so true concurrency wasn't tested. Postgres enforces exclusion constraints across concurrent transactions: the second one waits for the first, then fails.
