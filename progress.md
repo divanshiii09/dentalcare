@@ -606,3 +606,15 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
     - Homepage first load 144 KB (HTML 11, CSS 9, JS 4, fonts 30, hero 31, early card photos 59).
     - No overflow at 360 px; checked at 360 and 1280 px.
 
+- **2026-12-17 22:25 · Coordinator: merged V1 visual pass 2 and pushed main to GitHub (the user asked to "push it on the GitHub").**
+  - **Merged into main:** a7cacbd as 3afd8ec. Reviewed at 375 and 1280 px; the placeholder photos show rooms and equipment only.
+  - **Conflict:** the progress.md Log only; kept both entries.
+  - **Checks on merged main** (`astro build --force`), all green:
+    - check:words, check:budget, check:links --strict
+    - test:desk 109/109
+    - test:smoke 156 passed; test:a11y 191 passed
+    - banned-words grep: 0 hits
+  - **GitHub:** new **private** repo https://github.com/divanshiii09/dentalcare. Only main is pushed. Version branches and the untracked `presentation/` folder stay local.
+    - Before pushing, I scanned the tracked files for secrets: none found, `.env` is git-ignored, and `.env.example` holds dummy values only.
+    - The Vercel project isn't connected to the repo, so the push started no deployment.
+  - **Preview:** not refreshed with visual pass 2 yet.
