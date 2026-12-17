@@ -37,7 +37,8 @@ let weekStart = t.mondayOf(t.todayYmd());
 const loadedWeeks = new Set<string>();
 let foundQuery = '';
 /** The open time picker on a row (Set time / Reschedule) or a course card (Book next sitting; id = course id). */
-let picker: { id: string; ctx: Ctx; mode: 'confirm' | 'reschedule' | 'sitting'; day: string; time: string | null; lang: MsgLang } | null = null;
+/** `err`: why the last save failed (the time was just taken), shown next to the picker. */
+let picker: { id: string; ctx: Ctx; mode: 'confirm' | 'reschedule' | 'sitting'; day: string; time: string | null; lang: MsgLang; err?: string } | null = null;
 // Patient records (src/lib/desk/records.ts)
 const patients = new Map<string, Patient>();
 const courses = new Map<string, TreatmentCourse>();
@@ -228,6 +229,10 @@ function langSwitch(name: string, current: MsgLang): string {
     .join('')}</div>`;
 }
 
+/** The picker's error line (a time someone else just took), focused after the failed save. */
+const pickErr = () =>
+  picker?.err ? `<p class="mt-3 font-semibold text-emergency focus:outline-none" tabindex="-1" data-picker-err>${esc(picker.err)}</p>` : '';
+
 function rowPicker(a: Appointment): string {
   const p = picker!;
   const label = p.time ? `${p.mode === 'confirm' ? 'Confirm' : 'Move to'} ${t.fmtDay(p.day)}, ${t.fmtTime(p.time)}` : 'Pick a time';
@@ -237,7 +242,7 @@ function rowPicker(a: Appointment): string {
     p.time,
     a.id,
     false,
-  )}<div class="mt-4">${langSwitch('pk-lang', p.lang)}</div><div class="mt-3 flex flex-wrap gap-2">${button('pick-save', a, label, PRI, 'message', p.time ? '' : 'disabled')}${button(
+  )}${pickErr()}<div class="mt-4">${langSwitch('pk-lang', p.lang)}</div><div class="mt-3 flex flex-wrap gap-2">${button('pick-save', a, label, PRI, 'message', p.time ? '' : 'disabled')}${button(
     'pick-close',
     null,
     'Close',
@@ -249,7 +254,7 @@ function sittingPicker(c: TreatmentCourse): string {
   const p = picker!;
   const no = Math.min(c.sittingsDone + 1, c.sittingsPlanned);
   const label = p.time ? `Book ${t.fmtDay(p.day)}, ${t.fmtTime(p.time)}` : 'Pick a time';
-  return `<div class="mt-4 w-full rounded-lg border border-line bg-mist p-3 sm:p-4" data-picker><p class="mb-3 font-semibold text-ink">Sitting ${no} of ${c.sittingsPlanned}</p>${pickerFields('pk', p.day, p.time, undefined, false)}<div class="mt-4">${langSwitch(
+  return `<div class="mt-4 w-full rounded-lg border border-line bg-mist p-3 sm:p-4" data-picker><p class="mb-3 font-semibold text-ink">Sitting ${no} of ${c.sittingsPlanned}</p>${pickerFields('pk', p.day, p.time, undefined, false)}${pickErr()}<div class="mt-4">${langSwitch(
     'pk-lang',
     p.lang,
   )}</div><div class="mt-3 flex flex-wrap gap-2"><button type="button" class="${PRI}" data-act="pick-save" data-course="${esc(c.id)}"${p.time ? '' : ' disabled'}>${icon('calendar')}${esc(label)}</button>${button('pick-close', null, 'Close', OUT)}</div></div>`;
@@ -748,8 +753,32 @@ async function change(a: Appointment, patch: AppointmentPatch, text: string, wa?
       },
     });
   } catch (e) {
-    fail(e);
+    if (picker?.id === a.id) await pickTaken(e, wa?.open);
+    else if (isTakenError(e)) {
+      // Arrived/Done on a visit whose time another visit now holds: show the day as it is now.
+      const d = ymdOf(a);
+      if (d) await loadRange(d, d).catch(() => undefined);
+      renderAll();
+      toast(`${e.message || TAKEN} Use Reschedule for ${a.name}.`, { error: true });
+    } else fail(e);
   }
+}
+
+const TAKEN = 'That time was just taken. Pick another time.';
+const isTakenError = (e: unknown): e is DeskHttpError => e instanceof DeskHttpError && e.status === 409;
+
+/**
+ * A save from the picker failed. If someone took that time first (409): reload that day so the slot
+ * shows as taken, and keep the picker open, with its day and language, and the reason next to it.
+ */
+async function pickTaken(e: unknown, opened = false) {
+  const p = picker;
+  if (!p || !isTakenError(e)) return fail(e);
+  await loadRange(p.day, p.day).catch(() => undefined);
+  p.err = `${e.message || TAKEN}${opened ? " Don't send the WhatsApp message that opened." : ''}`;
+  p.time = null;
+  renderAll();
+  qs('[data-picker-err]')?.focus();
 }
 
 /** Fetches a patient's record and keeps the patient, course and visit caches in step. */
@@ -894,7 +923,7 @@ async function onAction(act: string, el: HTMLElement) {
             waLabel: 'Send confirmation',
           });
         } catch (e) {
-          fail(e);
+          await pickTaken(e);
         }
         return;
       }
@@ -1109,7 +1138,14 @@ async function onAddSubmit(form: HTMLFormElement) {
       waLabel: 'Send confirmation',
     });
   } catch (e) {
-    fail(e);
+    if (isTakenError(e) && addPick.day) {
+      // Someone took that time first: show the day again with it taken; the rest of the form stays.
+      await loadRange(addPick.day, addPick.day).catch(() => undefined);
+      addPick.time = null;
+      renderAddPicker();
+      fieldError(form, 'when', e.message || TAKEN);
+      qs('[data-add-picker] input:checked')?.focus();
+    } else fail(e);
   } finally {
     submit.disabled = false;
   }
@@ -1323,10 +1359,13 @@ document.addEventListener('change', (ev) => {
   } else if (el.name === 'pk-day' && picker) {
     picker.day = el.value;
     picker.time = null;
+    picker.err = undefined;
     renderAll();
     qs<HTMLInputElement>(`[data-picker] input[name="pk-day"][value="${el.value}"]`)?.focus();
   } else if (el.name === 'pk-time' && picker) {
     picker.time = el.value;
+    picker.err = undefined;
+    qs('[data-picker-err]')?.remove();
     const save = qs<HTMLButtonElement>('[data-picker] [data-act="pick-save"]');
     if (save) {
       save.disabled = false;

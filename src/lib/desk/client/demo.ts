@@ -11,6 +11,7 @@ import { addDays, nextClinicDays, startIso, todayYmd } from './time';
 
 /** v4: patients, courses and a STOP (`remindersStoppedAt`) on Kiran (2026-12-17). Older saved demo data is dropped. */
 const KEY = 'desk-demo-v4';
+const BUSY: AppointmentStatus[] = ['confirmed', 'arrived', 'done'];
 
 /** Demo data: one shape for appointments, patients and courses. */
 export interface DemoData {
@@ -157,6 +158,19 @@ export class DemoClient implements DeskClient {
     }
   }
 
+  /** Another tab may have saved since: work on the stored data (so two tabs can race for one slot). */
+  private sync() {
+    this.d = DemoClient.load() ?? this.d;
+  }
+
+  /** Like the database lock: one booking per dentist and time (no dentist yet = the clinic's one chair). */
+  private clash(r: Appt) {
+    const end = (x: Appt) => Date.parse(x.start!) + (x.durationMin || 30) * 60_000;
+    const busy = (x: Appt) => !!x.start && BUSY.includes(x.status);
+    if (busy(r) && this.d.appointments.some((x) => x.id !== r.id && busy(x) && (!x.dentistId || !r.dentistId || x.dentistId === r.dentistId) && Date.parse(x.start!) < end(r) && Date.parse(r.start!) < end(x)))
+      throw new DeskHttpError(409, 'That time was just taken. Pick another time.');
+  }
+
   private save() {
     recount(this.d);
     try {
@@ -181,6 +195,7 @@ export class DemoClient implements DeskClient {
   }
 
   async list(from: string, to: string, status?: AppointmentStatus[]) {
+    this.sync();
     const lo = Date.parse(`${from}T00:00:00+05:30`);
     const hi = Date.parse(`${addDays(to, 1)}T00:00:00+05:30`);
     return this.d.appointments
@@ -190,6 +205,7 @@ export class DemoClient implements DeskClient {
   }
 
   async create(input: NewAppt) {
+    this.sync();
     const now = new Date().toISOString();
     const a: Appt = {
       id: `demo-${crypto.randomUUID()}`,
@@ -216,14 +232,17 @@ export class DemoClient implements DeskClient {
       courseId: input.courseId ?? null,
       sittingNo: input.sittingNo ?? null,
     };
+    this.clash(a);
     this.d.appointments.push(a);
     this.save();
     return { ...a };
   }
 
   async update(id: string, patch: ApptPatch) {
+    this.sync();
     const a = this.d.appointments.find((r) => r.id === id);
     if (!a) throw new DeskHttpError(404, 'Appointment not found');
+    this.clash({ ...a, ...patch });
     Object.assign(a, patch, { updatedAt: new Date().toISOString() });
     if (patch.remindersStoppedAt !== undefined) this.setStop(a.phone, patch.remindersStoppedAt);
     this.save();
@@ -231,6 +250,7 @@ export class DemoClient implements DeskClient {
   }
 
   async search(q: string) {
+    this.sync();
     return this.d.appointments
       .filter(matches(q))
       .sort((a, b) => (b.start ?? b.createdAt).localeCompare(a.start ?? a.createdAt))
@@ -239,6 +259,7 @@ export class DemoClient implements DeskClient {
   }
 
   async searchPatients(q: string) {
+    this.sync();
     return this.d.patients
       .filter(matches(q))
       .sort((a, b) => a.name.localeCompare(b.name))
@@ -260,6 +281,7 @@ export class DemoClient implements DeskClient {
   }
 
   async createPatient(input: NewPatient) {
+    this.sync();
     const now = new Date().toISOString();
     const p: Patient = {
       id: `demo-${crypto.randomUUID()}`,
@@ -282,6 +304,7 @@ export class DemoClient implements DeskClient {
   }
 
   async updatePatient(id: string, patch: PatientPatch) {
+    this.sync();
     const p = this.d.patients.find((r) => r.id === id);
     if (!p) throw new DeskHttpError(404, 'Patient not found');
     const moved = patch.phone !== undefined && patch.phone !== p.phone;
@@ -297,6 +320,7 @@ export class DemoClient implements DeskClient {
   }
 
   async record(id: string): Promise<PatientRecord> {
+    this.sync();
     const patient = this.d.patients.find((p) => p.id === id);
     if (!patient) throw new DeskHttpError(404, 'Patient not found');
     return {
@@ -310,6 +334,7 @@ export class DemoClient implements DeskClient {
   }
 
   async createCourse(patientId: string, input: NewCourse) {
+    this.sync();
     const now = new Date().toISOString();
     const c: TreatmentCourse = {
       id: `demo-${crypto.randomUUID()}`,
