@@ -1,0 +1,221 @@
+---
+/**
+ * Staff-only appointment desk (V4). One page; views switch by URL hash (#today, #requests, #week,
+ * #add, #find) and are filled by src/lib/desk/client/app.ts. noindex, robots-disallowed, out of the
+ * sitemap. Without a database the desk runs in demo mode (sample data in this browser only).
+ */
+import DeskLayout from '../../components/desk/DeskLayout.astro';
+import { site } from '../../config/site';
+import { concernKeys, concernLabels } from '../../lib/booking';
+import { icon } from '../../lib/desk/client/icons';
+
+const btn =
+  'inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 py-2 text-btn font-semibold no-underline transition-colors duration-150 ease-out';
+const pri = `${btn} border-brand bg-brand text-white hover:border-brand-hover hover:bg-brand-hover hover:text-white`;
+const out = `${btn} border-brand bg-white text-brand hover:bg-brand-tint hover:text-brand-hover`;
+const navLink =
+  'flex min-h-12 flex-auto items-center justify-center gap-1.5 border-b-[3px] border-transparent px-2 text-sm font-semibold text-ink no-underline hover:text-brand md:flex-none md:px-3 md:text-btn aria-[current=page]:border-brand aria-[current=page]:text-brand';
+const label = 'block font-semibold text-ink';
+const control =
+  'block min-h-12 w-full border border-line-strong bg-white px-4 text-base text-ink placeholder:text-muted aria-[invalid=true]:border-2 aria-[invalid=true]:border-emergency';
+const err = 'mt-2 text-sm font-semibold text-emergency';
+const optional = '<span class="ml-2 text-sm font-normal text-muted">(Optional)</span>';
+const h1 = 'focus:outline-none';
+---
+
+<DeskLayout title="Appointment desk" description="Staff-only appointment desk.">
+  <div data-demo-banner hidden class="border-b border-line bg-brand-tint">
+    <div class="mx-auto flex max-w-site items-center gap-x-3 px-4 text-sm text-ink md:px-6">
+      <p class="min-w-0 flex-1 md:flex-none"><span class="font-semibold">Demo mode</span> · sample data saved only in this browser</p>
+      <button type="button" data-act="reset-demo" class="min-h-12 shrink-0 cursor-pointer font-semibold text-brand underline underline-offset-2 hover:text-brand-hover">
+        Reset<span class="max-sm:sr-only"> demo data</span>
+      </button>
+    </div>
+  </div>
+
+  <header class="border-b border-line bg-white">
+    <div class="mx-auto flex max-w-site flex-wrap items-center gap-x-4 px-4 md:flex-nowrap md:px-6">
+      <a href="#today" class="order-1 flex min-h-16 items-center gap-2 py-2 text-btn font-bold [line-height:1.25] text-ink no-underline hover:text-ink">
+        <span class="text-brand"><Fragment set:html={icon('calendar', 24)} /></span>
+        <span>{site.name}<span class="block text-sm font-semibold text-muted">Appointment desk</span></span>
+      </a>
+      <nav aria-label="Desk" class="order-3 -mx-2 flex w-full border-t border-line md:order-2 md:mx-0 md:w-auto md:flex-1 md:border-t-0">
+        <a href="#today" data-nav="today" class={navLink}>Today</a>
+        <a href="#requests" data-nav="requests" class={navLink}>
+          Requests<span data-request-count hidden class="inline-flex min-w-6 justify-center rounded-lg bg-brand px-1.5 text-sm font-bold text-white"></span>
+        </a>
+        <a href="#week" data-nav="week" class={navLink}>Week</a>
+        <a href="#find" data-nav="find" class={navLink}>Find</a>
+      </nav>
+      <div class="order-2 ml-auto flex items-center gap-2 md:order-3">
+        <a href="#add" data-nav="add" class={`${pri} aria-[current=page]:bg-brand-hover`}>
+          <Fragment set:html={icon('plus')} /><span>Add<span class="max-sm:sr-only"> booking</span></span>
+        </a>
+        <button type="button" data-act="sign-out" data-sign-out hidden class={out}>Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1" class="mx-auto max-w-site px-4 pt-4 pb-16 focus:outline-none md:px-6 md:pt-6">
+    <div data-toast role="status"></div>
+    <p data-loading class="py-12 text-copy">Loading the desk…</p>
+    <noscript><p class="py-4 text-copy">The desk needs JavaScript switched on in this browser.</p></noscript>
+
+    <div data-views hidden>
+      <!-- Today -->
+      <section id="view-today" aria-labelledby="h-today">
+        <div class="flex flex-wrap items-baseline gap-x-4">
+          <h1 id="h-today" tabindex="-1" class={h1}>Today</h1>
+          <p data-today-date class="text-copy"></p>
+        </div>
+        <ul data-today-counts class="mt-3 grid grid-cols-4 gap-2 sm:flex sm:flex-wrap" aria-label="Today in numbers"></ul>
+        <div data-today-list class="mt-6"></div>
+
+        <section class="mt-10" aria-labelledby="h-reminders">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 id="h-reminders" data-reminders-title class="text-h3 md:text-h3-lg">Tomorrow's reminders</h2>
+            <span data-reminders-count></span>
+          </div>
+          <p class="mt-1 text-sm text-copy">Opens WhatsApp with the message; you press send.</p>
+          <div data-reminders-list class="mt-3"></div>
+        </section>
+      </section>
+
+      <!-- Requests -->
+      <section id="view-requests" aria-labelledby="h-requests" hidden>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 id="h-requests" tabindex="-1" class={h1}>Requests</h1>
+          <span data-requests-count></span>
+        </div>
+        <p class="mt-1 text-copy">Website requests waiting for a time.</p>
+        <div data-requests-list class="mt-6"></div>
+      </section>
+
+      <!-- Week -->
+      <section id="view-week" aria-labelledby="h-week" hidden>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-baseline gap-x-4">
+            <h1 id="h-week" tabindex="-1" class={h1}>Week</h1>
+            <p data-week-range class="text-copy"></p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" data-act="week-prev" class={out} aria-label="Previous week"><Fragment set:html={icon('chevronLeft')} />Previous</button>
+            <button type="button" data-act="week-this" class={out} hidden>This week</button>
+            <button type="button" data-act="week-next" class={out} aria-label="Next week">Next<Fragment set:html={icon('chevronRight')} /></button>
+          </div>
+        </div>
+        <div data-week-grid class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6"></div>
+      </section>
+
+      <!-- Add booking -->
+      <section id="view-add" aria-labelledby="h-add" hidden>
+        <h1 id="h-add" tabindex="-1" class={h1}>Add booking</h1>
+        <p class="mt-1 text-copy">For phone calls, WhatsApp and walk-ins.</p>
+        <form data-add-form novalidate class="mt-6 max-w-3xl space-y-6">
+          <div>
+            <label for="add-name" class={label}>Name</label>
+            <input id="add-name" name="name" type="text" autocomplete="off" maxlength="100" data-field="name" aria-describedby="add-name-error" class={`${control} mt-2 rounded-lg`} />
+            <p id="add-name-error" data-error-for="name" class={err} hidden></p>
+          </div>
+
+          <div>
+            <label for="add-phone" class={label}>Mobile</label>
+            <p id="add-phone-help" class="mt-1 text-sm text-copy">Spaces and hyphens are fine.</p>
+            <div class="mt-2 flex">
+              <span class="inline-flex min-h-12 items-center rounded-l-lg border border-r-0 border-line-strong bg-mist px-3 font-semibold text-ink" aria-hidden="true">+91</span>
+              <input
+                id="add-phone"
+                name="phone"
+                type="tel"
+                inputmode="tel"
+                autocomplete="off"
+                maxlength="20"
+                placeholder="98765 43210"
+                data-field="phone"
+                aria-describedby="add-phone-help add-phone-error"
+                class={`${control} rounded-r-lg`}
+              />
+            </div>
+            <p id="add-phone-error" data-error-for="phone" class={err} hidden></p>
+          </div>
+
+          <fieldset>
+            <legend class={label}>Booked by</legend>
+            <div class="mt-2 grid grid-cols-3 gap-2 sm:max-w-md">
+              <label class="chip"><input type="radio" name="source" value="phone" checked /><span class="w-full">Phone</span></label>
+              <label class="chip"><input type="radio" name="source" value="whatsapp" /><span class="w-full">WhatsApp</span></label>
+              <label class="chip"><input type="radio" name="source" value="walk_in" /><span class="w-full">Walk-in</span></label>
+            </div>
+          </fieldset>
+
+          <div>
+            <label for="add-concern" class={label}>Concern<Fragment set:html={optional} /></label>
+            <select id="add-concern" name="concern" class={`${control} mt-2 cursor-pointer rounded-lg sm:max-w-md`}>
+              <option value="">Not asked</option>
+              {concernKeys.map((k) => <option value={k}>{concernLabels.en[k]}</option>)}
+            </select>
+          </div>
+
+          <div class="rounded-lg border border-line bg-mist p-3 sm:p-4">
+            <p class="font-semibold text-ink">Day and time<Fragment set:html={optional} /></p>
+            <div data-add-picker class="mt-3"></div>
+            <p data-error-for="when" class={err} hidden></p>
+          </div>
+
+          <div>
+            <label for="add-note" class={label}>Note · no medical details<Fragment set:html={optional} /></label>
+            <p id="add-note-help" class="mt-1 text-sm text-copy">Up to 80 characters, e.g. "Prefers evenings".</p>
+            <input id="add-note" name="note" type="text" autocomplete="off" maxlength="80" data-field="note" aria-describedby="add-note-help add-note-error" class={`${control} mt-2 rounded-lg`} />
+            <p id="add-note-error" data-error-for="note" class={err} hidden></p>
+          </div>
+
+          <div class="space-y-4">
+            <label class="flex cursor-pointer items-start gap-3 text-ink">
+              <input type="checkbox" name="reminders" value="yes" class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand" />
+              <span>Patient wants check-up reminders on WhatsApp<Fragment set:html={optional} /></span>
+            </label>
+            <div>
+              <label class="flex cursor-pointer items-start gap-3 font-semibold text-ink">
+                <input type="checkbox" name="consent" value="yes" data-field="consent" aria-describedby="add-consent-error" class="mt-0.5 size-6 shrink-0 cursor-pointer accent-brand" />
+                <span>Patient agreed to us saving these details</span>
+              </label>
+              <p id="add-consent-error" data-error-for="consent" class={err} hidden></p>
+            </div>
+          </div>
+
+          <button type="submit" class={`${pri} w-full sm:w-auto disabled:cursor-wait disabled:opacity-80`}>
+            <Fragment set:html={icon('check')} />Save booking
+          </button>
+        </form>
+      </section>
+
+      <!-- Find -->
+      <section id="view-find" aria-labelledby="h-find" hidden>
+        <h1 id="h-find" tabindex="-1" class={h1}>Find patient</h1>
+        <form data-find-form role="search" novalidate class="mt-4 max-w-xl">
+          <label for="find-q" class={label}>Phone or name</label>
+          <div class="mt-2 flex gap-2">
+            <input id="find-q" name="q" type="search" autocomplete="off" data-field="q" aria-describedby="find-q-error" class={`${control} rounded-lg`} />
+            <button type="submit" class={pri}>Search</button>
+          </div>
+          <p id="find-q-error" data-error-for="q" class={err} hidden></p>
+        </form>
+        <div data-find-results class="mt-6 space-y-4"></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog data-dialog aria-labelledby="dlg-title" class="m-auto w-[min(100%-2rem,36rem)] rounded-lg border border-line-strong bg-white p-0 shadow-raised backdrop:bg-ink/40">
+    <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
+      <h2 id="dlg-title" data-dialog-title class="text-h3">Appointment</h2>
+      <button type="button" data-act="dialog-close" class={out} aria-label="Close">
+        <Fragment set:html={icon('close')} />
+      </button>
+    </div>
+    <div data-dialog-body class="p-3"></div>
+  </dialog>
+</DeskLayout>
+
+<script>
+  import '../../lib/desk/client/app';
+</script>
