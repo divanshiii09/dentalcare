@@ -53,13 +53,24 @@ const external = (href: string) => /^https?:\/\//.test(href);
               'min-h-12 border-line-strong bg-white px-3 py-1.5 text-sm text-brand no-underline transition-colors duration-150 ease-out hover:border-brand hover:bg-brand-tint',
             ]}
           >
-            {c.icon && <Icon name={c.icon} size={18} class="text-brand" />}
+            {c.icon && (
+              <span class="-ml-1.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand" aria-hidden="true">
+                <Icon name={c.icon} size={18} />
+              </span>
+            )}
             {c.text}
             {external(c.href) && <Icon name="external" size={16} class="text-brand" />}
           </a>
         ) : (
           <span class:list={[base, sizes[size], tones[c.tone ?? 'default']]}>
-            {c.icon && <Icon name={c.icon} size={size === 'sm' ? 16 : 18} class={c.tone === 'success' ? 'text-success' : 'text-brand'} />}
+            {c.icon &&
+              (c.tone === 'success' ? (
+                <Icon name={c.icon} size={size === 'sm' ? 16 : 18} class="text-success" />
+              ) : (
+                <span class:list={['flex shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand', size === 'sm' ? '-ml-1 size-6' : '-ml-1.5 size-7']} aria-hidden="true">
+                  <Icon name={c.icon} size={size === 'sm' ? 15 : 17} />
+                </span>
+              ))}
             {c.text}
           </span>
         )}

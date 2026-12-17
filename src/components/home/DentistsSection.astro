@@ -34,17 +34,22 @@ const c = {
   },
 }[lang];
 const hreflang = lang === 'hi' ? 'en' : undefined;
+/** Portrait placeholder until the client's photo decision: initials, e.g. "Dr. Gagan Deep Singh" → "GS". */
+const initials = (name: string) => {
+  const parts = name.replace(/^Dr\.?\s+/i, '').replace(/[\[\]]/g, '').trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+};
 ---
 
-<section class="border-y border-line bg-mist py-12 md:py-16" aria-labelledby="dentists-title">
+<section class="py-12 md:py-16" aria-labelledby="dentists-title">
   <Container>
     <h2 id="dentists-title">{c.h2}</h2>
     <ul class="mt-6 grid gap-3 md:grid-cols-2">
       {
         dentists.map((d) => (
           <li class="flex items-center gap-3 rounded-lg border border-line-strong bg-white p-4">
-            <span class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand" aria-hidden="true">
-              <Icon name="user" size={26} />
+            <span class="flex size-16 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-h3 font-bold text-brand md:text-h3" aria-hidden="true">
+              {initials(d.data.name)}
             </span>
             <p class="min-w-0">
               <a href={`/dentists/${d.id}/`} hreflang={hreflang} class="font-semibold">{d.data.name}</a>

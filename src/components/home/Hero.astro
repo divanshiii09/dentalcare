@@ -11,8 +11,8 @@ import { waLink, waMessages } from '../../lib/whatsapp';
 import { localizePath, type Lang } from '../../i18n/ui';
 import Button from '../ui/Button.astro';
 import Container from '../ui/Container.astro';
-import FactChips from '../ui/FactChips.astro';
 import Icon from '../ui/Icon.astro';
+import HeroArt from './HeroArt.astro';
 
 interface Props {
   lang: Lang;
@@ -27,6 +27,9 @@ const c = {
     line: one ? `${one.data.name} · Reg. ${one.data.registrationNumber}` : `Dentists registered with the ${site.stateDentalCouncil}`,
     rating: `${rating} · ${count} Google reviews`,
     fees: 'Fees listed',
+    reg: 'Reg.',
+    hours: 'Clinic hours',
+    factsLabel: 'Clinic facts',
     call: 'Call',
     wa: 'WhatsApp',
     book: 'Book appointment',
@@ -37,32 +40,64 @@ const c = {
     line: one ? `${one.data.name} · रजि. ${one.data.registrationNumber}` : `${site.stateDentalCouncil} में रजिस्टर्ड डेंटिस्ट`,
     rating: `${rating} · ${count} Google रिव्यू`,
     fees: 'फ़ीस वेबसाइट पर',
+    reg: 'रजि.',
+    hours: 'क्लिनिक का समय',
+    factsLabel: 'क्लिनिक की जानकारी',
     call: 'कॉल करें',
     wa: 'व्हाट्सऐप',
     book: 'अपॉइंटमेंट बुक करें',
   },
 }[lang];
+
+/* Visual polish (2026-12-17): a tinted band, four link chips in one row (rating, registration, fees, live
+   open status filled in by UtilityBar's script, which updates every [data-open-status] on the page),
+   larger actions, and line art from md up. Chip look = FactChips' link chips. */
+const chip =
+  'inline-flex min-h-12 items-center gap-2 rounded-lg border border-line-strong bg-white py-1.5 pr-3 pl-1.5 text-sm font-semibold text-brand no-underline [line-height:1.3] transition-colors duration-150 ease-out hover:border-brand hover:bg-mist';
+const chipIcon = 'flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand';
+const big = 'min-h-14 px-6 text-base';
+const chips: { icon: 'star' | 'shield' | 'rupee'; text: string; href: string; external?: boolean; hreflang?: string }[] = [
+  ...(url ? [{ icon: 'star' as const, text: c.rating, href: url, external: true }] : []),
+  ...(one ? [{ icon: 'shield' as const, text: `${c.reg} ${one.data.registrationNumber}`, href: `/dentists/${one.id}/`, hreflang: lang === 'hi' ? 'en' : undefined }] : []),
+  { icon: 'rupee' as const, text: c.fees, href: localizePath('/fees/', lang) },
+];
 ---
 
-<section class="py-6 md:py-12" aria-labelledby="hero-title">
-  <Container>
-    <h1 id="hero-title">{c.h1}</h1>
-    <p class="mt-2 text-ink">
-      {one ? <a href={`/dentists/${one.id}/`} hreflang={lang === 'hi' ? 'en' : undefined} class="font-semibold">{c.line}</a> : c.line}
-    </p>
-    <FactChips
-      class="mt-4"
-      items={[
-        url ? { icon: 'star', text: c.rating, href: url } : { icon: 'star', text: c.rating },
-        { icon: 'rupee', text: c.fees, href: localizePath('/fees/', lang) },
-      ]}
-    />
-    <div class="mt-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-      <Button href={`tel:${site.phone.tel}`} variant="primary"><Icon name="phone" size={20} />{c.call}</Button>
-      <Button href={waLink(waMessages[lang].general())} variant="outline">
-        <Icon name="message" size={20} class="text-whatsapp" />{c.wa}
-      </Button>
-      <Button href={localizePath('/book/', lang)} variant="cta" class="col-span-2"><Icon name="calendar" size={20} />{c.book}</Button>
+<section class="border-b border-line bg-brand-tint py-8 md:py-16" aria-labelledby="hero-title">
+  <Container class="md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-12">
+    <div>
+      <h1 id="hero-title">{c.h1}</h1>
+      <p class="mt-2 text-ink">
+        {one ? <a href={`/dentists/${one.id}/`} hreflang={lang === 'hi' ? 'en' : undefined} class="font-semibold">{one.data.name}</a> : c.line}
+        {one && <span class="text-copy">{` · ${one.data.council}`}</span>}
+      </p>
+      <ul class="mt-5 flex flex-wrap gap-2" aria-label={c.factsLabel}>
+        {
+          chips.map((ch) => (
+            <li class="flex">
+              <a href={ch.href} rel={ch.external ? 'noopener noreferrer' : undefined} hreflang={ch.hreflang} class={chip}>
+                <span class={chipIcon}><Icon name={ch.icon} size={18} /></span>
+                {ch.text}
+                {ch.external && <Icon name="external" size={16} class="text-brand" />}
+              </a>
+            </li>
+          ))
+        }
+        <li class="flex" data-open-status data-lang={lang}>
+          <a href={`${localizePath('/contact/', lang)}#hours`} class={chip}>
+            <span class={chipIcon}><span class="inline-block size-2.5 rounded-full bg-muted" data-dot></span></span>
+            <span data-label>{c.hours}</span>
+          </a>
+        </li>
+      </ul>
+      <div class="mt-6 grid grid-cols-2 gap-3 md:mt-8 md:flex md:flex-wrap">
+        <Button href={`tel:${site.phone.tel}`} variant="primary" class={big}><Icon name="phone" size={22} />{c.call}</Button>
+        <Button href={waLink(waMessages[lang].general())} variant="outline" class={big}>
+          <Icon name="message" size={22} class="text-whatsapp" />{c.wa}
+        </Button>
+        <Button href={localizePath('/book/', lang)} variant="cta" class:list={[big, 'col-span-2']}><Icon name="calendar" size={22} />{c.book}</Button>
+      </div>
     </div>
+    <HeroArt class="hidden md:block" />
   </Container>
 </section>

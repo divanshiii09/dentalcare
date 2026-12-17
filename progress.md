@@ -494,3 +494,22 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
     - `test:desk` and `test:desk:api` (67/67) pass.
     - After a clean rebuild: `test:smoke` 191 and `test:a11y` 156 passed, 0 failed.
   - **Preview:** `dentalcare-xt33dkm41-divanshiii09s-projects.vercel.app`, private (302 for anonymous visitors), `noindex`, no alias, desk in demo mode.
+- **2026-12-17 (V1)** — **Visual polish** (coordinating session's request after the user asked for a more visual site; branch fast-forwarded to `main` c986524 first). Richer look, same words: no gradients, no new shadows, no images, and budgets still pass.
+  - **Homepage hero** (`Hero.astro`, new `HeroArt.astro`):
+    - The hero is now a `brand-tint` band.
+    - Four link chips sit in one row: rating with review count, "Reg. A-1439" (links to the profile), "Fees listed", and live open status. The status chip uses `data-open-status`, which UtilityBar's script already fills in.
+    - Call, WhatsApp and Book are larger (`min-h-14`, 18 px text).
+    - From md up there is a line-art tooth with plus and check badges, drawn from the icon set's tooth path with a thin non-scaling stroke; it is decorative.
+  - **Kit, visual only** (no prop added, renamed or removed), so V2's pages pick it up too:
+    - `IconTile`: a 56–64 px tinted icon square (`brand-tint`; urgent uses `emergency-tint`). On hover and focus the square fills with brand. Tiles have even heights (`min-h-32`/`36`).
+    - `FactChips`: icons sit on small `brand-tint` squares; success chips are unchanged.
+    - `OptionCard`: a larger tinted icon square.
+    - `StepStrip`: icon boxes are tinted, and a thin `line` connector joins the steps (vertical on phones, horizontal from md up; vertical always with `layout="column"`).
+  - **Sections:** the homepage runs tint hero, then white, mist, white, mist, white.
+  - **Dentist card (home):** initials on a `brand-tint` square as the portrait placeholder. It uses `rounded-xl` like photos, not a circle, because CLAUDE.md keeps `rounded-full` for day/time chips.
+  - **Checks:**
+    - Build 79 pages. `check:words` clean, `check:links --strict` (5,414) clean, grep 0 hits.
+    - `check:budget --strict` exits 0 (0 pages over): `/` 181, `/hi/` 205, `/problems/broken-tooth/` 168, RCT 229.
+    - Smoke and a11y results are in the commit message.
+    - Checked at 375 and 1280 px: home, `/hi/`, `/problems/broken-tooth/`, RCT. No overflow.
+    - Before/after screenshots: `presentation/screenshots/polish-{before,after}-*.png`, in the main checkout and not committed.
