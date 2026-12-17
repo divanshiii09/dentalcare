@@ -456,3 +456,20 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
     - `test:desk`: 16 unit tests, plus 69 PGlite checks, 33 of them new for records (sittings counter, the course-belongs-to-patient check, grants, RLS, audit, deletion cascade).
     - `test:desk:api`: 64 checks. New: records routes, the RecordLink 400s, and booking auto-link with one match, two matches and no match.
 
+- **2026-12-17 (coordinating session, at the user's request)** — **V4 appointment desk + patient records merged into `main`; private preview redeployed.**
+  - **Merges:**
+    - Desk UI `279375d` (591e419), then desk backend `ced24aa` (5245f3f).
+    - Only `progress.md` conflicted, and both sides' rows and Log entries were kept.
+    - The code tree equals the tested trial merge (c9c177e). The one extra UI commit only touches `progress.md`.
+  - **Contract on main:** `597b1db` (types.ts and the auth stub), `cce236a` (records.ts: patients, treatment courses with sittings, record links). Both V4 sessions added small, agreed fields: `Appointment.lang` and `remindersOptIn` in the patch.
+  - **Checks on `main`:**
+    - `npm install` added `@supabase/supabase-js` and synced the lockfile's pin for `@electric-sql/pglite`.
+    - `astro build --force` passes.
+    - `check:words`, `check:links --strict`, `check:budget --strict` and `check:cms`: clean.
+    - 10 `/api/*` routes go to the `bom1` function.
+    - `/desk/` is disallowed in robots.txt and absent from the sitemap.
+    - On the identical trial tree: `test:smoke` 191 and `test:a11y` 156 passed, 0 failed.
+  - **Preview:** `dentalcare-ow8yotp8w-divanshiii09s-projects.vercel.app`, from `vercel deploy --prebuilt --target=preview`.
+    - Anonymous visitors get 302 to the Vercel sign-in; `X-Robots-Tag: noindex`; no alias.
+    - The desk runs in demo mode: no Supabase env vars, so `/api/desk/*` returns 503.
+    - Switching on the real database needs the user's Supabase account (Mumbai) and the env vars; see `docs/desk/setup.md`.
