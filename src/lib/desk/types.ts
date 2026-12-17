@@ -95,7 +95,7 @@ export interface Staff {
  *   POST   /api/desk/appointments/        body NewAppointment → Appointment (201)
  *   PATCH  /api/desk/appointments/<id>/   body AppointmentPatch → Appointment
  *   GET    /api/desk/patients/?q=<phone digits or name>   → Appointment[] (newest first, max 50)
- * Errors: { error: string } with 400 / 401 (no or bad token) / 403 (not staff) / 404 / 503 (desk not configured).
+ * Errors: { error: string } with 400 / 401 (no or bad token) / 403 (not staff) / 404 / 409 (that time is already taken: double booking) / 503 (desk not configured).
  * 503 from /api/desk/me/ means "no database yet": the UI switches to demo mode.
  */
 export interface DeskError {

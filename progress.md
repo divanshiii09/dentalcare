@@ -554,3 +554,18 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
     - `test:desk`: 16 unit tests and 106 PGlite checks, 12 of them new for the lock: a second confirm fails, overlap, back-to-back, other dentist, same dentist, requested doesn't hold a slot, confirm or move onto a taken time, arrived holds, cancel and no-show free the slot. One records fixture moved 5 hours so it no longer overlaps another booking.
     - `test:desk:api`: 71 checks, with 409 on PATCH and POST (2 new).
   - **Not tested:** PGlite has a single connection, so true concurrency wasn't tested. Postgres enforces exclusion constraints across concurrent transactions: the second one waits for the first, then fails.
+- **2026-12-17 21:25 · Coordinator: merged the desk STOP rules and the double-booking lock, then refreshed the private preview.**
+  - **Merged into main:**
+    - 4ffcea4: desk UI. Reminders STOP per mobile number. A "That time was just taken" message appears inline by the time picker; demo mode does the same.
+    - 09b29fd: desk backend. STOP per mobile number, migration 0003 (exclusion constraint), and 409 on a taken time.
+  - **Contract:** `src/lib/desk/types.ts` Errors line now lists 409 (double booking).
+  - **Checks on main** (`npm install`, then `astro build --force`), all green:
+    - check:words, check:budget, check:cms, check:links --strict
+    - test:desk; test:desk:api 71/71
+    - test:smoke 156 passed; test:a11y 191 passed
+    - banned-words grep: 0 hits
+  - **Preview:** https://dentalcare-1nl3rnd7y-divanshiii09s-projects.vercel.app (private).
+    - Anonymous visitors get 302; signed in, 200 on /, /desk/, /desk/login/, /hi/ and /book/.
+    - `x-robots-tag: noindex`; no alias.
+    - `/api/desk/me/` returns 503 "not connected to a database yet" (demo mode).
+  - **Next (after 10 pm, with the user's OK):** migration 0004, where a visit with no dentist assigned blocks every slot at that time.
