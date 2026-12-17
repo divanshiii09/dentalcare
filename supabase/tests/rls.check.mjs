@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 const sql = readFileSync(process.argv[2] ?? new URL('../migrations/0001_desk.sql', import.meta.url), 'utf8');
 const recordsSql = readFileSync(new URL('../migrations/0002_records.sql', import.meta.url), 'utf8');
 const lockSql = readFileSync(new URL('../migrations/0003_no_double_booking.sql', import.meta.url), 'utf8');
+const unassignedSql = readFileSync(new URL('../migrations/0004_unassigned_blocks_all.sql', import.meta.url), 'utf8');
 const db = new PGlite({ extensions: { btree_gist } });
 const out = [];
 const check = (label, cond, info = '') => out.push([cond ? 'PASS' : 'FAIL', label, info]);
@@ -33,6 +34,8 @@ await db.exec(recordsSql);
 check('records migration 0002 runs', true);
 await db.exec(lockSql);
 check('double-booking migration 0003 runs', true);
+await db.exec(unassignedSql);
+check('no-dentist migration 0004 runs', true);
 
 const STAFF = '11111111-1111-4111-8111-111111111111';
 const STAFF2 = '33333333-3333-4333-8333-333333333333';
