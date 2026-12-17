@@ -5,7 +5,7 @@
  *
  *   home (/, /hi/) ≤ 300 · /treatments/<id>/, /problems/<id>/, /aftercare/<id>/ (+ /hi/) ≤ 250 ·
  *   legal pages exempt (privacy, terms, grievance, accessibility, editorial-policy, + /hi/) ·
- *   every other page ≤ 300. Internal pages (/styleguide/, /v3-preview/, /admin/) are skipped.
+ *   every other page ≤ 300. Internal pages (/styleguide/, /v3-preview/, /admin/, /desk/) are skipped.
  *
  * What counts: what a phone (360 px) shows inside <main>, so the utility bar, header, footer, sticky
  * action bar and skip link never count, and content shown only from a breakpoint up
@@ -31,7 +31,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
 export const LIMITS = { heading: 6, redBoxBullets: 3 };
-const INTERNAL = /^\/(styleguide|v3-preview|admin)\//;
+const INTERNAL = /^\/(styleguide|v3-preview|admin|desk)\//;
 const LEGAL = /^\/(hi\/)?(privacy|terms|grievance|accessibility|editorial-policy)\/$/;
 const CLINICAL = /^\/(hi\/)?(treatments|problems|aftercare)\/[^/]+\/$/;
 const HOME = /^\/(hi\/)?$/;

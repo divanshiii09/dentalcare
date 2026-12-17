@@ -1,13 +1,13 @@
 /**
  * XML sitemap with hreflang alternates (en-IN / hi-IN) for pages that exist in both languages.
  * Built from the page files, so pages V2/V3 add are included automatically. Excludes noindex
- * pages (styleguide, /book/received/, 404, and V3's /v3-preview/, /register/, /admin/).
+ * pages (styleguide, /book/received/, 404, V3's /v3-preview/, /register/, /admin/, and V4's staff desk /desk/).
  */
 import type { APIRoute } from 'astro';
 import { localizedPaths } from '../i18n/ui';
 
 // V3's noindex routes (/v3-preview/, /register/, /admin/) exist only while their flags are on (V3-9).
-const exclude = [/^\/styleguide\/$/, /\/book\/received\/$/, /^\/404\/$/, /^\/hi\//, /^\/v3-preview\//, /^\/register\//, /^\/admin\//];
+const exclude = [/^\/styleguide\/$/, /\/book\/received\/$/, /^\/404\/$/, /^\/hi\//, /^\/v3-preview\//, /^\/register\//, /^\/admin\//, /^\/desk\//];
 
 // Every page module under src/pages (static + dynamic routes resolved below).
 const pages = import.meta.glob('./**/*.{astro,md}', { eager: true }) as Record<string, { getStaticPaths?: () => Promise<{ params: Record<string, string> }[]> }>;

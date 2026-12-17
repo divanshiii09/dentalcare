@@ -42,8 +42,11 @@ test.describe('every page', () => {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, 'horizontal overflow (px)').toBeLessThanOrEqual(0);
 
-      // Call / WhatsApp in the same place on every page (WCAG 3.2.6).
-      if (info.project.name === 'mobile-360') {
+      // Call / WhatsApp in the same place on every page (WCAG 3.2.6). The staff-only desk (/desk/, V4)
+      // has no patient shell, so it is skipped here.
+      if (route.startsWith('/desk/')) {
+        await expect(page.locator('[data-action-bar]')).toHaveCount(0);
+      } else if (info.project.name === 'mobile-360') {
         const bar = page.locator('[data-action-bar]');
         await expect(bar).toBeVisible();
         const hrefs = await bar.locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
