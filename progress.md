@@ -339,3 +339,18 @@ Changes a version needs in a file it doesn't own. The owner (or the user at merg
   - **`doNow`:** now at most 5 items, and the `steps` sub-list is gone, matching V2's schema.
   - **`check-cms-config.mjs`:** checks `doNowFrom` and `firstAid` options against `firstAidIds`. Drift test: deleting one option from the config fails `check:cms`, naming the missing id.
   - **Checks:** `check:cms` 0 errors (was 11; 4 warnings for folders and `clinic.json` not created yet). `astro build --force` 76 pages, `build:features` 84 pages. `check:words` clean, `check:links --strict` 5,393 links, grep 0 hits. **`check:budget --strict` passes:** 0 of 75 pages over budget, no long headings or red boxes. On port 4381: `test:smoke` 185 passed (27 skipped), `test:a11y` 150 passed (10 skipped), `test:features` 403 passed (1 skipped).
+- **2026-12-17 (coordinating session, at the user's request)** — **"Scan first" redesign merged into `main`** after a phone-width (375 px) and desktop (1280 px) review of every page type. Merges: V1 `d03d5ad` (129f1d9), V2 `ad6f713` (a400e31), V3 `5ab62bc` (17d37f3). Only `progress.md` conflicted: rows V1-4 and V1-5 now say Done, and both sides' Log entries were kept. The merged tree is identical to V3's tested branch.
+  - **Checks on `main`:**
+    - `astro build --force`: 76 pages.
+    - `check:words` and the CLAUDE.md grep: clean.
+    - `check:links --strict`: 5,393 links, none broken.
+    - `check:cms`: 0 errors.
+    - `check:budget --strict`: 0 of 75 pages over budget.
+    - `check:launch`: fails only on client placeholders, as expected.
+    - Tests on the same tree: `test:smoke` 185, `test:a11y` 150, `test:features` 403 passed, 0 failed.
+  - **Shared content cache:** `node_modules/.astro/data-store.json` is shared by every checkout that symlinks `node_modules`. After a schema-only change, build with `npx astro build --force`. A stale cache showed up as `Cannot read properties of undefined (reading 'map')` on `/problems/alignment/`.
+  - **Preview redeployed (private):** `vercel deploy --prebuilt --target=preview`. URL: `dentalcare-d3n4hda0z-divanshiii09s-projects.vercel.app`, with no alias.
+    - Anonymous visitors get 302 to the Vercel sign-in. Signed-in visitors get 200 with `X-Robots-Tag: noindex`.
+    - The older deployment's addresses also return 302. `dentalcare-kohl.vercel.app` still returns 404.
+    - The only difference from `dist/` is Vercel's preview feedback-toolbar script, which Vercel adds to previews for signed-in team members. It is not in our build and not on production.
+    - Still no production deployment of the redesign; don't use `--prod` before launch.
