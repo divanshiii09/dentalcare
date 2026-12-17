@@ -1,0 +1,60 @@
+---
+/**
+ * Navy facts band (visual pass 2, 2026-12-17): four real, checkable facts in white on ink, icons on
+ * solid teal squares. Facts only (registration, fees online, written estimate, WhatsApp), no claims.
+ */
+import { site } from '../../config/site';
+import { getDentists } from '../../lib/content';
+import type { Lang } from '../../i18n/ui';
+import Container from '../ui/Container.astro';
+import Icon from '../ui/Icon.astro';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const dentists = await getDentists();
+const reg = dentists.length === 1 ? dentists[0].data.registrationNumber : '';
+const c = {
+  en: {
+    h2: 'What you can expect',
+    items: [
+      { icon: 'shield', title: 'Registered dentist', sub: reg ? `${site.stateDentalCouncil} · Reg. ${reg}` : site.stateDentalCouncil },
+      { icon: 'receipt', title: 'Fees listed online', sub: `Consultation ₹${site.fees.consultation}` },
+      { icon: 'fileText', title: 'Written estimate first', sub: 'Before any treatment starts' },
+      { icon: 'message', title: 'Answers on WhatsApp', sub: 'Or call during clinic hours' },
+    ],
+  },
+  // HINDI REVIEW
+  hi: {
+    h2: 'आपको क्या मिलेगा',
+    items: [
+      { icon: 'shield', title: 'रजिस्टर्ड डेंटिस्ट', sub: reg ? `${site.stateDentalCouncil} · रजि. ${reg}` : site.stateDentalCouncil },
+      { icon: 'receipt', title: 'फ़ीस वेबसाइट पर', sub: `कंसल्टेशन ₹${site.fees.consultation}` },
+      { icon: 'fileText', title: 'पहले लिखित अनुमान', sub: 'इलाज से पहले' },
+      { icon: 'message', title: 'व्हाट्सऐप पर जवाब', sub: 'या कॉल करें' },
+    ],
+  },
+}[lang] as { h2: string; items: { icon: 'shield' | 'receipt' | 'fileText' | 'message'; title: string; sub: string }[] };
+---
+
+<section class="bg-ink py-12 text-white md:py-16" aria-labelledby="expect-title">
+  <Container>
+    <h2 id="expect-title" class="text-white">{c.h2}</h2>
+    <ul class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        c.items.map((it) => (
+          <li class="flex gap-4">
+            <span class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-brand text-white" aria-hidden="true">
+              <Icon name={it.icon} size={26} />
+            </span>
+            <p>
+              <span class="block font-semibold text-white">{it.title}</span>
+              <span class="block text-sm text-footer-link">{it.sub}</span>
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </Container>
+</section>

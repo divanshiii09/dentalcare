@@ -4,6 +4,8 @@
  * Never replace with stock photos or AI images. When real photos arrive, swap this
  * for <Image> from astro:assets with the same caption, width/height and loading.
  */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -16,12 +18,18 @@ interface Props {
   class?: string;
   /** Hide the figcaption (e.g. when a heading next to it already says it). */
   hideCaption?: boolean;
+  /** Optional (2026-12-17): a free-licence placeholder photo from src/assets/placeholder/ to show instead of
+      the empty box (CLAUDE.md "Photos"). Never for people or dentists' portraits. */
+  photo?: ImageMetadata;
 }
 
-const { caption, label, ratio = '4 / 3', class: cls, hideCaption = false } = Astro.props;
+const { caption, label, ratio = '4 / 3', class: cls, hideCaption = false, photo } = Astro.props;
 ---
 
 <figure class:list={['m-0', cls]}>
+  {photo ? (
+    <Image src={photo} alt={`${caption} (placeholder photo)`} widths={[320, 480, 640]} sizes="(min-width: 1024px) 280px, 50vw" quality={55} loading="lazy" class="w-full rounded-xl border border-line object-cover" style={`aspect-ratio: ${ratio}`} />
+  ) : (
   <div
     class="flex flex-col items-center justify-center gap-2 rounded-xl border border-line bg-mist p-4 text-center text-sm text-muted"
     style={`aspect-ratio: ${ratio}`}
@@ -31,5 +39,6 @@ const { caption, label, ratio = '4 / 3', class: cls, hideCaption = false } = Ast
     <Icon name="image" size={28} class="text-line-strong" />
     <span>{label ?? `Photo: ${caption.toLowerCase()} (client shoot)`}</span>
   </div>
+  )}
   {!hideCaption && <figcaption class="mt-2 text-sm text-muted">{caption}</figcaption>}
 </figure>

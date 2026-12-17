@@ -14,6 +14,8 @@ import Icon from '../components/ui/Icon.astro';
 import MoreDetail from '../components/ui/MoreDetail.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import PhotoPlaceholder from '../components/ui/PhotoPlaceholder.astro';
+import instrumentsPhoto from '../assets/placeholder/placeholder-instruments.jpg';
+import pouchesPhoto from '../assets/placeholder/placeholder-sterilised-pouches.jpg';
 import StepStrip from '../components/ui/StepStrip.astro';
 import { site } from '../config/site';
 import { equipment, singleUse, sterilisationSteps, sterilisationStrip, surfaces, waste } from '../data/safety';
@@ -42,9 +44,9 @@ const ul = 'mt-3 list-disc space-y-2 pl-6 marker:text-brand';
       <StepStrip class="mt-6" steps={sterilisationStrip.en} labelledby="steps-title" />
       <ul class="mt-10 grid grid-cols-3 gap-3 md:gap-4">
         {
-          photos.map((p) => (
+          photos.map((p, i) => (
             <li>
-              <PhotoPlaceholder caption={p} label="" />
+              <PhotoPlaceholder caption={p} label="" photo={[instrumentsPhoto, undefined, pouchesPhoto][i]} />
             </li>
           ))
         }
