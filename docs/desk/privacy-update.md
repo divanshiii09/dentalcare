@@ -121,7 +121,7 @@ Consent: the record is created at the front desk when the patient first visits. 
 - The form collects exactly the same fields. Nothing new is asked. The page language was already sent with every request (the email shows it); it is now also stored, so the desk writes to the patient in that language.
 - There is still no free-text medical history or symptom field anywhere. The only health information in the patient record is the fixed list of safety alerts (section 3b), ticked by the dentist.
 - Consent wording and the consent checkbox stay the same. The database stores the time consent was given, as the email already does.
-- Withdrawal and the grievance officer stay the same. When a patient withdraws reminders consent (STOP on WhatsApp, a call or an email), the front desk switches reminders off on that appointment in the desk. The database records the change.
+- Withdrawal and the grievance officer stay the same. When a patient says STOP (on WhatsApp, in a call or by email), the front desk records it in the desk with the time. After that, that mobile number gets no reminders at all, not even the 24-hour one, until the patient asks for them again. Later bookings from the same number keep the STOP, unless the patient ticks the reminders box again on the website.
 
 ## Client / legal checks before go-live
 

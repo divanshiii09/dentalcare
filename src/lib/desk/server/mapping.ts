@@ -27,6 +27,7 @@ export interface AppointmentRow {
   consent_at: string;
   note: string | null;
   reminder_sent_at: string | null;
+  reminders_stopped_at?: string | null;
   lang: string | null;
   patient_id: string | null;
   course_id: string | null;
@@ -35,7 +36,7 @@ export interface AppointmentRow {
 
 /** Columns the API reads (never `select *`, so a later column is not sent to the desk by accident). */
 export const APPOINTMENT_COLUMNS =
-  'id,created_at,updated_at,status,source,name,phone,concern,preferred_day,preferred_time,start,duration_min,dentist_id,reminders_opt_in,consent_at,note,reminder_sent_at,lang,patient_id,course_id,sitting_no';
+  'id,created_at,updated_at,status,source,name,phone,concern,preferred_day,preferred_time,start,duration_min,dentist_id,reminders_opt_in,consent_at,note,reminder_sent_at,reminders_stopped_at,lang,patient_id,course_id,sitting_no';
 
 const ts = (v: string | null): string | null => (v ? toIstIso(v) : null);
 
@@ -60,6 +61,7 @@ export function rowToAppointment(r: AppointmentRow): Appointment {
     note: r.note,
     reminderSentAt: ts(r.reminder_sent_at),
     lang: r.lang === 'en' || r.lang === 'hi' ? r.lang : null,
+    remindersStoppedAt: ts(r.reminders_stopped_at ?? null),
     patientId: r.patient_id ?? null,
     courseId: r.course_id ?? null,
     sittingNo: r.sitting_no ?? null,
